@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.3.0 (2026-12-29)
+
 - `hide me` and `hide the {barrel}` take a thing out of the menu, and `bring me back`
   and `bring back the {barrel}` put it in again. `if the {barrel} is hidden` asks.
 
