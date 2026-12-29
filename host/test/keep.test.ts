@@ -92,7 +92,7 @@ end`,
 
 // Three Medals isn't here: a chance goes by its tick, and asking again takes one.
 for (const name of ["fight", "order", "questions", "resting", "two-ask"].concat(
-  ["lost", "saved-hero", "stolen-colors", "two-levels"],
+  ["family", "lost", "saved-hero", "stolen-colors", "two-levels"],
 ))
   test(`game/${name} is the same when it is kept at every answer`, () => {
     const { wanted, scripts, files } = readShared(`game/${name}`);
@@ -181,4 +181,20 @@ end`,
   goOn(table, SECONDS);
   goOn(table, SECONDS, "");
   assert.deepEqual(table.written, ["Name?", "Nobody"]);
+});
+
+test("a game whose family's script was changed can't be gone on with", () => {
+  const { scripts } = readShared("game/family");
+  const { table } = begin(scripts);
+  goOn(table, SECONDS);
+  const kept = keep(table);
+  const changed = new Map([
+    ...scripts,
+    [
+      "families/goblins",
+      scripts.get("families/goblins")!.replace("Grr", "Boo"),
+    ],
+  ]);
+  assert.deepEqual(begin(changed, { kept }).answer, { is: "changed" });
+  assert.equal(begin(scripts, { kept }).answer.is, "going");
 });

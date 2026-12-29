@@ -1,0 +1,21 @@
+{
+  "about": "Families that are not there, or are joined the wrong way",
+  "seconds": 1,
+  "problems": [
+    "families/deep/orcs.splatscript:0 error terminal/too-deep",
+    "families/elves.splatscript:0 error terminal/same-name",
+    "levels/cave/troll.splatscript:0 error terminal/same-name",
+    "game:2 error terminal/wrong-kind",
+    "game:3 error terminal/wrong-kind",
+    "levels/cave/level:2 error word.wrong-owner",
+    "levels/cave/bat:1 error terminal/not-a-family",
+    "levels/cave/grunt:2 error terminal/one-family",
+    "levels/cave/grunt:5 error terminal/family-at-top",
+    "levels/cave/owl:1 error terminal/not-a-family",
+    "levels/cave/rat:5 error terminal/family-at-top",
+    "levels/cave/rat:6 error terminal/wrong-kind",
+    "levels/cave/troll:1 error terminal/no-such-family",
+    "families/goblins:1 error terminal/family-in-family",
+    "families/goblins:5 error family.is-family"
+  ]
+}

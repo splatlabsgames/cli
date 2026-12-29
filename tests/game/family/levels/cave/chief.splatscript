@@ -1,0 +1,13 @@
+my family = {goblins}
+my name = "the Chief"
+my health = 5
+
+when the {Hero} talks to me
+  say "I am the chief."
+  all {goblins} cheer
+end
+
+when I get hurt
+  trigger my family
+  say "Ow!"
+end

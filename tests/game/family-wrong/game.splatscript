@@ -1,0 +1,5 @@
+when the game starts
+  hide the {goblins}
+  play the {goblins}
+  play the {cave}
+end

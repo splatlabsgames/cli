@@ -1,0 +1,280 @@
+{
+  "about": "Things in a family share its script, and are told as one",
+  "seconds": 60,
+  "answers": [
+    "talk to the grunt",
+    "talk to the chief",
+    "attack the chief",
+    "attack the grunt",
+    "look at the bat",
+    "attack the grunt",
+    "look at the bat",
+    "q"
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<green>Grr.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<green>I am the chief.</green>"
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Chief. Health left: 4 of 5."
+    },
+    {
+      "text": "<green>Goblins never forget. That is 1.</green>"
+    },
+    {
+      "text": "<green>Ow!</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the grunt. Health left: 1 of 2."
+    },
+    {
+      "text": "<green>Goblins never forget. That is 1.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "The grunt is a goblin."
+    },
+    {
+      "text": "I am not."
+    },
+    {
+      "text": "One goblin: chief"
+    },
+    {
+      "text": "One goblin: grunt"
+    },
+    {
+      "text": "The chief's grudge is 1."
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the grunt."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "The grunt is a goblin."
+    },
+    {
+      "text": "I am not."
+    },
+    {
+      "text": "One goblin: chief"
+    },
+    {
+      "text": "The chief's grudge is 1."
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

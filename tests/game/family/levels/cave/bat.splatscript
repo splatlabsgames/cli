@@ -1,0 +1,14 @@
+when the {Hero} looks at me
+  if {grunt} is in {goblins}
+    say "The grunt is a goblin."
+  end
+  if {bat} is not in {goblins}
+    say "I am not."
+  end
+  repeat for @goblin in {goblins}
+    say "One goblin: @goblin"
+  end
+  @grudge = {chief}'s @grudge
+  say "The chief's grudge is @grudge."
+  {chief} cheer
+end

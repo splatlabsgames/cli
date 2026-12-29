@@ -82,6 +82,10 @@ function scriptsMark(plan: Plan): string {
   const all = JSON.stringify([
     membersOf(plan).map(({ ref, source }) => [ref, source]),
     [...plan.libraries],
+    // (Only with families, so a game kept before there were any goes on.)
+    ...(plan.families.length
+      ? [plan.families.map(({ id, source }) => [id, source])]
+      : []),
   ]);
   return `${hashText(all)}-${hashText(`${all.length}${all}`)}-${all.length}`;
 }
@@ -141,6 +145,9 @@ function play(
   const members = plan ? membersOf(plan) : [];
   const byRef = new Map(members.map((one) => [scriptIdKey(one.ref), one]));
   const levels: readonly Level[] = plan?.levels ?? [];
+  const families = new Map(
+    (plan?.families ?? []).map((family) => [scriptIdKey(family.id), family]),
+  );
   const levelOf = (ref: string) => levels.find((level) => level.ref === ref)!;
 
   const nameOf = (ref: string) =>
@@ -160,6 +167,17 @@ function play(
     find: (id) =>
       byRef.get(scriptIdKey(id)) ??
       byRef.get(scriptIdKey(`${world.level}/${id}`)),
+    family(name) {
+      if (!families.has(name)) return undefined;
+      return here()
+        .map((ref) => byRef.get(scriptIdKey(ref)))
+        .filter(
+          (one): one is Member =>
+            one?.family !== undefined &&
+            scriptIdKey(one.family) === name &&
+            !world.bodies[one.ref]?.gone,
+        );
+    },
     nameOf,
     hit(ref, by) {
       const body = bodyOf(world, ref);
@@ -234,11 +252,19 @@ function play(
       lines.push({ kind: "note", text });
   });
 
-  const castOf = ({ ref, kind, source }: Member) => ({
-    id: ref,
-    owner: ownerOf(kind as Kind),
-    source,
-  });
+  /** The family a thing is in, if it is in one. */
+  const familyOf = ({ family }: Member) =>
+    family === undefined ? undefined : families.get(scriptIdKey(family));
+  const castOf = (member: Member) => {
+    const its = familyOf(member);
+    return {
+      id: member.ref,
+      owner: ownerOf(member.kind as Kind),
+      source: member.source,
+      // Its family's script is joined to its own.
+      ...(its ? { families: [its.id], given: { family: its.source } } : {}),
+    };
+  };
   /** Who has started: the game, the hero, and those in the levels been to. */
   const startedIn = ({ ref, things }: World["been"][number]) => [
     levelOf(ref),
@@ -367,9 +393,16 @@ function play(
   function choicesNow(): Choice[] {
     const at = beenTo(world.level);
     if (!at) return [];
-    const things = levelOf(at.ref).things.flatMap(({ ref, source, kind }) => {
+    const things = levelOf(at.ref).things.flatMap((thing) => {
+      const { ref, source, kind } = thing;
       if (world.bodies[ref]?.beaten || world.bodies[ref]?.hidden) return [];
-      const { listens } = player.program(source, ownerOf(kind));
+      // What its family listens for, it listens for too.
+      const its = familyOf(thing);
+      const { listens } = player.program(
+        source,
+        ownerOf(kind),
+        its && { family: its.source },
+      );
       const who = called(nameOf(ref));
       const color = world.bodies[ref]?.color;
       const choices: Choice[] = [];

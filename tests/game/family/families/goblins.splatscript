@@ -1,0 +1,16 @@
+my color = "green"
+my health = 2
+my @grudge = 0
+
+when the {Hero} talks to me
+  say "Grr."
+end
+
+when I get hurt
+  @grudge = @grudge + 1
+  say "Goblins never forget. That is @grudge."
+end
+
+learn to cheer
+  say "Hooray for goblins!"
+end

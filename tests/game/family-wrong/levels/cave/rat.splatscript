@@ -1,0 +1,7 @@
+my name = "a rat"
+my family = {goblins}
+
+learn to switch sides
+  my family = {goblins}
+  play the {rat}
+end

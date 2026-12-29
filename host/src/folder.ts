@@ -21,7 +21,15 @@ export type Member = {
   /** Its file's name, as an import would have it. Absent: it has none. */
   file?: string;
   source: string;
+  /**
+   * A thing's family, by its ID, once its script is read (the folder alone
+   * doesn't say: it is the script's "my family = {goblins}").
+   */
+  family?: string;
 };
+
+/** A script its members share: families/goblins.splatscript is {goblins}. */
+export type Family = { id: string; file: string; source: string };
 
 export type Level = Member & { things: Member[] };
 
@@ -30,6 +38,8 @@ export type Plan = {
   hero: Member;
   /** By name. */
   levels: Level[];
+  /** By name. */
+  families: Family[];
   /** The scripts others can import, by the name they import them by. */
   libraries: ReadonlyMap<string, string>;
   /** What is wrong with the folder itself. */
@@ -40,6 +50,7 @@ const GAME = "game";
 const HERO = "hero";
 const LEVELS = "levels";
 const LEVEL = "level";
+const FAMILIES = "families";
 
 /** IDs that mean something already, in every script. */
 const TAKEN = new Set(["game", "hero", "heroes", "heros", "levels", "me"]);
@@ -154,14 +165,48 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     things.sort(byName);
   }
   levels.sort(byName);
+
+  // A family's name is one for the whole game, as a level's is.
+  const families: Family[] = [];
+  const familyNames = new Map<string, string>();
+  for (const { name, source } of scripts) {
+    const [first, ...rest] = name.split("/");
+    if (first !== FAMILIES || !rest.length) continue;
+    if (rest.length !== 1) {
+      wrong(
+        name + ending,
+        "too-deep",
+        `A family's script goes right in the ${FAMILIES} folder.`,
+      );
+      continue;
+    }
+    const id = named(name + ending, rest[0]!, familyNames);
+    const level = levelNames.get(scriptIdKey(id));
+    if (level !== undefined)
+      wrong(
+        name + ending,
+        "same-name",
+        `${level} is a level called {${id}}. Give one of them another name.`,
+      );
+    families.push({ id, file: name, source });
+  }
+  families.sort(byName);
+
   for (const { things } of levels)
     for (const { id, file } of things) {
       const level = levelNames.get(scriptIdKey(id));
+      const family = familyNames.get(scriptIdKey(id));
       if (level !== undefined)
         wrong(
           file + ending,
           "same-name",
           `${level} is a level called {${id}}. Give one of them another name.`,
+        );
+      else if (family !== undefined)
+        wrong(
+          file + ending,
+          "same-name",
+          `${family} is a family called {${id}}. Give one of them another name.`,
         );
     }
 
@@ -169,6 +214,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
   for (const { name, source } of scripts) {
     if (name === GAME || name === HERO) continue;
     const [first, ...rest] = name.split("/");
+    if (first === FAMILIES && rest.length) continue;
     if (first === LEVELS && rest.length) {
       if (rest.length === 1)
         wrong(
@@ -208,6 +254,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     game: lone("game", GAME, "Game"),
     hero: lone("hero", HERO, "Hero"),
     levels,
+    families,
     libraries,
     problems,
   };

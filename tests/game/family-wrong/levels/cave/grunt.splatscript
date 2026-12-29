@@ -1,0 +1,12 @@
+my family = {goblins}
+my family = {goblins}
+
+when the {Hero} talks to me
+  my family = {goblins}
+  repeat all {goblins}
+    say "One."
+  end
+  repeat all {troll}
+    say "One."
+  end
+end

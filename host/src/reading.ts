@@ -19,6 +19,8 @@ import {
   type ScriptOwner,
   scriptOwnVariables,
   type ScriptReadContext,
+  scriptRuleKey,
+  type ScriptScopes,
   type ScriptStatement,
   scriptTriggerIndex,
   type ScriptTypeIndex,
@@ -27,7 +29,13 @@ import {
   type SplatScript,
 } from "@splatlabsgames/splat-script";
 
-import { type Member, membersOf, type Plan, planFolder } from "./folder";
+import {
+  type Family,
+  type Member,
+  membersOf,
+  type Plan,
+  planFolder,
+} from "./folder";
 import type { Need, Problem, ScriptFile, StartRequest } from "./messages";
 import { ANYONE, KINDS_FOR, ownerOf, TERMINAL } from "./vocabulary";
 
@@ -115,13 +123,25 @@ export function readFolder({ folder, disable }: StartRequest): Read {
   const splat = languageFor(disable);
   const plan = planFolder(folder!);
   const sources = (name: string) => plan.libraries.get(name);
+  joinFamilies(splat, plan);
   const members = membersOf(plan).filter(({ file }) => file !== undefined);
-  const all: (ScriptFile & { owner: ScriptOwner; member?: Member })[] = [
+  const all: (ScriptFile & {
+    owner: ScriptOwner;
+    member?: Member;
+    family?: Family;
+  })[] = [
     ...members.map((member) => ({
       name: member.file!,
       source: member.source,
       owner: ownerOf(member.kind),
       member,
+    })),
+    // A family's script is read as a thing's: its members are things.
+    ...plan.families.map((family) => ({
+      name: family.file,
+      source: family.source,
+      owner: ownerOf("thing"),
+      family,
     })),
     ...[...plan.libraries].map(([name, source]) => ({
       name,
@@ -130,13 +150,22 @@ export function readFolder({ folder, disable }: StartRequest): Read {
     })),
   ];
   const triggers = scriptTriggerIndex(all.map(({ source }) => source));
+  const scopes = familyScopes(splat, plan, sources);
   const contexts = all.map(
-    ({ owner, member }): ScriptReadContext & { owner: ScriptOwner } => ({
+    ({
+      owner,
+      member,
+      family,
+    }): ScriptReadContext & { owner: ScriptOwner } => ({
       owner,
       sources,
       triggers,
       ids: idsFor(splat, plan, member),
       ...(member ? { self: member.id } : {}),
+      ...(family ? { scopes: { isFamily: true } } : {}),
+      ...(member?.family === undefined
+        ? {}
+        : { scopes: { family: scopes.get(scriptIdKey(member.family))! } }),
     }),
   );
   /** What each sets of the @variables they share. */
@@ -153,7 +182,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
   const set = new Set(
     variableTypes.flatMap(({ sets }) => sets.map(({ name }) => name)),
   );
-  const problems = all.flatMap(({ name, source, member }, at) => {
+  const problems = all.flatMap(({ name, source, member, family }, at) => {
     const parsed = splat.parse(source, { ...contexts[at]!, variableTypes });
     // Another of the game's scripts may be the one that sets it.
     const own = parsed.problems.filter(
@@ -161,9 +190,10 @@ export function readFolder({ folder, disable }: StartRequest): Read {
         code !== "variable.never-set" || !set.has(String(data?.name)),
     );
     return [
-      ...problemsIn(name, { ...parsed, problems: own }),
-      ...(member ? neverEnds(name, source, parsed) : []),
+      ...noSuchFamily(source, problemsIn(name, { ...parsed, problems: own })),
+      ...(member || family ? neverEnds(name, source, parsed) : []),
       ...wrongKind(name, source, parsed, contexts[at]!.ids),
+      ...wrongFamily(name, source, parsed, contexts[at]!.ids, !!family),
     ].sort((one, other) => one.line - other.line);
   });
   return {
@@ -178,24 +208,105 @@ export function readFolder({ folder, disable }: StartRequest): Read {
   };
 }
 
+/** The family a script's "my family = {goblins}" names, at its top. */
+function familyNamed(splat: SplatScript, source: string): string | undefined {
+  if (!MY_FAMILY.test(source)) return undefined;
+  const { setup } = splat.parse(source, { owner: ownerOf("thing") });
+  return setup.find(({ word }) => word === "my_family")?.args.id;
+}
+
+/** A line that begins "my family". */
+const MY_FAMILY = /^[ \t]*my[ \t]+family\b/im;
+
+/**
+ * Gives each thing its family, from the top of its script. It is known
+ * before the game starts, as the family's script is part of the thing's.
+ */
+function joinFamilies(splat: SplatScript, plan: Plan): void {
+  const families = new Map(
+    plan.families.map((family) => [scriptIdKey(family.id), family]),
+  );
+  for (const { things } of plan.levels)
+    for (const thing of things) {
+      const named = familyNamed(splat, thing.source);
+      const family =
+        named === undefined ? undefined : families.get(scriptIdKey(named));
+      if (family) thing.family = family.id;
+    }
+}
+
+/** What each family gives its members, as their scripts are read against it. */
+function familyScopes(
+  splat: SplatScript,
+  { families }: Plan,
+  sources: (name: string) => string | undefined,
+): Map<string, NonNullable<ScriptScopes["family"]>> {
+  return new Map(
+    families.map(({ id, source }) => {
+      const { words, rules } = splat.parse(source, {
+        owner: ownerOf("thing"),
+        sources,
+        scopes: { isFamily: true },
+      });
+      return [
+        scriptIdKey(id),
+        {
+          name: id,
+          words,
+          rules: new Set(rules.map(({ event }) => scriptRuleKey(event))),
+          variables: scriptOwnVariables(splat, source),
+        },
+      ];
+    }),
+  );
+}
+
 /** Whom a script can name: every level, and the things where it runs. */
 function idsFor(
   splat: SplatScript,
-  { game, hero, levels }: Plan,
+  { game, hero, levels, families }: Plan,
   from: Member | undefined,
 ): ScriptIds {
   const ids = new Map<string, ScriptIdEntry>();
+  // What each family gives its members: its functions and its @variables.
+  const given = new Map(
+    families.map(({ id, source }) => [
+      scriptIdKey(id),
+      {
+        words: scriptLearnedFunctions(splat, source),
+        variables: scriptOwnVariables(splat, source),
+      },
+    ]),
+  );
   const add = (member: Member, where: string, everywhere?: true) => {
     const key = scriptIdKey(member.id);
     // The game's and the hero's scripts run in every level, so for them two
     // things with one name aren't a mix-up.
     if (ids.has(key)) return;
+    const words = scriptLearnedFunctions(splat, member.source);
+    const variables = scriptOwnVariables(splat, member.source);
+    // Its family's functions and @variables are its own too, where it has
+    // none by the name.
+    const its =
+      member.family === undefined
+        ? undefined
+        : given.get(scriptIdKey(member.family));
     ids.set(key, {
       id: member.id,
       where: [where],
       owner: ownerOf(member.kind),
-      words: scriptLearnedFunctions(splat, member.source),
-      variables: scriptOwnVariables(splat, member.source),
+      words: [
+        ...words,
+        ...(its?.words ?? []).filter(
+          ({ name }) => !words.some((word) => word.name === name),
+        ),
+      ],
+      variables: [
+        ...variables,
+        ...(its?.variables ?? []).filter(
+          ({ name }) => !variables.some((one) => one.name === name),
+        ),
+      ],
       type: { pointer: member.kind },
       ...(everywhere ? { everywhere } : {}),
     });
@@ -203,6 +314,17 @@ function idsFor(
   add(game, "the game");
   add(hero, "the hero");
   for (const level of levels) add(level, "a level", true);
+  // Told as one: "all {goblins} wave".
+  for (const { id } of families)
+    if (!ids.has(scriptIdKey(id)))
+      ids.set(scriptIdKey(id), {
+        id,
+        where: ["a family"],
+        family: true,
+        owner: ownerOf("thing"),
+        words: given.get(scriptIdKey(id))!.words,
+        type: { list: "thing" },
+      });
   for (const level of levels) {
     const inside = from?.kind === "level" || from?.kind === "thing";
     if (inside && level !== from && !level.things.includes(from)) continue;
@@ -285,6 +407,7 @@ const KIND_NAMES: Record<string, string> = {
   hero: "the hero",
   level: "a level",
   thing: "a thing in a level",
+  family: "a family",
 };
 
 /**
@@ -294,21 +417,23 @@ const KIND_NAMES: Record<string, string> = {
 function wrongKind(
   name: string,
   source: string,
-  { rules }: ParsedScript,
+  { rules, words }: ParsedScript,
   ids: ScriptIds | undefined,
 ): Problem[] {
   const problems: Problem[] = [];
   const lines = source.split("\n");
-  for (const { body } of rules)
+  for (const { body } of [...rules, ...words])
     eachScriptStatement(body, (statement) => {
       if (statement.type !== "command") return;
       const can = KINDS_FOR.get(statement.word);
       const { id } = statement.args;
       if (!can || typeof id !== "string" || variableOfScriptId(id)) return;
       const key = scriptIdKey(idParts(id)[0]);
-      const type = ids?.get(key)?.type;
-      const kind =
-        typeof type === "object" && "pointer" in type
+      const entry = ids?.get(key);
+      const type = entry?.type;
+      const kind = entry?.family
+        ? "family"
+        : typeof type === "object" && "pointer" in type
           ? type.pointer
           : undefined;
       if (kind === undefined || can.kinds.includes(kind)) return;
@@ -327,6 +452,95 @@ function wrongKind(
         code: "terminal/wrong-kind",
         message: `{${ids!.get(key)!.id}} is ${KIND_NAMES[kind] ?? kind}, and only ${can.what}.`,
       });
+    });
+  return problems;
+}
+
+/** A line that begins "my family", and the ID in it. */
+const FAMILY_LINE = /^([ \t]*)my[ \t]+family\b[^{#\n]*(\{[^{}\n]*\})?/i;
+
+/**
+ * "Nothing in this game is called {goblins}", on a "my family" line: says
+ * how a family is made.
+ */
+function noSuchFamily(source: string, problems: Problem[]): Problem[] {
+  const lines = source.split("\n");
+  return problems.map((problem) => {
+    const id = FAMILY_LINE.exec(lines[problem.line - 1] ?? "")?.[2];
+    if (problem.code !== "id.unknown" || id === undefined) return problem;
+    const file = cleanFileName(id);
+    return {
+      ...problem,
+      code: "terminal/no-such-family",
+      message: `There is no family called ${id}. A family is a script in the families folder, like families/${file}.splatscript.`,
+    };
+  });
+}
+
+/** An ID as its file would be named: "Cave Goblins" is cave-goblins. */
+const cleanFileName = (id: string) =>
+  scriptIdKey(id).replace(/\s+/g, "-") || "goblins";
+
+/**
+ * "my family" where it can't be: in a rule, twice, in a family's own
+ * script, or with the ID of something that isn't a family.
+ */
+function wrongFamily(
+  name: string,
+  source: string,
+  { setup, rules, words }: ParsedScript,
+  ids: ScriptIds | undefined,
+  isFamily: boolean,
+): Problem[] {
+  if (!MY_FAMILY.test(source)) return [];
+  const problems: Problem[] = [];
+  const lines = source.split("\n");
+  const wrong = (line: number, code: string, message: string) => {
+    const written = lines[line - 1] ?? "";
+    problems.push({
+      script: name,
+      line,
+      start: written.length - written.trimStart().length,
+      end: written.trimEnd().length,
+      severity: "error",
+      code: `terminal/${code}`,
+      message,
+    });
+  };
+  const joins = setup.filter(({ word }) => word === "my_family");
+  for (const [at, { line, args }] of joins.entries()) {
+    const entry = ids?.get(scriptIdKey(args.id ?? ""));
+    const kind =
+      typeof entry?.type === "object" && "pointer" in entry.type
+        ? entry.type.pointer
+        : undefined;
+    if (isFamily)
+      wrong(
+        line,
+        "family-in-family",
+        "A family can't be in a family. Take this line out.",
+      );
+    else if (at > 0)
+      wrong(
+        line,
+        "one-family",
+        "A thing is in one family. Take one of these lines out.",
+      );
+    else if (entry && !entry.family)
+      wrong(
+        line,
+        "not-a-family",
+        `{${entry.id}} is ${KIND_NAMES[kind ?? ""] ?? "not a family"}, not a family. A family is a script in the families folder, like families/goblins.splatscript.`,
+      );
+  }
+  for (const { body } of [...rules, ...words])
+    eachScriptStatement(body, (statement) => {
+      if (statement.type === "command" && statement.word === "my_family")
+        wrong(
+          statement.line,
+          "family-at-top",
+          `"my family" goes at the top of a script, above its rules and functions. A thing can't change its family while the game is played.`,
+        );
     });
   return problems;
 }

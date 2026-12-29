@@ -59,6 +59,11 @@ export type Stagehand = {
   /** Whom an ID names, from the level being played. */
   find(id: string): Member | undefined;
   levels: readonly Member[];
+  /**
+   * The things of a family that are in the level being played, by the
+   * family's name (scriptIdKey). Undefined: no family has it.
+   */
+  family(name: string): readonly Member[] | undefined;
   nameOf(ref: string): string;
   /** Takes some health: from the hero, or from a thing. */
   hit(ref: string, by: string): void;
@@ -213,10 +218,11 @@ export function createWords(
       family(_turn, name) {
         if (name === "levels") return hand.levels.map(pointerTo);
         const hero = hand.find(HERO);
-        return hero && (name === "heroes" || name === "heros")
-          ? [pointerTo(hero)]
-          : undefined;
+        if (hero && (name === "heroes" || name === "heros"))
+          return [pointerTo(hero)];
+        return hand.family(name)?.map(pointerTo);
       },
+      familyOf: (_turn, id) => hand.find(id)?.family,
       here: (_turn, { pointer, ref }) =>
         pointer !== "thing" ||
         ref === HERO ||
@@ -348,6 +354,9 @@ export function createWords(
       },
       my_attack_damage(turn, { damage }) {
         self(turn).damage = damage;
+      },
+      my_family() {
+        // The game read it before it started (reading.ts).
       },
       leads_to(turn, { id = "" }) {
         const to = hand.find(id);

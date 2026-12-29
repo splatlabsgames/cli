@@ -5,6 +5,21 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- Families. A script in a new `families` folder, like `families/goblins.splatscript`, is
+  shared by every thing that says `my family = {goblins}` at the top of its own script:
+  its settings, rules, functions and `my @variables`. The thing's own script wins, and
+  `trigger my family` runs the family's rule from the thing's own. `all {goblins} cheer`,
+  `if {grunt} is in {goblins}`, `a random one of {goblins}` and
+  `repeat for @goblin in {goblins}` work on the things of a family in the level being
+  played.
+
+- A script in a folder called `families` is now a family, and no longer a library to
+  import.
+
+- `check` says so when `play` is written with the ID of something that isn't a level, like
+  `play the {lever}`. It was a remark while the game ran before. It now finds a step with
+  the wrong kind of ID inside a function too.
+
 ## 0.3.0 (2026-12-29)
 
 - `hide me` and `hide the {barrel}` take a thing out of the menu, and `bring me back`

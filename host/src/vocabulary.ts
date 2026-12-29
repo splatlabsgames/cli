@@ -231,6 +231,16 @@ const SETTINGS: readonly WordDef[] = [
     ...FIGHTERS,
   },
   {
+    // Read before the game starts, from the top of the script (reading.ts):
+    // as a step it does nothing.
+    id: "my_family",
+    kind: "look",
+    patterns: ["my family = {id}"],
+    example: "my family = {goblins}",
+    help: "The family I am in: a script in the families folder, whose rules and functions are mine too.",
+    ...only("thing"),
+  },
+  {
     id: "leads_to",
     kind: "look",
     patterns: ["I lead to {id}"],
@@ -247,6 +257,7 @@ const DOES: readonly WordDef[] = [
     patterns: ["play {id}"],
     example: "play the {forest}",
     help: "Go to a level. The one the hero leaves stays as it is.",
+    things: { kinds: ["level"], what: "levels can be played" },
     ...IN_GAME,
   },
   {

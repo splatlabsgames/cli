@@ -42,6 +42,8 @@ my-game/
   hero.splatscript              {Hero}: the player
   treasure.splatscript          import "treasure"
   dialog.json
+  families/
+    goblins.splatscript         {goblins}: what every goblin does
   levels/
     first/
       level.splatscript         {first}
@@ -97,6 +99,7 @@ No time passes while the player is asked something.
 | `hide me`, `hide the {barrel}`                      | Takes a thing out of the menu                        |
 | `bring me back`, `bring back the {barrel}`          | Puts it in again                                     |
 | `if the {barrel} is hidden`, `if I am hidden`       | Asks whether it is out                               |
+| `my family = {goblins}`                             | Puts a thing in a family                             |
 | `my health = 5`                                     | Puts "Attack" in the menu, for a thing               |
 | `my attack damage = 2`                              | How much its attacks take. It is 1 at first          |
 | `attack the {Hero}`                                 | Hits back                                            |
@@ -137,6 +140,59 @@ when the {Hero} looks at me
   {Hero} take the sword
 end
 ```
+
+### Families
+
+A family is a script that many things share. It goes in the `families` folder, and its
+file's name is its ID: `families/goblins.splatscript` is `{goblins}`.
+
+```splatscript
+my color = "green"
+my health = 2
+
+when the {Hero} talks to me
+  say "Grr."
+end
+
+learn to cheer
+  say "Hooray for goblins!"
+end
+```
+
+A thing joins with one line at the top of its own script. That can be all of it:
+
+```splatscript
+my family = {goblins}
+```
+
+The family's settings, rules, functions and `my @variables` are then the thing's own, and
+each thing in it has its own copy of the variables. What the thing's own script says
+wins: its own `my health`, a rule for the same event, a function with the same name. In
+such a rule, `trigger my family` runs the family's rule too.
+
+```splatscript
+my family = {goblins}
+my name = "the Chief"
+my health = 5
+
+when the {Hero} talks to me
+  trigger my family
+  say "I am the chief."
+end
+```
+
+Any script can use the family's ID for all of its things in the level being played:
+
+```splatscript
+all {goblins} cheer
+if {grunt} is in {goblins}
+@one = a random one of {goblins}
+repeat for @goblin in {goblins}
+```
+
+A thing is in one family, and a family isn't in a family. Once a thing is beaten, `all`,
+`a random one of` and `repeat` leave it out. `check` says so when a thing names a family
+that has no script.
 
 ### Stopping and going on
 
