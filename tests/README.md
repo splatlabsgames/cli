@@ -21,7 +21,8 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
   `"main:2 error lex.open-quote"`. A problem with a file or folder has its path, and
   line 0. With an error it doesn't run.
 - `prints`: the lines it writes, in order. One with `seconds` is written at just
-  that time. Clearing the screen is the line `(the screen is cleared)`.
+  that time. Clearing the screen is the line `(the screen is cleared)`. What has a color is
+  written `<red>Hello!</red>`.
 - `notes`: the remarks about its steps, like dividing by 0. They are written the
   same way.
 - `saved`: the files it writes, by name, and what is in each at the end.

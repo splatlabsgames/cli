@@ -1,0 +1,42 @@
+{
+  "about": "A color after the words of say, written or from a variable",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "<green>The gate swings open.</green>"
+    },
+    {
+      "text": "<blue>Colors found: blue</blue>"
+    },
+    {
+      "text": "<red>Red runs over the roofs.</red>"
+    },
+    {
+      "text": "<rainbow>blue</rainbow>"
+    },
+    {
+      "text": "Not in any"
+    },
+    {
+      "text": "Not in any"
+    },
+    {
+      "text": "<blue>In blue?</blue>"
+    },
+    {
+      "text": "<gray>Red, green, blue</gray>"
+    },
+    {
+      "text": "Not in any"
+    }
+  ],
+  "notes": [
+    {
+      "text": "\"orange\" isn't a color, so it has none"
+    }
+  ],
+  "over": {
+    "words": "Goodbye!",
+    "code": 0
+  }
+}

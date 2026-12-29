@@ -1,0 +1,124 @@
+{
+  "about": "The color of what a level and a thing say, and of a thing's name in the menu",
+  "seconds": 10,
+  "answers": [
+    "talk to rosa",
+    "no",
+    "look at the lamp",
+    "talk to rosa",
+    "yes",
+    "q"
+  ],
+  "prints": [
+    {
+      "text": "Plain"
+    },
+    {
+      "text": "<gray>A gray mill.</gray>"
+    },
+    {
+      "text": "<yellow>A yellow lamp.</yellow>"
+    },
+    {
+      "text": "A plain door."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the lamp"
+    },
+    {
+      "text": "3. Talk to <purple>Rosa</purple>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<purple>Do you like it?</purple>"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": "<purple>I see.</purple>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the lamp"
+    },
+    {
+      "text": "3. Talk to <purple>Rosa</purple>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<yellow>It is lit.</yellow>"
+    },
+    {
+      "text": "Not gray any more."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at <yellow>the lamp</yellow>"
+    },
+    {
+      "text": "2. Attack <yellow>the lamp</yellow>"
+    },
+    {
+      "text": "3. Talk to <purple>Rosa</purple>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<purple>Do you like it?</purple>"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": "<purple>I see.</purple>"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You like it!",
+    "ended": true
+  }
+}

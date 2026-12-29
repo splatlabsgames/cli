@@ -1,0 +1,9 @@
+my color = "purple"
+
+when the {Hero} talks to me
+  @x = the answer to "Do you like it?" with yes, no
+  say "I see."
+  if @x == yes
+    {Game} is won with "You like it!"
+  end
+end

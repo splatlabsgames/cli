@@ -5,6 +5,8 @@
  */
 import { scriptIdKey } from "@splatlabsgames/splat-script";
 
+import type { Color } from "./colors";
+
 /** Something that happened to one of them, for its script's next turn. */
 export type Happening =
   | { is: "talked_to" | "looked_at" | "hurt" | "beaten" | "hero_enters" }
@@ -18,6 +20,8 @@ export type Body = {
   /** The most it has had. */
   most?: number;
   damage?: number;
+  /** What its script says is in this, and its name in the menu. */
+  color?: Color;
   beaten?: true;
   /** Beaten, and its last rule is over: the others have been told. */
   gone?: true;

@@ -9,3 +9,7 @@ when the {Hero} talks to me
     trigger "race"
   end
 end
+
+when "color found"
+  my color = "blue"
+end

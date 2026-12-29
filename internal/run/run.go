@@ -319,7 +319,11 @@ func (p *player) show(lines []engine.Line) {
 	for _, line := range lines {
 		switch line.Kind {
 		case "out":
-			p.out.Say(line.Text)
+			if line.Parts != nil {
+				p.out.SayParts(line.Parts)
+			} else {
+				p.out.Say(line.Text)
+			}
 		case "clear":
 			p.out.Clear()
 		default:

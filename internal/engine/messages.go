@@ -89,6 +89,14 @@ type FileAnswer struct {
 type Line struct {
 	Kind string `json:"kind"`
 	Text string `json:"text"`
+	// Parts are the same text, when any of it has a color.
+	Parts []Part `json:"parts"`
+}
+
+// Part is some of a line, in a color by its name. "" is none.
+type Part struct {
+	Text  string `json:"text"`
+	Color string `json:"color"`
 }
 
 // Over is how a script ended.

@@ -11,6 +11,7 @@ import {
   type ScriptStageSave,
 } from "@splatlabsgames/splat-script/player";
 
+import { type Color, inColor, lineOf } from "./colors";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
   FileAnswer,
@@ -66,7 +67,15 @@ type Kept = {
 };
 
 /** One thing the player can pick from the menu. */
-type Choice = { label: string; pick(): void };
+type Choice = {
+  /** "Talk to", and whom, who can have a color. */
+  does: string;
+  who: string;
+  color?: Color;
+  pick(): void;
+};
+
+const labelOf = ({ does, who }: Choice) => `${does} ${who}`;
 
 /** A mark for a game's scripts, another when any of them changes. */
 function scriptsMark(plan: Plan): string {
@@ -362,22 +371,21 @@ function play(
       if (world.bodies[ref]?.beaten) return [];
       const { listens } = player.program(source, ownerOf(kind));
       const who = called(nameOf(ref));
+      const color = world.bodies[ref]?.color;
       const choices: Choice[] = [];
-      const hears = (event: "talked_to" | "looked_at", label: string) => {
-        if (listens.has(event))
-          choices.push({ label, pick: () => tell(ref, { is: event }) });
-      };
-      hears("talked_to", `Talk to ${who}`);
-      hears("looked_at", `Look at ${who}`);
+      const can = (does: string, pick: () => void) =>
+        choices.push({ does, who, ...(color ? { color } : {}), pick });
+      if (listens.has("talked_to"))
+        can("Talk to", () => tell(ref, { is: "talked_to" }));
+      if (listens.has("looked_at"))
+        can("Look at", () => tell(ref, { is: "looked_at" }));
       if (world.bodies[ref]?.health !== undefined)
-        choices.push({
-          label: `Attack ${who}`,
-          pick: () => hand.hit(ref, HERO),
-        });
+        can("Attack", () => hand.hit(ref, HERO));
       return choices;
     });
     const ways = (world.leads[at.ref] ?? []).map((ref) => ({
-      label: `Go to ${called(levelName(ref))}`,
+      does: "Go to",
+      who: called(levelName(ref)),
       pick: () => {
         world.next = ref;
         stirred = true;
@@ -418,7 +426,9 @@ function play(
     const show = (text: string) => lines.push({ kind: "out", text });
     show("");
     if (has.length) show(has.join("   "));
-    choices.forEach(({ label }, at) => show(`${at + 1}. ${label}`));
+    choices.forEach(({ does, who, color }, at) =>
+      lines.push(lineOf({ text: `${at + 1}. ${does} ` }, inColor(who, color))),
+    );
     show("q. Stop playing");
   }
 
@@ -426,11 +436,7 @@ function play(
   function take(typed: string): boolean {
     const question = hand.question;
     const why = menu
-      ? pickedFrom(
-          menu.map(({ label }) => label),
-          typed,
-          true,
-        ) === undefined
+      ? pickedFrom(menu.map(labelOf), typed, true) === undefined
         ? notListed(menu.length)
         : undefined
       : question?.wrong(typed);
@@ -440,8 +446,7 @@ function play(
       return false;
     }
     if (menu) {
-      const labels = menu.map(({ label }) => label);
-      const picked = menu[pickedFrom(labels, typed, true)!]!;
+      const picked = menu[pickedFrom(menu.map(labelOf), typed, true)!]!;
       menu = undefined;
       lines.push({ kind: "out", text: "" });
       picked.pick();
@@ -467,9 +472,7 @@ function play(
         stage.step();
         ticks += 1;
         // Shown once, though it is asked each tick until its answer comes.
-        if (hand.question)
-          for (const text of hand.question.lines)
-            lines.push({ kind: "out", text });
+        if (hand.question) lines.push(...hand.question.lines);
         if (stage.ended) over = stage.ended;
         else if (world.ending === undefined && !hand.question)
           proceed(stage.settled && !stirred);

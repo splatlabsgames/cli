@@ -1,5 +1,6 @@
 import "places"
 my name = "Riddle Woods"
+my color = "gray"
 I lead to the {brushwick}
 I lead to the {frosty dash}
 my @order = "well", "lamp", "flower"
@@ -26,5 +27,6 @@ when "visit"
 end
 
 when "color found"
-  say @places.woods.found
+  my color = "normal"
+  say @places.woods.found, "green"
 end

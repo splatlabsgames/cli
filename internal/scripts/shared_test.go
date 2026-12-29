@@ -144,6 +144,9 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 				if line.Kind == "clear" {
 					line = engine.Line{Kind: "out", Text: "(the screen is cleared)"}
 				}
+				if line.Parts != nil {
+					line.Text = tagged(line.Parts)
+				}
 				at := ""
 				if want := wanted.of(line.Kind); len(got[line.Kind]) < len(want) && want[len(got[line.Kind])].Seconds != nil {
 					at = fmt.Sprintf("%gs ", float64(tick)/TicksPerSecond)
@@ -176,6 +179,19 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	if !reflect.DeepEqual(over, wanted.Over) {
 		t.Errorf("over\n got %+v\nwant %+v", over, wanted.Over)
 	}
+}
+
+// tagged is a line with its colors as tests have them: "<red>Hello!</red>".
+func tagged(parts []engine.Part) string {
+	text := ""
+	for _, part := range parts {
+		if part.Color == "" {
+			text += part.Text
+		} else {
+			text += "<" + part.Color + ">" + part.Text + "</" + part.Color + ">"
+		}
+	}
+	return text
 }
 
 // savedIn is what a game has written, by name.

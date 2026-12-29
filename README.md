@@ -58,6 +58,7 @@ No time passes while the player is asked something.
 | Written                                             | Does                                                 |
 | --------------------------------------------------- | ---------------------------------------------------- |
 | `say "Hello!"`                                      | Shows it                                             |
+| `say "Hello!", "green"`                             | Shows it in a color                                  |
 | `@x = the answer to "Fish?" with yes, no`           | Lets the player pick one                             |
 | `@x = the typed answer to "Your name?"`             | Lets the player type anything                        |
 | `clear the screen`                                  | Takes away what was shown                            |
@@ -65,6 +66,7 @@ No time passes while the player is asked something.
 | `{Game}'s level`, `{Levels}`                        | The level being played, and all of them              |
 | `I lead to the {second}`                            | A level's way out, in the menu                       |
 | `my name = "Rosa"`                                  | What a thing or a level is called                    |
+| `my color = "blue"`                                 | The color of what a thing or a level says            |
 | `when the {Hero} talks to me`                       | Puts "Talk to" in the menu                           |
 | `when the {Hero} looks at me`                       | Puts "Look at" in the menu                           |
 | `my health = 5`                                     | Puts "Attack" in the menu, for a thing               |
@@ -76,6 +78,15 @@ No time passes while the player is asked something.
 | `if the {Hero} has at least 3 coins`                | Asks what the hero has                               |
 | `the number of "Map" in the {Hero}'s bag`           | Counts one thing                                     |
 | `{Game} is won with "…"`, `{Game} is lost with "…"` | Ends the game                                        |
+
+The colors are red, yellow, green, blue, purple, cyan, gray and rainbow, and "normal"
+is none. `say @words, @color` takes both from variables.
+
+`my color` is for everything a thing or a level says, and for a thing's name in the
+menu. A rule can change it. A color after `say` is used instead of it.
+
+The player's terminal decides how each color looks. There are none when what is shown
+goes to a file, or with `NO_COLOR` set, so the words should make sense without them.
 
 The hero has 10 health unless its script says otherwise. With none left, the game
 is lost.
@@ -98,8 +109,8 @@ the same. After a change, it offers to begin again.
 
 ## One script
 
-A script by itself can use `say`, ask questions, and has the whole language, with
-`import`, files and `exit`.
+A script by itself can use `say`, with colors too, ask questions, and has the whole
+language, with `import`, files and `exit`.
 
 ```splatscript
 when I start

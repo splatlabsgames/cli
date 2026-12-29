@@ -1,0 +1,12 @@
+my color = "gray"
+
+when any {Heroes} enters
+  say "A gray mill."
+  say "A yellow lamp.", "yellow"
+  say "A plain door.", "normal"
+end
+
+when "paint"
+  my color = "normal"
+  say "Not gray any more."
+end

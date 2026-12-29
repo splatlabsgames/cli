@@ -1,7 +1,8 @@
-# What a level looks like, which is in places.json.
+# What a level looks like, which is in places.json. Until its color is found, it is
+# said in the level's own, which is gray.
 learn to describe with @place, @color
   if @color is in @colors
-    say @places.@place.color
+    say @places.@place.color, @color
   else
     say @places.@place.gray
   end

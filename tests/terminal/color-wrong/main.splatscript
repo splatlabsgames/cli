@@ -1,0 +1,11 @@
+when I start
+  say "Hello!", "orange"
+  say "Hello!", "#292827"
+  say "Hello!", 3
+  say "Hello!", green
+  say "Hello!" in green
+end
+
+when "paint"
+  my color = "green"
+end

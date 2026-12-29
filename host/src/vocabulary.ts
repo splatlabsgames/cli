@@ -21,6 +21,8 @@ import {
   type WordDef,
 } from "@splatlabsgames/splat-script";
 
+import { ALL_COLORS, COLOR_HOOKS } from "./colors";
+
 /** Whose a script can be. */
 export type Kind = "script" | "game" | "hero" | "level" | "thing";
 
@@ -129,9 +131,9 @@ const TALKS: readonly WordDef[] = [
   {
     id: "say",
     kind: "step",
-    patterns: ["say {text}"],
+    patterns: ["say {text}", "say {text}, {value}"],
     example: 'say "Hello!"',
-    help: "Write words in the terminal.",
+    help: `Write words in the terminal. A color can go after them, like say “Hello!”, “green”: ${ALL_COLORS}.`,
     limits: { text: LINE },
   },
   {
@@ -203,6 +205,14 @@ const SETTINGS: readonly WordDef[] = [
     example: 'my name = "Old Tom"',
     help: "What the menu calls me. Until I set it, it's my file's name.",
     ...only("hero", "level", "thing"),
+  },
+  {
+    id: "my_color",
+    kind: "look",
+    patterns: ["my color = {value}"],
+    example: 'my color = "blue"',
+    help: `The color of what I say, and of my name in the menu: ${ALL_COLORS}.`,
+    ...only("level", "thing"),
   },
   {
     id: "my_health",
@@ -497,10 +507,12 @@ export const TERMINAL = defineVocabulary({
     valueOptions: ["in", "bag"],
   },
   messages: {
+    "terminal/no-color": '"${written}" isn\'t a color here. Use ${colors}.',
+    "terminal/color-quotes": 'A color goes in quotes, like "${color}".',
     "terminal/bag-count":
       "Count what is in the hero's bag like this: ${example}",
     "terminal/has":
       'Ask what the hero has like this: the {Hero} has at least 3 coins, or the {Hero} has "Map".',
   },
-  hooks: { lines: LINE_HOOKS, checks: CHECK_HOOKS },
+  hooks: { lines: LINE_HOOKS, checks: CHECK_HOOKS, phrases: COLOR_HOOKS },
 });

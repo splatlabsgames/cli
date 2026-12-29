@@ -11,10 +11,10 @@ when the game starts
   end
   @colors = empty list
   clear the screen
-  say "THE STOLEN COLORS"
+  say "THE STOLEN COLORS", "rainbow"
   wait 1 second
 
-  say "The Gray King has stolen every color."
+  say "The Gray King has stolen every color.", "gray"
   wait 1 second
 
   say "Find red, green and blue. Then go to his castle."
@@ -25,5 +25,5 @@ end
 
 when "color found"
   add trigger @color to @colors
-  say "Colors found: @colors"
+  say "Colors found: @colors", trigger @color
 end

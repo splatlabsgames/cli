@@ -92,7 +92,17 @@ export type Problem = {
  * scripts remarks about a step ("item 9 isn't there") is a "note". "clear"
  * takes away all that was shown.
  */
-export type Line = { kind: "out" | "note" | "clear"; text: string };
+export type Line = {
+  kind: "out" | "note" | "clear";
+  text: string;
+  /** The same text, in parts, when any of it has a color. */
+  parts?: Part[];
+};
+export type Part = {
+  text: string;
+  /** "red", "rainbow": one of the names in internal/screen/colors.go. */
+  color?: string;
+};
 
 /** Libraries to find first. Then the same request is sent again with them. */
 export type Need = { is: "need"; libraries: string[] };

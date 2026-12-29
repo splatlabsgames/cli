@@ -5,11 +5,9 @@
 
 const PROMPT = { prompt: "> " };
 
-/** A question from a list, as lines to show. */
-export const listed = (question: string, answers: readonly string[]) => [
-  question,
-  ...answers.map((answer, at) => `${at + 1}. ${answer}`),
-];
+/** What there is to pick from, as lines to show. */
+export const listed = (answers: readonly string[]) =>
+  answers.map((answer, at) => `${at + 1}. ${answer}`);
 
 export { PROMPT };
 

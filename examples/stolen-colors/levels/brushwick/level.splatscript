@@ -1,5 +1,6 @@
 import "places"
 my name = "Brushwick"
+my color = "gray"
 I lead to the {riddle woods}
 
 when any {Heroes} enters
@@ -12,5 +13,6 @@ when "mix red"
 end
 
 when "color found"
-  say @places.brushwick.found
+  my color = "normal"
+  say @places.brushwick.found, "red"
 end

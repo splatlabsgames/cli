@@ -139,11 +139,22 @@ export const requestFor = (
   ...(debug === undefined ? {} : { debug }),
 });
 
-/** A line as tests have it: clearing the screen is one of its own. */
-export const asWritten = (line: Line): Line =>
-  line.kind === "clear"
+/**
+ * A line as tests have it: clearing the screen is one of its own, and what
+ * has a color is written "<red>Hello!</red>".
+ */
+export const asWritten = ({ kind, text, parts }: Line): Line =>
+  kind === "clear"
     ? { kind: "out", text: "(the screen is cleared)" }
-    : line;
+    : {
+        kind,
+        text:
+          parts
+            ?.map(({ text, color }) =>
+              color ? `<${color}>${text}</${color}>` : text,
+            )
+            .join("") ?? text,
+      };
 
 /** Checks and runs a test's script or game, a tick at a time. */
 export function play(

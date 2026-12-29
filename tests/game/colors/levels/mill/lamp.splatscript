@@ -1,0 +1,7 @@
+my health = 2
+
+when the {Hero} looks at me
+  my color = "yellow"
+  say "It is lit."
+  trigger "paint"
+end

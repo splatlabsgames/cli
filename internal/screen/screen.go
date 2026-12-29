@@ -20,6 +20,8 @@ type Screen struct {
 	typedHere bool
 	// clears says that what is shown can be taken away again.
 	clears bool
+	// colors says that words can have one.
+	colors bool
 	broken bool
 	// lines has what is typed, once a line is waited for.
 	lines chan typed
@@ -27,12 +29,15 @@ type Screen struct {
 
 // New is a screen that reads and writes these.
 func New(stdin io.Reader, stdout, stderr io.Writer) *Screen {
+	commands := isTerminal(stdout) && os.Getenv("TERM") != "dumb" && takesCommands(stdout)
 	return &Screen{
 		in:        bufio.NewReader(stdin),
 		out:       bufio.NewWriter(stdout),
 		err:       bufio.NewWriter(stderr),
 		typedHere: isTerminal(stdin),
-		clears:    isTerminal(stdout) && os.Getenv("TERM") != "dumb" && takesCommands(stdout),
+		clears:    commands,
+		// See https://no-color.org.
+		colors: commands && os.Getenv("NO_COLOR") == "",
 	}
 }
 

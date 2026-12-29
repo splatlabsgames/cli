@@ -1,5 +1,6 @@
 import "people"
 my name = "the King"
+my color = "gray"
 
 when the {Hero} talks to me
   greet with "King"

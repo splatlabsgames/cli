@@ -11,3 +11,7 @@ when the {Hero} talks to me
     speak with "Dabs", "poor"
   end
 end
+
+when "color found"
+  my color = "red"
+end

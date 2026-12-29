@@ -15,16 +15,16 @@
       "text": "(the screen is cleared)"
     },
     {
-      "text": "THE STOLEN COLORS"
+      "text": "<rainbow>THE STOLEN COLORS</rainbow>"
     },
     {
-      "text": "The Gray King has stolen every color."
+      "text": "<gray>The Gray King has stolen every color.</gray>"
     },
     {
       "text": "Find red, green and blue. Then go to his castle."
     },
     {
-      "text": "Brushwick. A gray road, between two gray houses. A painter sits by his empty pots."
+      "text": "<gray>Brushwick. A gray road, between two gray houses. A painter sits by his empty pots.</gray>"
     },
     {
       "text": ""
@@ -51,7 +51,7 @@
       "text": ""
     },
     {
-      "text": "Riddle Woods. The trees are gray, and so thick that the paths twist between them."
+      "text": "<gray>Riddle Woods. The trees are gray, and so thick that the paths twist between them.</gray>"
     },
     {
       "text": ""
@@ -81,7 +81,7 @@
       "text": ""
     },
     {
-      "text": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round."
+      "text": "<gray>Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round.</gray>"
     },
     {
       "text": ""
@@ -105,7 +105,7 @@
       "text": ""
     },
     {
-      "text": "Gray Castle. Cliffs on both sides, and a tall gate between them."
+      "text": "<gray>Gray Castle. Cliffs on both sides, and a tall gate between them.</gray>"
     },
     {
       "text": ""
@@ -141,7 +141,7 @@
       "text": ""
     },
     {
-      "text": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round."
+      "text": "<gray>Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round.</gray>"
     },
     {
       "text": ""

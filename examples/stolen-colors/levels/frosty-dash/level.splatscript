@@ -1,5 +1,6 @@
 import "places"
 my name = "Frosty Dash"
+my color = "gray"
 I lead to the {riddle woods}
 I lead to the {gray castle}
 
@@ -30,7 +31,8 @@ when "race"
 end
 
 when "color found"
-  say @places.dash.found
+  my color = "normal"
+  say @places.dash.found, "blue"
 end
 
 learn names in with @record

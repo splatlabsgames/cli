@@ -17,6 +17,7 @@ import {
   type ScriptTurn,
 } from "@splatlabsgames/splat-script/player";
 
+import { type Color, colorIn, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";
 import type { Line } from "./messages";
 import { listed, notListed, pickedFrom, tidied } from "./questions";
@@ -41,7 +42,7 @@ export type Words = {
 export type Question = {
   /** The script and the step that ask. */
   key: string;
-  lines: string[];
+  lines: Line[];
   /** Why an answer won't do, if it won't. */
   wrong(typed: string): string | undefined;
 };
@@ -79,6 +80,26 @@ export function createWords(
   type Turn = ScriptTurn<Words>;
   const out = (text: string) => hand.show({ kind: "out", text });
   const self = (turn: Turn) => bodyOf(hand.world, turn.world.id ?? "");
+  /** The color a value names, or undefined for none, with a remark if it isn't one. */
+  const colorOf = (
+    turn: Turn,
+    value: Parameters<Turn["value"]>[0],
+  ): Color | undefined => {
+    const held = turn.value(value);
+    if (held === NOTHING) return undefined;
+    const words =
+      typeof held === "string" ? turn.filledIn(held) : scriptValueText(held);
+    const color = colorIn(words);
+    if (color === undefined)
+      turn.report(`"${words}" isn't a color, so it has none`);
+    return color === "normal" ? undefined : color;
+  };
+  /** Something a script says, in its own color unless another is given. */
+  const said = (
+    turn: Turn,
+    text: string,
+    color = hand.world.bodies[turn.world.id ?? ""]?.color,
+  ) => lineOf(inColor(turn.filledIn(text), color));
   const pointerTo = ({ kind, ref, id }: Member) =>
     scriptPointer<Words["kind"]>(
       kind === "level" || kind === "game" ? kind : "thing",
@@ -197,8 +218,12 @@ export function createWords(
       },
     },
     steps: {
-      say(turn, { text = "" }) {
-        out(turn.filledIn(text));
+      say(turn, { text = "", value }) {
+        hand.show(
+          value === undefined
+            ? said(turn, text)
+            : lineOf(inColor(turn.filledIn(text), colorOf(turn, value))),
+        );
       },
       clear_screen: () => hand.show({ kind: "clear", text: "" }),
       ask_answer: asks((turn, args) => {
@@ -232,7 +257,10 @@ export function createWords(
           return undefined;
         }
         return {
-          lines: listed(turn.filledIn(text), shown),
+          lines: [
+            said(turn, text),
+            ...listed(shown).map((line) => lineOf({ text: line })),
+          ],
           wrong: (typed) =>
             pickedFrom(shown, typed) === undefined
               ? notListed(shown.length)
@@ -244,7 +272,7 @@ export function createWords(
       ask_typed: asks((turn, { variable, text = "", count, value }) => {
         if (variable === undefined) return undefined;
         return {
-          lines: [turn.filledIn(text)],
+          lines: [said(turn, text)],
           wrong: () => undefined,
           take(typed) {
             const said = tidied(typed, Math.round(count ?? ANSWER_LETTERS));
@@ -261,6 +289,11 @@ export function createWords(
       }),
       my_name(turn, { text = "" }) {
         self(turn).name = tidied(turn.filledIn(text), 60);
+      },
+      my_color(turn, { value }) {
+        const color = value === undefined ? undefined : colorOf(turn, value);
+        if (color) self(turn).color = color;
+        else delete self(turn).color;
       },
       my_health(turn, { health = 0 }) {
         const body = self(turn);

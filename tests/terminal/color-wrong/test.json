@@ -1,0 +1,12 @@
+{
+  "about": "Colors there aren't, and one with no quotes",
+  "seconds": 1,
+  "problems": [
+    "main:2 error terminal/no-color",
+    "main:3 error terminal/no-color",
+    "main:4 error terminal/no-color",
+    "main:5 error terminal/color-quotes",
+    "main:6 error phrase.unknown-word",
+    "main:10 error word.wrong-owner"
+  ]
+}

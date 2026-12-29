@@ -1,0 +1,16 @@
+when I start
+  @color = "blue"
+  @place.found = "Red runs over the roofs."
+  @place.color = "Red"
+  say "The gate swings open.", "green"
+  say "Colors found: @color", @color
+  say @place.found, @place.color
+  say @color, "rainbow"
+  say "Not in any", "normal"
+  say "Not in any", @nothing_here
+  say "In (@color)?", "(@color)"
+  say "Red, green, blue", "gray"
+  @color = "orange"
+  say "Not in any", @color
+  exit "Goodbye!"
+end
