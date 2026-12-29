@@ -1,0 +1,5 @@
+when the {Hero} looks at me
+  hide the {door}
+  lock the {hall}
+  hide me
+end

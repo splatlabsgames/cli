@@ -1,0 +1,100 @@
+{
+  "about": "Hidden things are out of the menu until they are brought back",
+  "seconds": 60,
+  "answers": ["look at the barrel", "talk to a cat", "talk to a cat", "attack"],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You get 2 coins."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to a cat"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Meow. The barrel is gone."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10   Coins: 2"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Talk to a cat"
+    },
+    {
+      "text": "3. Attack the goblin"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Meow. The barrel is back."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10   Coins: 2"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Talk to a cat"
+    },
+    {
+      "text": "3. Attack the goblin"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the goblin."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10   Coins: 2"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

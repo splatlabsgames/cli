@@ -1,0 +1,10 @@
+my name = "the vault"
+I lead to the {hall}
+
+when any {Heroes} enters
+  if the {vault} is unlocked
+    say "The door stands open."
+  else
+    say "The door is locked behind you."
+  end
+end

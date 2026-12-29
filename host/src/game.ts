@@ -368,7 +368,7 @@ function play(
     const at = beenTo(world.level);
     if (!at) return [];
     const things = levelOf(at.ref).things.flatMap(({ ref, source, kind }) => {
-      if (world.bodies[ref]?.beaten) return [];
+      if (world.bodies[ref]?.beaten || world.bodies[ref]?.hidden) return [];
       const { listens } = player.program(source, ownerOf(kind));
       const who = called(nameOf(ref));
       const color = world.bodies[ref]?.color;
@@ -383,7 +383,10 @@ function play(
         can("Attack", () => hand.hit(ref, HERO));
       return choices;
     });
-    const ways = (world.leads[at.ref] ?? []).map((ref) => ({
+    const open = (world.leads[at.ref] ?? []).filter(
+      (ref) => !world.bodies[ref]?.locked,
+    );
+    const ways = open.map((ref) => ({
       does: "Go to",
       who: called(levelName(ref)),
       pick: () => {
@@ -408,7 +411,8 @@ function play(
     menu = choices;
     const { health = 0, most = 0 } = bodyOf(world, HERO);
     const fights = levelOf(world.level!).things.some(
-      ({ ref }) => world.bodies[ref]?.health !== undefined,
+      ({ ref }) =>
+        world.bodies[ref]?.health !== undefined && !world.bodies[ref]?.hidden,
     );
     const has = [
       ...(fights || health !== most ? [`Health: ${health} of ${most}`] : []),

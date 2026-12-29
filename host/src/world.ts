@@ -25,6 +25,10 @@ export type Body = {
   beaten?: true;
   /** Beaten, and its last rule is over: the others have been told. */
   gone?: true;
+  /** A thing that is out of the menu, until it is brought back. */
+  hidden?: true;
+  /** A level that no menu has the way to. */
+  locked?: true;
 };
 
 export type BeenTo = {

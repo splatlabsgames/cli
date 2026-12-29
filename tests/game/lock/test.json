@@ -1,0 +1,149 @@
+{
+  "about": "A locked level is in no menu, and play still goes there",
+  "seconds": 60,
+  "answers": [
+    "look at the lever",
+    "look at the lever",
+    "look at the trapdoor",
+    "go to the hall",
+    "look at the lever",
+    "go to the vault"
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lever"
+    },
+    {
+      "text": "2. Look at the trapdoor"
+    },
+    {
+      "text": "3. Go to the garden"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Click. The vault is open."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lever"
+    },
+    {
+      "text": "2. Look at the trapdoor"
+    },
+    {
+      "text": "3. Go to the vault"
+    },
+    {
+      "text": "4. Go to the garden"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Clunk. The vault is locked."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lever"
+    },
+    {
+      "text": "2. Look at the trapdoor"
+    },
+    {
+      "text": "3. Go to the garden"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You fall through."
+    },
+    {
+      "text": "The door is locked behind you."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to the hall"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lever"
+    },
+    {
+      "text": "2. Look at the trapdoor"
+    },
+    {
+      "text": "3. Go to the garden"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Click. The vault is open."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lever"
+    },
+    {
+      "text": "2. Look at the trapdoor"
+    },
+    {
+      "text": "3. Go to the vault"
+    },
+    {
+      "text": "4. Go to the garden"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "The door stands open."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to the hall"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

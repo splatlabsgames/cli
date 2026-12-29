@@ -10,6 +10,8 @@ when the game starts
     @met = empty record
   end
   @colors = empty list
+  # The castle gate opens it.
+  lock the {castle yard}
   clear the screen
   say "THE STOLEN COLORS", "rainbow"
   wait 1 second

@@ -1,0 +1,12 @@
+{
+  "about": "Hiding what isn't a thing, and locking what isn't a level",
+  "seconds": 1,
+  "problems": [
+    "game:2 error terminal/wrong-kind",
+    "game:3 error terminal/wrong-kind",
+    "game:4 error terminal/wrong-kind",
+    "game:5 error terminal/wrong-kind",
+    "levels/hall/level:4 error word.wrong-owner",
+    "levels/hall/lever:2 error id.unknown"
+  ]
+}

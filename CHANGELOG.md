@@ -5,6 +5,19 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `hide me` and `hide the {barrel}` take a thing out of the menu, and `bring me back`
+  and `bring back the {barrel}` put it in again. `if the {barrel} is hidden` asks.
+
+- `lock the {vault}` takes the way to a level out of every menu, and `unlock the {vault}`
+  puts it back. `if the {vault} is locked` and `is unlocked` ask. `play` still goes to a
+  locked level.
+
+- `check` says so when one of these is written with the wrong kind of ID, like
+  `lock the {lever}`.
+
+- The Stolen Colors example uses them: an emptied barrel leaves the menu, and the castle
+  gate unlocks the yard.
+
 ## 0.2.0 (2026-12-29)
 
 - The command is now called `splat`, as in `splat run my-game`. It was `splatscript`.

@@ -2,7 +2,7 @@ when the {Hero} looks at me
   @count = the number of @colors
   if @count == 3
     say "Red, green and blue! The gate swings open.", "green"
-    play the {castle yard}
+    unlock the {castle yard}
   else
     say "This gate only opens for 3 colors. You have @count."
   end

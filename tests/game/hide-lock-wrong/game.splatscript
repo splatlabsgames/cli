@@ -1,0 +1,7 @@
+when the game starts
+  lock the {lever}
+  hide the {vault}
+  unlock the {Hero}
+  bring back the {Game}
+  play the {hall}
+end

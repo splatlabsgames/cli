@@ -130,6 +130,35 @@ export function createWords(
     },
   });
 
+  /** Hides a thing, or brings it back. */
+  const hide = (turn: Turn, ref: string | undefined, hidden: boolean) => {
+    const found = ref === undefined ? undefined : hand.find(ref);
+    if (found?.kind !== "thing") {
+      turn.report(
+        `That isn't a thing in a level, so it can't be ${hidden ? "hidden" : "brought back"}`,
+      );
+      return;
+    }
+    const body = bodyOf(hand.world, found.ref);
+    if (hidden) body.hidden = true;
+    else delete body.hidden;
+    hand.stir();
+  };
+  /** Locks a level, or takes its lock off. */
+  const lock = (turn: Turn, id: string, locked: boolean) => {
+    const found = hand.find(id);
+    if (found?.kind !== "level") {
+      turn.report(
+        `That isn't a level, so it can't be ${locked ? "locked" : "unlocked"}`,
+      );
+      return;
+    }
+    const body = bodyOf(hand.world, found.ref);
+    if (locked) body.locked = true;
+    else delete body.locked;
+    hand.stir();
+  };
+
   const end = (turn: Turn, words: string) => {
     hand.world.ending ??= words;
     turn.nextTick();
@@ -199,6 +228,15 @@ export function createWords(
           (item === undefined
             ? hand.world.coins
             : countOf(hand.world, turn.filledIn(item))) >= count,
+      },
+      locked: {
+        holds: (_turn, { id = "" }: { id?: string }) =>
+          hand.world.bodies[hand.find(id)?.ref ?? ""]?.locked === true,
+      },
+      hidden: {
+        holds: (turn, { id }: { id?: string }) =>
+          hand.world.bodies[hand.find(id ?? turn.world.id ?? "")?.ref ?? ""]
+            ?.hidden === true,
       },
     },
     properties: {
@@ -326,6 +364,12 @@ export function createWords(
         hand.stir();
         turn.nextTick();
       },
+      hide_me: (turn) => hide(turn, turn.world.id, true),
+      bring_me_back: (turn) => hide(turn, turn.world.id, false),
+      hide_thing: (turn, { id }) => hide(turn, id, true),
+      bring_back: (turn, { id }) => hide(turn, id, false),
+      lock_thing: (turn, { id = "" }) => lock(turn, id, true),
+      unlock_thing: (turn, { id = "" }) => lock(turn, id, false),
       attack: (turn) => hand.hit(HERO, turn.world.id ?? ""),
       give_coins(_turn, { coins = 0 }) {
         const { world } = hand;

@@ -1,6 +1,7 @@
 my name = "Gray Castle"
 my color = "gray"
 I lead to the {frosty dash}
+I lead to the {castle yard}
 
 when any {Heroes} enters
   say @places.castle.gray

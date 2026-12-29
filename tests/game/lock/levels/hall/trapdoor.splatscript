@@ -1,0 +1,4 @@
+when the {Hero} looks at me
+  say "You fall through."
+  play the {vault}
+end

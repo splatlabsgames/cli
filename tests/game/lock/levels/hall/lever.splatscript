@@ -1,0 +1,9 @@
+when the {Hero} looks at me
+  if the {vault} is locked
+    unlock the {vault}
+    say "Click. The vault is open."
+  else
+    lock the {vault}
+    say "Clunk. The vault is locked."
+  end
+end

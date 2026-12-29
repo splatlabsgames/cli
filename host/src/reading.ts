@@ -5,6 +5,7 @@
 import {
   createSplatScript,
   eachScriptStatement,
+  idParts,
   type ParsedScript,
   SCRIPT_FEATURES,
   SCRIPT_REPEAT_FOREVER,
@@ -22,12 +23,13 @@ import {
   scriptTriggerIndex,
   type ScriptTypeIndex,
   scriptVariableSets,
+  variableOfScriptId,
   type SplatScript,
 } from "@splatlabsgames/splat-script";
 
 import { type Member, membersOf, type Plan, planFolder } from "./folder";
 import type { Need, Problem, ScriptFile, StartRequest } from "./messages";
-import { ANYONE, ownerOf, TERMINAL } from "./vocabulary";
+import { ANYONE, KINDS_FOR, ownerOf, TERMINAL } from "./vocabulary";
 
 export type Read = {
   splat: SplatScript;
@@ -161,6 +163,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
     return [
       ...problemsIn(name, { ...parsed, problems: own }),
       ...(member ? neverEnds(name, source, parsed) : []),
+      ...wrongKind(name, source, parsed, contexts[at]!.ids),
     ].sort((one, other) => one.line - other.line);
   });
   return {
@@ -271,6 +274,58 @@ function neverEnds(
         code: "terminal/never-ends",
         message:
           "This never ends, so the player never gets a turn. Use “stop repeating”, or a timer like “every 1 second”.",
+      });
+    });
+  return problems;
+}
+
+/** A kind of ID, as a note names it. */
+const KIND_NAMES: Record<string, string> = {
+  game: "the game",
+  hero: "the hero",
+  level: "a level",
+  thing: "a thing in a level",
+};
+
+/**
+ * A step for one kind of thing, written with an ID of another: "lock the
+ * {lever}". The language says so for a @variable; this is for a written ID.
+ */
+function wrongKind(
+  name: string,
+  source: string,
+  { rules }: ParsedScript,
+  ids: ScriptIds | undefined,
+): Problem[] {
+  const problems: Problem[] = [];
+  const lines = source.split("\n");
+  for (const { body } of rules)
+    eachScriptStatement(body, (statement) => {
+      if (statement.type !== "command") return;
+      const can = KINDS_FOR.get(statement.word);
+      const { id } = statement.args;
+      if (!can || typeof id !== "string" || variableOfScriptId(id)) return;
+      const key = scriptIdKey(idParts(id)[0]);
+      const type = ids?.get(key)?.type;
+      const kind =
+        typeof type === "object" && "pointer" in type
+          ? type.pointer
+          : undefined;
+      if (kind === undefined || can.kinds.includes(kind)) return;
+      const written = lines[statement.line - 1] ?? "";
+      const braces = [...written.matchAll(/\{[^{}]*\}/g)].find(
+        ([text]) => scriptIdKey(text) === key,
+      );
+      const start =
+        braces?.index ?? written.length - written.trimStart().length;
+      problems.push({
+        script: name,
+        line: statement.line,
+        start,
+        end: braces ? start + braces[0].length : written.trimEnd().length,
+        severity: "error",
+        code: "terminal/wrong-kind",
+        message: `{${ids!.get(key)!.id}} is ${KIND_NAMES[kind] ?? kind}, and only ${can.what}.`,
       });
     });
   return problems;

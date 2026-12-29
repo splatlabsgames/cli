@@ -1,0 +1,9 @@
+my name = "the yard"
+
+when the level starts
+  hide the {goblin}
+end
+
+when "coins found"
+  bring back the {cat}
+end

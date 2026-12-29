@@ -1,0 +1,6 @@
+my health = 1
+
+when I am beaten
+  bring me back
+  hide the {cat}
+end

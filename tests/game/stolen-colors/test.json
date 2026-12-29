@@ -5,7 +5,6 @@
   "answers": [
     "talk to dabs",
     "look at the barrel",
-    "look at the barrel",
     "look at the crate",
     "look at the fountain",
     "talk to dabs",
@@ -29,6 +28,7 @@
     "lean left",
     "go to gray castle",
     "look at the castle gate",
+    "go to the castle yard",
     "talk to the king",
     "no",
     "talk to the king",
@@ -117,52 +117,16 @@
       "text": "Coins: 4"
     },
     {
-      "text": "1. Look at the barrel"
+      "text": "1. Look at the crate"
     },
     {
-      "text": "2. Look at the crate"
+      "text": "2. Talk to Dabs"
     },
     {
-      "text": "3. Talk to Dabs"
+      "text": "3. Look at the fountain"
     },
     {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
-    },
-    {
-      "text": "q. Stop playing"
-    },
-    {
-      "text": ""
-    },
-    {
-      "text": "A rain barrel."
-    },
-    {
-      "text": "Nothing more in here."
-    },
-    {
-      "text": ""
-    },
-    {
-      "text": "Coins: 4"
-    },
-    {
-      "text": "1. Look at the barrel"
-    },
-    {
-      "text": "2. Look at the crate"
-    },
-    {
-      "text": "3. Talk to Dabs"
-    },
-    {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
+      "text": "4. Go to Riddle Woods"
     },
     {
       "text": "q. Stop playing"
@@ -183,19 +147,13 @@
       "text": "Coins: 7"
     },
     {
-      "text": "1. Look at the barrel"
+      "text": "1. Talk to Dabs"
     },
     {
-      "text": "2. Look at the crate"
+      "text": "2. Look at the fountain"
     },
     {
-      "text": "3. Talk to Dabs"
-    },
-    {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
+      "text": "3. Go to Riddle Woods"
     },
     {
       "text": "q. Stop playing"
@@ -216,19 +174,10 @@
       "text": "Coins: 12"
     },
     {
-      "text": "1. Look at the barrel"
+      "text": "1. Talk to Dabs"
     },
     {
-      "text": "2. Look at the crate"
-    },
-    {
-      "text": "3. Talk to Dabs"
-    },
-    {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
+      "text": "2. Go to Riddle Woods"
     },
     {
       "text": "q. Stop playing"
@@ -258,19 +207,10 @@
       "text": "Coins: 2"
     },
     {
-      "text": "1. Look at the barrel"
+      "text": "1. Talk to <red>Dabs</red>"
     },
     {
-      "text": "2. Look at the crate"
-    },
-    {
-      "text": "3. Talk to <red>Dabs</red>"
-    },
-    {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
+      "text": "2. Go to Riddle Woods"
     },
     {
       "text": "q. Stop playing"
@@ -291,19 +231,10 @@
       "text": "Coins: 2"
     },
     {
-      "text": "1. Look at the barrel"
+      "text": "1. Talk to <red>Dabs</red>"
     },
     {
-      "text": "2. Look at the crate"
-    },
-    {
-      "text": "3. Talk to <red>Dabs</red>"
-    },
-    {
-      "text": "4. Look at the fountain"
-    },
-    {
-      "text": "5. Go to Riddle Woods"
+      "text": "2. Go to Riddle Woods"
     },
     {
       "text": "q. Stop playing"
@@ -757,6 +688,27 @@
     },
     {
       "text": "<green>Red, green and blue! The gate swings open.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the castle gate"
+    },
+    {
+      "text": "2. Go to Frosty Dash"
+    },
+    {
+      "text": "3. Go to the castle yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
     },
     {
       "text": "<gray>The castle yard. The King stands there alone, as gray as the walls.</gray>"

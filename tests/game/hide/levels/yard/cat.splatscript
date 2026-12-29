@@ -1,0 +1,18 @@
+my name = "a cat"
+
+when I start
+  hide me
+end
+
+when the {Hero} talks to me
+  if the {barrel} is hidden
+    say "Meow. The barrel is gone."
+  else
+    say "Meow. The barrel is back."
+  end
+  if I am hidden
+    say "Nobody hears this."
+  end
+  bring back the {barrel}
+  bring back the {goblin}
+end

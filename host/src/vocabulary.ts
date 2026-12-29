@@ -250,6 +250,58 @@ const DOES: readonly WordDef[] = [
     ...IN_GAME,
   },
   {
+    id: "hide_me",
+    kind: "step",
+    patterns: ["hide me", "hide myself"],
+    example: "hide me",
+    help: "Take me out of the menu, until I am brought back.",
+    ...only("thing"),
+  },
+  {
+    id: "bring_me_back",
+    kind: "step",
+    patterns: ["bring me back", "bring back me"],
+    example: "bring me back",
+    help: "Put me back in the menu.",
+    ...only("thing"),
+  },
+  {
+    id: "hide_thing",
+    things: { kinds: ["thing"], what: "things in a level can be hidden" },
+    kind: "step",
+    patterns: ["hide {id}"],
+    example: "hide the {barrel}",
+    help: "Take the thing with this ID out of the menu, until it is brought back.",
+    ...IN_GAME,
+  },
+  {
+    id: "bring_back",
+    things: { kinds: ["thing"], what: "things in a level can be brought back" },
+    kind: "step",
+    patterns: ["bring back {id}"],
+    example: "bring back the {barrel}",
+    help: "Put a hidden thing back in the menu.",
+    ...IN_GAME,
+  },
+  {
+    id: "lock_thing",
+    things: { kinds: ["level"], what: "levels lock" },
+    kind: "step",
+    patterns: ["lock {id}"],
+    example: "lock the {cellar}",
+    help: "Lock the level with this ID: no menu has the way to it. “play” still goes there.",
+    ...IN_GAME,
+  },
+  {
+    id: "unlock_thing",
+    things: { kinds: ["level"], what: "levels unlock" },
+    kind: "step",
+    patterns: ["unlock {id}"],
+    example: "unlock the {cellar}",
+    help: "Take the lock off the level with this ID, so the ways to it are in the menu.",
+    ...IN_GAME,
+  },
+  {
     id: "attack",
     kind: "step",
     patterns: ["attack the {Hero}", "attack"],
@@ -333,6 +385,15 @@ const DOES: readonly WordDef[] = [
     ...IN_GAME,
   },
 ];
+
+/**
+ * The steps that only work on some kinds of thing, with which and why:
+ * "lock" is for a level. The check of a game's folder reads this.
+ */
+export const KINDS_FOR: ReadonlyMap<
+  string,
+  NonNullable<WordDef["things"]>
+> = new Map(DOES.flatMap(({ id, things }) => (things ? [[id, things]] : [])));
 
 const isA = (token: PhraseToken | undefined, id: string) =>
   token?.type === "id" && scriptIdKey(token.value) === scriptIdKey(id);
@@ -492,7 +553,23 @@ export const TERMINAL = defineVocabulary({
       help: "Whether the hero has this many coins, or something in the bag.",
       ...IN_GAME,
     },
+    {
+      id: "locked",
+      example: "if the {cellar} is locked",
+      help: "Whether the level with this ID is locked.",
+      patterns: ["{id} is locked"],
+      opposite: ["{id} is unlocked"],
+      ...IN_GAME,
+    },
+    {
+      id: "hidden",
+      example: "if the {barrel} is hidden",
+      help: "Whether the thing with this ID is hidden. A thing can ask “if I am hidden”.",
+      patterns: ["{id} is hidden", "I am hidden"],
+      ...IN_GAME,
+    },
   ],
+  checkThingWords: ["locked", "unlocked", "hidden"],
   words: [...STARTS, ...HAPPENS, ...TALKS, ...SETTINGS, ...DOES],
   everyRule: [{ traits: { kind: ["game", "hero", "level"] } }],
   examples: {
@@ -502,7 +579,7 @@ export const TERMINAL = defineVocabulary({
     step: 'say "Hello!"',
   },
   colors: {
-    checks: ["has", "beaten"],
+    checks: ["has", "beaten", "locked", "unlocked", "hidden"],
     checkFunctions: ["number of"],
     valueOptions: ["in", "bag"],
   },

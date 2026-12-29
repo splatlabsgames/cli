@@ -88,10 +88,15 @@ No time passes while the player is asked something.
 | `play the {second}`, `play @next`                   | Goes to that level                                   |
 | `{Game}'s level`, `{Levels}`                        | The level being played, and all of them              |
 | `I lead to the {second}`                            | A level's way out, in the menu                       |
+| `lock the {second}`, `unlock the {second}`          | Takes a level's way out of every menu, and back      |
+| `if the {second} is locked`                         | Also `is unlocked`                                   |
 | `my name = "Rosa"`                                  | What a thing or a level is called                    |
 | `my color = "blue"`                                 | The color of what a thing or a level says            |
 | `when the {Hero} talks to me`                       | Puts "Talk to" in the menu                           |
 | `when the {Hero} looks at me`                       | Puts "Look at" in the menu                           |
+| `hide me`, `hide the {barrel}`                      | Takes a thing out of the menu                        |
+| `bring me back`, `bring back the {barrel}`          | Puts it in again                                     |
+| `if the {barrel} is hidden`, `if I am hidden`       | Asks whether it is out                               |
 | `my health = 5`                                     | Puts "Attack" in the menu, for a thing               |
 | `my attack damage = 2`                              | How much its attacks take. It is 1 at first          |
 | `attack the {Hero}`                                 | Hits back                                            |
@@ -110,6 +115,10 @@ menu. A rule can change it. A color after `say` is used instead of it.
 
 The player's terminal decides how each color looks. There are none when what is shown
 goes to a file, or with `NO_COLOR` set, so the words should make sense without them.
+
+A hidden thing still hears what happens and can still be told things. It only isn't in
+the menu, so the hero can't talk to it, look at it or attack it. `play` still goes to a
+locked level: a lock only takes the way there out of the menus.
 
 The hero has 10 health unless its script says otherwise. With none left, the game
 is lost.
