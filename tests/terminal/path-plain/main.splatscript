@@ -1,0 +1,5 @@
+when I start
+  @dialog.Dabs = "Welcome!"
+  say "Dabs: @dialog.Dabs"
+  say "Dabs: (@dialog.Dabs)"
+end

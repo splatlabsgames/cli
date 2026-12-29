@@ -1,0 +1,7 @@
+{
+  "about": "A path in quotes without its brackets gets a tip, and the script still runs",
+  "seconds": 1,
+  "problems": ["main:3 tip words.path-plain"],
+  "prints": [{ "text": "Dabs: Dabs.Dabs" }, { "text": "Dabs: Welcome!" }],
+  "over": { "code": 0 }
+}
