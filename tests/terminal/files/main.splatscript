@@ -1,0 +1,13 @@
+when I start
+  @game = the json of "progress.json"
+  if @game == nothing
+    say "A new game"
+    @game = the json of "game.json"
+  end
+  say "(@game.guard.hello)"
+  @game.guard.met = yes
+  write the json of @game to "progress.json"
+  @again = the json of "progress.json"
+  say "Met: (@again.guard.met)"
+  exit
+end

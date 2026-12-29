@@ -4,6 +4,7 @@ package scripts
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
@@ -65,6 +66,44 @@ func (s *Script) Send(ask func(engine.Start) (engine.Answer, error)) (engine.Ans
 			}
 		}
 	}
+}
+
+// Files finds or keeps the files a script asked for.
+func (s *Script) Files(asked []engine.FileAsk) []engine.FileAnswer {
+	var answers []engine.FileAnswer
+	for _, ask := range asked {
+		answer := engine.FileAnswer{Token: ask.Token}
+		var err error
+		if ask.Text != nil {
+			err = s.folder.Write(ask.Name, *ask.Text)
+		} else {
+			answer.Text, err = s.folder.Read(ask.Name)
+		}
+		if err != nil {
+			answer.Problem = err.Error()
+		}
+		answers = append(answers, answer)
+	}
+	return answers
+}
+
+// Real leaves out the problems with files that are there after all, and says
+// what else is wrong with the others.
+func (s *Script) Real(problems []engine.Problem) []engine.Problem {
+	var real []engine.Problem
+	for _, problem := range problems {
+		if problem.File != "" {
+			text, err := s.folder.Read(problem.File)
+			if text != nil {
+				continue
+			}
+			if err != nil {
+				problem.Message = fmt.Sprintf("%q can't be read: %v.", problem.File, err)
+			}
+		}
+		real = append(real, problem)
+	}
+	return real
 }
 
 // Fail says why a script can't go on, and gives the exit code for it.

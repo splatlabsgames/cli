@@ -1,0 +1,8 @@
+when I start
+  @people.Baker.met = no
+  @baker = @people.Baker
+  @baker.met = yes
+  log "(@people.Baker.met)"
+  @people.Baker = @baker
+  log "(@people.Baker.met)"
+end

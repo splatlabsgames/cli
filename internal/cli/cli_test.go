@@ -48,6 +48,9 @@ func TestCommands(t *testing.T) {
 		"lib/fish.splatscript":    "learn to swim\n  say \"Splash\"\nend\n",
 		"imports-bad.splatscript": "import \"lib/bad\"\n" + start(`say "Hi"`),
 		"lib/bad.splatscript":     "learn to sink\n  say \"Glug\nend\n",
+		"saves.splatscript":       start(`@n = the json of "count.json"`, "@n = @n + 1", `write the json of @n to "count.json"`, `say "@n"`),
+		"ends.splatscript":        start(`write the json of 5 to "last.json"`, "exit"),
+		"typo.splatscript":        start(`@a = the text of "storry.txt"`, `@b = the text of "Notes.txt"`, `@c = the text of "notes.txt"`),
 		"-odd.splatscript":        start(`say "Odd"`),
 		"notes.txt":               "Hello",
 	})
@@ -84,6 +87,14 @@ func TestCommands(t *testing.T) {
 		{args: "run imports.splatscript --disable import", code: 1, has: "imports.splatscript:1:"},
 		{args: "run --disable=exit,import bye.splatscript", code: 1, has: "bye.splatscript:2:"},
 		{args: "check bye.splatscript --disable exit", code: 1, has: "bye.splatscript:2:"},
+
+		{args: "run saves.splatscript", out: "1\n"},
+		{args: "run saves.splatscript", out: "2\n"},
+		{args: "run saves.splatscript --disable files", code: 1, has: "saves.splatscript:2:"},
+		{args: "run ends.splatscript"},
+		{args: "check typo.splatscript", has: "typo.splatscript:2:20: warning: There is no file called \"storry.txt\""},
+		{args: "check typo.splatscript", has: "\"Notes.txt\" can't be read: \"notes.txt\" is there, with other capitals"},
+		{args: "check saves.splatscript", out: "No problems found.\n"},
 
 		{args: "dance", code: 2, has: `no command called "dance"`},
 		{args: "hello.splatscript", code: 2, has: "splatscript run hello.splatscript"},

@@ -30,6 +30,7 @@ type SpecReader = {
   ): {
     scripts: readonly { who: string; source: string }[];
     libraries: ReadonlyMap<string, string>;
+    files: ReadonlyMap<string, string>;
     logs?: readonly Printed[];
     seconds: number;
   }[];
@@ -61,7 +62,7 @@ let fit = 0;
 for (const [file, text] of specPages(path.join(language, "spec"))) {
   const page = file.replace(".md", "");
   let number = 0;
-  for (const { scripts: cast, libraries, logs, seconds } of specScripts(
+  for (const { scripts: cast, libraries, files, logs, seconds } of specScripts(
     file,
     text,
   )) {
@@ -74,17 +75,21 @@ for (const [file, text] of specPages(path.join(language, "spec"))) {
       ...[...libraries].map(([name, source]) => [name, `${source}\n`] as const),
     ]);
     const about = `An example on ${page}`;
-    const played = play(scripts, { about, seconds });
+    const played = play(scripts, { about, seconds }, files);
     if (played.problems.length) continue;
     if (!isDeepStrictEqual(printed(played, "out", logs), logs)) continue;
     const wanted: SharedTest = { about, seconds, prints: [...logs] };
     const notes = printed(played, "note");
     if (notes.length) wanted.notes = notes;
     if (played.over) wanted.over = played.over;
+    if (Object.keys(played.saved).length) wanted.saved = played.saved;
     number += 1;
     fit += 1;
     for (const [name, source] of scripts)
       write(`${page}-${number}/${name}.splatscript`, source);
+    for (const [name, text] of files)
+      if (cast[0]!.source.includes(name))
+        write(`${page}-${number}/${name}`, text);
     write(
       `${page}-${number}/test.json`,
       `${JSON.stringify(wanted, null, 2)}\n`,

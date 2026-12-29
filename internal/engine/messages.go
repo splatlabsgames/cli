@@ -4,7 +4,7 @@ package engine
 // types are in host/src/messages.ts, with what each is for.
 
 // Features are the parts of the language that can be turned off.
-var Features = []string{"import", "exit"}
+var Features = []string{"import", "files", "exit"}
 
 // Script is a script by the name an import would use.
 type Script struct {
@@ -32,6 +32,24 @@ type Problem struct {
 	Code       string `json:"code"`
 	Message    string `json:"message"`
 	Suggestion string `json:"suggestion"`
+	// File is a file the script reads: this is only a problem when there is
+	// none by that name.
+	File string `json:"file"`
+}
+
+// FileAsk is a file a script waits for: to read, or to write Text to.
+type FileAsk struct {
+	Token string  `json:"token"`
+	Name  string  `json:"name"`
+	Text  *string `json:"text"`
+}
+
+// FileAnswer is what came of one. Text is nil for no such file, and for one
+// that was written. Problem is why it couldn't be done.
+type FileAnswer struct {
+	Token   string  `json:"token"`
+	Text    *string `json:"text"`
+	Problem string  `json:"problem,omitempty"`
 }
 
 // Line is a line to show: "out" from the script, or a "note" about it.
@@ -62,9 +80,11 @@ type Answer struct {
 	Libraries []string `json:"libraries"`
 	// Problems, for Checked and Refused.
 	Problems []Problem `json:"problems"`
-	// Lines to show, Ticks got through and how it ended, for Going.
-	Lines []Line `json:"lines"`
-	Ticks int    `json:"ticks"`
-	Over  *Over  `json:"over"`
-	Why   string `json:"why"`
+	// Lines to show, Ticks got through, Files to find or keep, and how it
+	// ended, for Going.
+	Lines []Line    `json:"lines"`
+	Ticks int       `json:"ticks"`
+	Files []FileAsk `json:"files"`
+	Over  *Over     `json:"over"`
+	Why   string    `json:"why"`
 }

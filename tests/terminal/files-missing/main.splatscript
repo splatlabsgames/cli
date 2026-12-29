@@ -1,0 +1,7 @@
+when I start
+  @a = the text of "storry.txt"
+  @b = the json of "save.json"
+  if @a == nothing
+    write the json of 1 to "save.json"
+  end
+end

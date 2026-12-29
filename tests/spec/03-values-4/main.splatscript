@@ -1,0 +1,9 @@
+when I start
+  @ann.name = "Ann"
+  @bo.name = "Bo"
+  @people = @ann, @bo
+  @people.2.name = "Bob"
+  repeat for @person in @people
+    log "(@person.name)"
+  end
+end

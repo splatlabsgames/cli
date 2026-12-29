@@ -1,5 +1,5 @@
-// Package files decides which files a script may name, and reads them.
-// Nothing else in this program opens a file for a script.
+// Package files decides which files a script may name, and reads and writes
+// them. Nothing else in this program opens a file for a script.
 package files
 
 import (
@@ -56,7 +56,7 @@ func OpenScript(file string) (folder *Folder, name, source string, err error) {
 	}
 	folder = &Folder{root: root, path: filepath.Dir(file)}
 	// This one the person named, so it may be a link to somewhere else.
-	source, err = read(info, func() (*os.File, error) { return os.Open(file) })
+	source, err = read(info, mostBytes, func() (*os.File, error) { return os.Open(file) })
 	if err != nil {
 		root.Close()
 		return nil, "", "", fmt.Errorf("%s can't be read: %w", file, reason(err))
@@ -78,7 +78,7 @@ func (f *Folder) Library(name string) (*string, error) {
 	if !allowed(name) || !f.has(name+Ending) {
 		return nil, nil
 	}
-	source, err := f.read(filepath.FromSlash(name + Ending))
+	source, err := readAt(f.root, filepath.FromSlash(name+Ending), mostBytes)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -109,17 +109,17 @@ func (f *Folder) has(name string) bool {
 	return true
 }
 
-func (f *Folder) read(name string) (string, error) {
-	info, err := f.root.Stat(name)
+func readAt(root *os.Root, name string, most int64) (string, error) {
+	info, err := root.Stat(name)
 	if err != nil {
 		return "", err
 	}
-	return read(info, func() (*os.File, error) { return f.root.Open(name) })
+	return read(info, most, func() (*os.File, error) { return root.Open(name) })
 }
 
 // read looks at what is there before it opens it: opening a pipe would wait
 // for ever.
-func read(info fs.FileInfo, open func() (*os.File, error)) (string, error) {
+func read(info fs.FileInfo, most int64, open func() (*os.File, error)) (string, error) {
 	if !info.Mode().IsRegular() {
 		return "", errors.New("it isn't a file")
 	}
@@ -128,12 +128,12 @@ func read(info fs.FileInfo, open func() (*os.File, error)) (string, error) {
 		return "", err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, mostBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, most+1))
 	if err != nil {
 		return "", err
 	}
-	if len(data) > mostBytes {
-		return "", errors.New("it is too big to be a script")
+	if int64(len(data)) > most {
+		return "", errors.New("it is too big for a script")
 	}
 	return text(data)
 }

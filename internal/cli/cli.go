@@ -33,8 +33,8 @@ const help = `splatscript runs games written in Splat Script.
   splatscript version                   Shows which version this is
 
 Options for run and check:
-  --disable import,exit   Turns parts of the language off. A script that uses
-                          one doesn't start
+  --disable files,exit    Turns parts of the language off. A script that uses
+                          one doesn't start. They are import, files and exit
 Options for run:
   --seed 7                Picks the same chances each time
 

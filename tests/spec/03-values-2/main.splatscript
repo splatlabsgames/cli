@@ -1,16 +1,9 @@
 when I start
-  if @count == 0
-    log "nothing is 0"
-  end
-  @name = "Ann"
-  if @name == "ANN "
-    log "capitals don't matter"
-  end
-  @three = "3.0"
-  if @three == 3
-    log "\"3.0\" is 3"
-  end
-  if @count == no
-    log "nothing is not no"
+  @people.Baker.met = no
+  @people.Baker.hello = "Bring me 10 coins."
+  @who = "Baker"
+  if @people.@who.met == no
+    log "(@people.@who.hello)"
+    @people.@who.met = yes
   end
 end

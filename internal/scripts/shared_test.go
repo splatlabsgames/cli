@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/cli/internal/files"
 )
 
 // The tests in tests/, which host runs too. tests/README.md
@@ -25,14 +26,15 @@ type printed struct {
 }
 
 type sharedTest struct {
-	About    string       `json:"about"`
-	Seconds  float64      `json:"seconds"`
-	Disable  []string     `json:"disable"`
-	Seed     *int32       `json:"seed"`
-	Problems []string     `json:"problems"`
-	Prints   []printed    `json:"prints"`
-	Notes    []printed    `json:"notes"`
-	Over     *engine.Over `json:"over"`
+	About    string            `json:"about"`
+	Seconds  float64           `json:"seconds"`
+	Disable  []string          `json:"disable"`
+	Seed     *int32            `json:"seed"`
+	Problems []string          `json:"problems"`
+	Prints   []printed         `json:"prints"`
+	Notes    []printed         `json:"notes"`
+	Over     *engine.Over      `json:"over"`
+	Saved    map[string]string `json:"saved"`
 }
 
 func TestShared(t *testing.T) {
@@ -54,7 +56,15 @@ func TestShared(t *testing.T) {
 			if err := json.Unmarshal(data, &wanted); err != nil {
 				t.Fatal(err)
 			}
-			playShared(t, filepath.Join(folder, "main.splatscript"), wanted)
+			// A copy, as a script may write in its folder.
+			game := t.TempDir()
+			if err := os.CopyFS(game, os.DirFS(folder)); err != nil {
+				t.Fatal(err)
+			}
+			playShared(t, filepath.Join(game, "main.splatscript"), wanted)
+			if saved := savedIn(t, game); !reflect.DeepEqual(saved, wanted.Saved) {
+				t.Errorf("saved\n got %q\nwant %q", saved, wanted.Saved)
+			}
 		})
 		return nil
 	})
@@ -87,7 +97,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 		t.Fatal(err)
 	}
 	var problems []string
-	for _, problem := range checked.Problems {
+	for _, problem := range script.Real(checked.Problems) {
 		problems = append(problems, fmt.Sprintf("%s:%d %s %s", problem.Script, problem.Line, problem.Severity, problem.Code))
 	}
 	if !reflect.DeepEqual(problems, wanted.Problems) {
@@ -101,9 +111,10 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	got := map[string][]string{}
 	var over *engine.Over
 	if started.Is != engine.Refused {
+		var came []engine.FileAnswer
 		ticks := int(wanted.Seconds * TicksPerSecond)
 		for tick := 0; tick < ticks && over == nil; tick++ {
-			answer, err := host.GoOn(1, time.Unix(0, 0))
+			answer, err := host.GoOn(1, time.Unix(0, 0), came)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -114,6 +125,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 				}
 				got[line.Kind] = append(got[line.Kind], at+line.Text)
 			}
+			came = script.Files(answer.Files)
 			over = answer.Over
 		}
 	}
@@ -133,6 +145,28 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	if !reflect.DeepEqual(over, wanted.Over) {
 		t.Errorf("over\n got %+v\nwant %+v", over, wanted.Over)
 	}
+}
+
+// savedIn is what a game has written, by name.
+func savedIn(t *testing.T, game string) map[string]string {
+	var saved map[string]string
+	root := filepath.Join(game, files.Saved)
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if saved == nil {
+			saved = map[string]string{}
+		}
+		name, _ := filepath.Rel(root, path)
+		saved[filepath.ToSlash(name)] = string(data)
+		return err
+	})
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return saved
 }
 
 func (s sharedTest) of(kind string) []printed {

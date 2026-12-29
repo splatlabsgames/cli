@@ -25,13 +25,14 @@ func Script(out *screen.Screen, path string, disable []string) int {
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
-	script.Show(out, answer.Problems)
-	for _, problem := range answer.Problems {
+	problems := script.Real(answer.Problems)
+	script.Show(out, problems)
+	for _, problem := range problems {
 		if problem.Severity == "error" {
 			return 1
 		}
 	}
-	if len(answer.Problems) == 0 {
+	if len(problems) == 0 {
 		out.Say("No problems found.")
 	}
 	return 0

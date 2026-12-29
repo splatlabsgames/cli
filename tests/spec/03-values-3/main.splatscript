@@ -1,12 +1,10 @@
-learn to join with @first, @second
-  local @line = @first
-  @line = "(@line), (@second)"
-  give back @line
-end
-
 when I start
-  @line = 1
-  @names = join with "Ann", "Bo"
-  log "@names"
-  log "\@line is still @line"
+  @prices.Bread = 3
+  @prices.Cake = 8
+  repeat for @what, @price in @prices
+    log "@what costs @price"
+  end
+  if "cake" is in @prices
+    log "There is cake"
+  end
 end

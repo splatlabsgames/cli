@@ -1,0 +1,14 @@
+{
+  "about": "A file with a slip in it gives nothing, and isn't written over",
+  "seconds": 1,
+  "prints": [{ "text": "On" }],
+  "notes": [
+    {
+      "text": "\"save.json\" can't be read: line 3: there should be a name in quotes here. It gives nothing"
+    },
+    {
+      "text": "\"save.json\" wasn't written: what is in it couldn't be read, so it is kept as it is"
+    }
+  ],
+  "over": { "code": 0 }
+}

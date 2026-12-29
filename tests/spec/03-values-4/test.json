@@ -1,0 +1,15 @@
+{
+  "about": "An example on 03-values",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "Ann"
+    },
+    {
+      "text": "Bob"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

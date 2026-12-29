@@ -4,7 +4,8 @@ What a script does in a terminal. The Go program in [`internal`](../internal) ru
 with the engine it carries, and [`host`](../host) runs them in Node. Another way to run Splat Script can be held to them too.
 
 A folder with a `test.json` in it is a test. Its script is `main.splatscript`,
-and any others are libraries it can import. `test.json` has:
+and any others are libraries it can import. Other `.json` and `.txt` files are for it
+to read. `test.json` has:
 
 - `about`: what it is a test of.
 - `seconds`: how long it runs, if it isn't over sooner. There are 200 ticks in
@@ -17,6 +18,7 @@ and any others are libraries it can import. `test.json` has:
   that time.
 - `notes`: the remarks about its steps, like dividing by 0. They are written the
   same way.
+- `saved`: the files it writes, by name, and what is in each at the end.
 - `over`: how it ends: its `code`, and the `words` it gave to `exit`. When it
   isn't there, the script is still going, or never started.
 

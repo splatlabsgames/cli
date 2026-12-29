@@ -7,7 +7,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createHost } from "../../src/host";
-import type { Line, Over, Problem, StartRequest } from "../../src/messages";
+import type {
+  FileAnswer,
+  Line,
+  Over,
+  Problem,
+  StartRequest,
+} from "../../src/messages";
 
 export const SHARED = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -32,15 +38,18 @@ export type SharedTest = {
   notes?: Printed[];
   /** How it ends. Absent: it is still going, or didn't start. */
   over?: Over;
+  /** The files it wrote, by name. */
+  saved?: Record<string, string>;
 };
 
-/** The scripts of a test, by name. */
+/** The scripts of a test, or its other files, by name. */
 export type Scripts = ReadonlyMap<string, string>;
 
 export type Played = {
   problems: string[];
   lines: (Line & { seconds: number })[];
   over?: Over;
+  saved: Record<string, string>;
 };
 
 /** The folders in tests/ that hold a test. */
@@ -54,21 +63,25 @@ export function sharedTests(): string[] {
 export function readShared(name: string): {
   wanted: SharedTest;
   scripts: Scripts;
+  files: Scripts;
 } {
   const folder = path.join(SHARED, name);
-  const scripts = new Map(
-    (fs.readdirSync(folder, { recursive: true }) as string[])
-      .filter((file) => file.endsWith(".splatscript"))
-      .map((file) => [
-        file.replaceAll("\\", "/").replace(/\.splatscript$/, ""),
-        fs.readFileSync(path.join(folder, file), "utf8"),
-      ]),
-  );
+  /** The files with these endings, by name without `cut`. */
+  const those = (endings: RegExp, cut = "") =>
+    new Map(
+      (fs.readdirSync(folder, { recursive: true }) as string[])
+        .filter((file) => endings.test(file) && file !== "test.json")
+        .map((file) => [
+          file.replaceAll("\\", "/").replace(cut, ""),
+          fs.readFileSync(path.join(folder, file), "utf8"),
+        ]),
+    );
   return {
     wanted: JSON.parse(
       fs.readFileSync(path.join(folder, "test.json"), "utf8"),
     ) as SharedTest,
-    scripts,
+    scripts: those(/\.splatscript$/, ".splatscript"),
+    files: those(/\.(json|txt)$/),
   };
 }
 
@@ -79,6 +92,7 @@ const problemLine = ({ script, line, severity, code }: Problem) =>
 export function play(
   scripts: Scripts,
   { seconds, disable = [], seed = 1 }: SharedTest,
+  files: Scripts = new Map(),
 ): Played {
   const host = createHost();
   const libraries: Record<string, string | null> = {};
@@ -100,15 +114,29 @@ export function play(
   const checked = ask("check");
   if (checked.is !== "checked") throw new Error(JSON.stringify(checked));
   const played: Played = {
-    problems: checked.problems.map(problemLine),
+    problems: checked.problems
+      .filter(({ file }) => file === undefined || !files.has(file))
+      .map(problemLine),
     lines: [],
+    saved: {},
   };
+  let came: FileAnswer[] = [];
   if (ask("start").is === "refused") return played;
   for (let tick = 0; tick < seconds * TICKS_PER_SECOND; tick += 1) {
-    const answer = host.ask({ do: "go-on", ticks: 1, now: 0 });
+    const answer = host.ask({ do: "go-on", ticks: 1, now: 0, files: came });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
     for (const line of answer.lines)
       played.lines.push({ ...line, seconds: tick / TICKS_PER_SECOND });
+    came = (answer.files ?? []).map(({ token, name, text }) => {
+      if (text !== undefined) played.saved[name] = text;
+      return {
+        token,
+        text:
+          text === undefined
+            ? (played.saved[name] ?? files.get(name) ?? null)
+            : null,
+      };
+    });
     if (answer.over) return { ...played, over: answer.over };
   }
   return played;

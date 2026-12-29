@@ -9,7 +9,7 @@ splatscript run hello.splatscript     Runs a script
 splatscript check hello.splatscript   Lists its problems, and runs nothing
 ```
 
-A script here has the whole language, `import` and `exit` with it, and two words
+A script here has the whole language, with `import`, files and `exit`, and two words
 of the terminal's own: `when I start` and `say`.
 
 ```splatscript
@@ -21,7 +21,7 @@ end
 ```
 
 It is over when it says `exit`, or when nothing is running and no timer is still
-to come. `--disable import,exit` turns parts of the language off, and `--seed 7`
+to come. `--disable import,files,exit` turns parts of the language off, and `--seed 7`
 gives the same chances each time.
 
 What a script writes goes to stdout. Its problems, and remarks about its steps,
@@ -36,9 +36,33 @@ gives to `exit`:
 
 A code under 0 comes out as 255, as it does for every program on Linux and a Mac.
 
-A script can read only `.splatscript` files in its own folder and the folders in
-it, and only by importing them. It can't write files, use the network or run
-other programs. It may use 64 MB of memory, and 10 seconds of work at a time.
+## Files
+
+```splatscript
+when I start
+  @count = the json of "count.json"
+  @count = @count + 1
+  write the json of @count to "count.json"
+  say "You have played @count times"
+end
+```
+
+A script can read `.json` and `.txt` files in its own folder and the folders in it.
+What it writes goes in a folder called `.save` there, and nowhere else, so playing
+never changes the game's own files. Reading a JSON file looks in `.save` first. To
+start again from nothing, delete that folder.
+
+`splatscript check` warns of a file that isn't there, or that is written with other
+capitals.
+
+## What a script can't do
+
+- It can't read any other kind of file, apart from the `.splatscript` files it
+  imports, or one outside its folder. That goes for links, and for names that start
+  with a dot.
+- It can write only `.json` files, and `.save` can hold 10 MB in all.
+- It can't use the network or run other programs.
+- It may use 64 MB of memory, and 10 seconds of work at a time.
 
 ## Try it
 

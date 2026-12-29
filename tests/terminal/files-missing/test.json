@@ -1,0 +1,7 @@
+{
+  "about": "Checking warns of a file that isn't there, unless a script writes it",
+  "seconds": 1,
+  "problems": ["main:2 warning terminal/no-such-file"],
+  "saved": { "save.json": "1\n" },
+  "over": { "code": 0 }
+}

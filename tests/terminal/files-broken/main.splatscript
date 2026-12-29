@@ -1,0 +1,5 @@
+when I start
+  @save = the json of "save.json"
+  write the json of 1 to "save.json"
+  say "On"
+end

@@ -6,7 +6,7 @@ when I start
   add yes to @l
   log "@l"
   remove 2 from @l
-  set item 1 of @l to 9
-  set item 7 of @l to 9
+  @l.1 = 9
+  @l.7 = 9
   log "@l"
 end

@@ -45,7 +45,7 @@ func Script(out *screen.Screen, path string, options Options) int {
 		script.Show(out, answer.Problems)
 		return 1
 	}
-	over, err := play(out, host)
+	over, err := play(out, host, script)
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
@@ -54,8 +54,9 @@ func Script(out *screen.Screen, path string, options Options) int {
 
 // play gives the script its time as it passes, and shows what it says. It
 // ends without an Over when nobody is reading any more.
-func play(out *screen.Screen, host *engine.Engine) (*engine.Over, error) {
+func play(out *screen.Screen, host *engine.Engine, script *scripts.Script) (*engine.Over, error) {
 	started, ran := time.Now(), 0
+	var files []engine.FileAnswer
 	for {
 		now := time.Now()
 		if behind := now.Sub(started) - time.Duration(ran)*aTick; behind > mostBehind {
@@ -64,7 +65,7 @@ func play(out *screen.Screen, host *engine.Engine) (*engine.Over, error) {
 		// The first tick is at once.
 		due := int(now.Sub(started)/aTick) + 1 - ran
 		if due > 0 {
-			answer, err := host.GoOn(due, now)
+			answer, err := host.GoOn(due, now, files)
 			if err != nil {
 				return nil, err
 			}
@@ -76,8 +77,13 @@ func play(out *screen.Screen, host *engine.Engine) (*engine.Over, error) {
 					out.Note(line.Text)
 				}
 			}
+			// Also when it is over: it may have just written one.
+			files = script.Files(answer.Files)
 			if !out.Flush() || answer.Over != nil {
 				return answer.Over, nil
+			}
+			if len(files) > 0 {
+				continue
 			}
 		}
 		time.Sleep(between)

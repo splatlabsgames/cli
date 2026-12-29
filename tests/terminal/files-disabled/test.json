@@ -1,0 +1,6 @@
+{
+  "about": "Files can be turned off",
+  "seconds": 1,
+  "disable": ["files"],
+  "problems": ["main:2 error feature.off"]
+}

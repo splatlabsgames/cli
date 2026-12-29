@@ -1,9 +1,11 @@
 when I start
-  log "before"
-  leave with 3
-  log "after"
-end
-
-learn to leave with @code
-  exit "Goodbye!", @code
+  @game = the json of "progress.json"
+  if @game == nothing
+    @game = the json of "game.json"
+  end
+  log "(@game.Guard.hello)"
+  @game.player = "Ann"
+  write the json of @game to "progress.json"
+  @saved = the json of "progress.json"
+  log "(@saved.player)"
 end

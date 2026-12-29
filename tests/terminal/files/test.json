@@ -1,0 +1,13 @@
+{
+  "about": "A script reads the game's files, and writes its own",
+  "seconds": 1,
+  "prints": [
+    { "text": "A new game" },
+    { "text": "Who goes there?" },
+    { "text": "Met: yes" }
+  ],
+  "saved": {
+    "progress.json": "{\n  \"guard\": {\n    \"hello\": \"Who goes there?\",\n    \"met\": true\n  }\n}\n"
+  },
+  "over": { "code": 0 }
+}

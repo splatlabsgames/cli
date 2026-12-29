@@ -1,0 +1,3 @@
+when I start
+  write the json of 1 to "a.json"
+end

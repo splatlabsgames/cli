@@ -3,10 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "Ann, Bo"
+      "text": "Bread costs 3"
     },
     {
-      "text": "@line is still 1"
+      "text": "Cake costs 8"
+    },
+    {
+      "text": "There is cake"
     }
   ],
   "over": {

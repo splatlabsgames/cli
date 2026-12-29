@@ -1,0 +1,18 @@
+{
+  "about": "An example on 03-values",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "nothing is 0"
+    },
+    {
+      "text": "capitals don't matter"
+    },
+    {
+      "text": "\"3.0\" is 3"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

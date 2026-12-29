@@ -14,7 +14,7 @@
       "text": "yes can't go in a list, so nothing was added to @l"
     },
     {
-      "text": "There's no item 7 in @l, which has 2 values, so nothing was changed"
+      "text": "@l.7 wasn't changed: there's no place 7 in a list of 2 values"
     }
   ],
   "over": {

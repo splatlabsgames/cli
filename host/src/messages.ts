@@ -28,6 +28,20 @@ export type GoOnRequest = {
   ticks: number;
   /** The time on the player's clock, as if it were UTC, in milliseconds. */
   now: number;
+  /** What came of the files asked for in the last answer. */
+  files: readonly FileAnswer[];
+};
+
+/** A file the script waits for: to read, or to write `text` to. */
+export type FileAsk = { token: string; name: string; text?: string };
+/**
+ * What came of one. Its text is null when there is no such file, and when
+ * it was written. `problem`: why it couldn't be done.
+ */
+export type FileAnswer = {
+  token: string;
+  text: string | null;
+  problem?: string;
 };
 
 export type Request = StartRequest | GoOnRequest;
@@ -44,6 +58,11 @@ export type Problem = {
   code?: string;
   message: string;
   suggestion?: string;
+  /**
+   * A file the script reads: this is only a problem when there is none by
+   * that name.
+   */
+  file?: string;
 };
 
 /**
@@ -62,6 +81,11 @@ export type Going = {
   lines: Line[];
   /** Ticks it got through: fewer than asked when they took too long. */
   ticks: number;
+  /**
+   * Files to find or keep, also when it is over. It stops at the tick that
+   * asks for one, so what a script does doesn't depend on how fast they come.
+   */
+  files?: FileAsk[];
   over?: Over;
 };
 /** The script is over, by `exit` or with nothing left to do. */

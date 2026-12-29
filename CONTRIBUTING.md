@@ -38,7 +38,7 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   What a script needs from outside, the host asks for in its answer, and the Go
   program decides. `internal/engine/engine_test.go` tries to get out.
 - **One package opens files:** `internal/files`. It decides which names a script
-  may use.
+  may use, and writes only in `.save`.
 - **All that a script writes goes through `screen.Clean`**, which takes out what
   could do more to a terminal than be read.
 - **What a script does is tested in [`tests`](tests/README.md)**, which both

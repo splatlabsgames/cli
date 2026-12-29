@@ -92,13 +92,18 @@ func (e *Engine) Start(script Start) (Answer, error) {
 	return e.ask(startRequest{Do: "start", Start: script})
 }
 
-// GoOn runs the script for some ticks. now is the time to tell it.
-func (e *Engine) GoOn(ticks int, now time.Time) (Answer, error) {
+// GoOn runs the script for some ticks. now is the time to tell it, and files
+// are the answers to those it asked for.
+func (e *Engine) GoOn(ticks int, now time.Time, files []FileAnswer) (Answer, error) {
+	if files == nil {
+		files = []FileAnswer{}
+	}
 	_, east := now.Zone()
 	return e.ask(goOnRequest{
 		Do:    "go-on",
 		Ticks: ticks,
 		Now:   now.UnixMilli() + int64(east)*1000,
+		Files: files,
 	})
 }
 
@@ -108,9 +113,10 @@ type startRequest struct {
 }
 
 type goOnRequest struct {
-	Do    string `json:"do"`
-	Ticks int    `json:"ticks"`
-	Now   int64  `json:"now"`
+	Do    string       `json:"do"`
+	Ticks int          `json:"ticks"`
+	Now   int64        `json:"now"`
+	Files []FileAnswer `json:"files"`
 }
 
 func (e *Engine) ask(request any) (Answer, error) {
