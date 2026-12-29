@@ -4,7 +4,7 @@ Runs games written in [Splat Script](https://splatscript.com) in a terminal. It
 isn't released yet, and runs one script at a time for now, with the libraries it
 imports.
 
-```
+```bash
 splatscript run hello.splatscript     Runs a script
 splatscript check hello.splatscript   Lists its problems, and runs nothing
 ```
