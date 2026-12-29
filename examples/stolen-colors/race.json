@@ -1,0 +1,37 @@
+{
+  "moves": 4,
+  "places": {
+    "start": {
+      "says": "The road goes up a hill. Below it, the lake is frozen.",
+      "ways": { "Climb the hill": "hill", "Cross the lake": "lake" }
+    },
+    "hill": {
+      "says": "At the top there is an old sled, and a path into the trees.",
+      "ways": { "Take the sled": "slope", "Take the path": "trees" }
+    },
+    "slope": {
+      "says": "The sled flies! A rock is coming up fast.",
+      "ways": { "Lean left": "snowman", "Lean right": "trees" }
+    },
+    "trees": {
+      "says": "The path splits around a bush.",
+      "ways": { "Follow the path": "hill", "Push through the bush": "bridge" }
+    },
+    "lake": {
+      "says": "The ice creaks. You take small steps.",
+      "ways": { "Keep going": "ice", "Go back": "start" }
+    },
+    "ice": {
+      "says": "You are halfway, and the ice is thin here.",
+      "ways": { "Keep going": "reeds", "Go back": "lake" }
+    },
+    "reeds": {
+      "says": "Reeds at last. Your boots are full of snow.",
+      "ways": { "Climb out": "bridge" }
+    },
+    "bridge": {
+      "says": "A little bridge. You can see the snowman!",
+      "ways": { "Run": "snowman", "Rest a moment": "bridge" }
+    }
+  }
+}

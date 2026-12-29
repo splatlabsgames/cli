@@ -1,0 +1,842 @@
+{
+  "about": "The Stolen Colors, won after some mistakes",
+  "folder": "../../../examples/stolen-colors",
+  "seconds": 60,
+  "answers": [
+    "talk to dabs",
+    "look at the barrel",
+    "look at the barrel",
+    "look at the crate",
+    "look at the fountain",
+    "talk to dabs",
+    "talk to dabs",
+    "go to riddle woods",
+    "look at the lamp post",
+    "look at the sign",
+    "look at the well",
+    "look at the lamp post",
+    "look at the flower",
+    "go to frosty dash",
+    "look at the snowman",
+    "talk to penny",
+    "cross the lake",
+    "keep going",
+    "keep going",
+    "climb out",
+    "talk to penny",
+    "climb the hill",
+    "take the sled",
+    "lean left",
+    "go to gray castle",
+    "look at the castle gate",
+    "talk to the king",
+    "no",
+    "talk to the king",
+    "yes"
+  ],
+  "prints": [
+    {
+      "text": "(the screen is cleared)"
+    },
+    {
+      "text": "THE STOLEN COLORS"
+    },
+    {
+      "text": "The Gray King has stolen every color."
+    },
+    {
+      "text": "Find red, green and blue. Then go to his castle."
+    },
+    {
+      "text": "Brushwick. A gray road, between two gray houses. A painter sits by his empty pots."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Dabs: Welcome to Brushwick! I'm Dabs. I painted every roof here, before the King came."
+    },
+    {
+      "text": "Dabs: I can mix red again. Bring me 10 coins."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "A rain barrel."
+    },
+    {
+      "text": "You get 4 coins."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 4"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "A rain barrel."
+    },
+    {
+      "text": "Nothing more in here."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 4"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "A crate of dried-up paint pots."
+    },
+    {
+      "text": "You get 3 coins."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 7"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "A fountain, where people make wishes."
+    },
+    {
+      "text": "You get 5 coins."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 12"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Dabs: Hello again!"
+    },
+    {
+      "text": "Dabs: One pot of red, coming up!"
+    },
+    {
+      "text": "You lose 10 coins."
+    },
+    {
+      "text": "Colors found: red"
+    },
+    {
+      "text": "Red runs over the roofs like spilled paint, and down into every flower box."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Dabs: Hello again!"
+    },
+    {
+      "text": "Dabs: Red roofs! Red flowers! Thank you!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Riddle Woods. The trees are gray, and so thick that the paths twist between them."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You strike a match, and the lamp hums."
+    },
+    {
+      "text": "Wrong order. Start again!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It says: First, a drink. Then, a light. Last, a flower."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You pull up the bucket and drink. The water is cold."
+    },
+    {
+      "text": "A chime rings somewhere in the trees."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You strike a match, and the lamp hums."
+    },
+    {
+      "text": "A chime rings somewhere in the trees."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You bend down and smell the flower."
+    },
+    {
+      "text": "A chime rings somewhere in the trees."
+    },
+    {
+      "text": "Colors found: red and green"
+    },
+    {
+      "text": "Green bursts out of every branch at once."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "He is far off, at the end of the road. Penny knows the way."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Penny: I'm Penny, the fastest in Frosty Dash."
+    },
+    {
+      "text": "Penny: Race you to the snowman. Ready, set, go!"
+    },
+    {
+      "text": "The road goes up a hill. Below it, the lake is frozen."
+    },
+    {
+      "text": "Moves left: 4"
+    },
+    {
+      "text": "1. Climb the hill"
+    },
+    {
+      "text": "2. Cross the lake"
+    },
+    {
+      "text": "The ice creaks. You take small steps."
+    },
+    {
+      "text": "Moves left: 3"
+    },
+    {
+      "text": "1. Keep going"
+    },
+    {
+      "text": "2. Go back"
+    },
+    {
+      "text": "You are halfway, and the ice is thin here."
+    },
+    {
+      "text": "Moves left: 2"
+    },
+    {
+      "text": "1. Keep going"
+    },
+    {
+      "text": "2. Go back"
+    },
+    {
+      "text": "Reeds at last. Your boots are full of snow."
+    },
+    {
+      "text": "Moves left: 1"
+    },
+    {
+      "text": "1. Climb out"
+    },
+    {
+      "text": "Too slow! Penny is there already. Talk to her to try again."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Penny: You again! Have you been practicing?"
+    },
+    {
+      "text": "Penny: Race you to the snowman. Ready, set, go!"
+    },
+    {
+      "text": "The road goes up a hill. Below it, the lake is frozen."
+    },
+    {
+      "text": "Moves left: 4"
+    },
+    {
+      "text": "1. Climb the hill"
+    },
+    {
+      "text": "2. Cross the lake"
+    },
+    {
+      "text": "At the top there is an old sled, and a path into the trees."
+    },
+    {
+      "text": "Moves left: 3"
+    },
+    {
+      "text": "1. Take the sled"
+    },
+    {
+      "text": "2. Take the path"
+    },
+    {
+      "text": "The sled flies! A rock is coming up fast."
+    },
+    {
+      "text": "Moves left: 2"
+    },
+    {
+      "text": "1. Lean left"
+    },
+    {
+      "text": "2. Lean right"
+    },
+    {
+      "text": "You slap the snowman on the belly. First!"
+    },
+    {
+      "text": "Colors found: red, green and blue"
+    },
+    {
+      "text": "Blue pours into the sky, and the lake fills up with it."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Gray Castle. Cliffs on both sides, and a tall gate between them."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Look at the castle gate"
+    },
+    {
+      "text": "2. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Red, green and blue! The gate swings open."
+    },
+    {
+      "text": "The castle yard. The King stands there alone, as gray as the walls."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to the King"
+    },
+    {
+      "text": "2. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "King: So you're the one who opened my gate."
+    },
+    {
+      "text": "Will you paint me?"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": "King: Then the world stays gray."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 2"
+    },
+    {
+      "text": "1. Talk to the King"
+    },
+    {
+      "text": "2. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "King: Back so soon?"
+    },
+    {
+      "text": "Will you paint me?"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": "King: Then take them back. All of them!"
+    },
+    {
+      "text": "A rainbow washes over the yard, and over the walls, and over the King."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You brought back every color!",
+    "ended": true
+  },
+  "saved": {
+    "met.json": "{\n  \"Dabs\": true,\n  \"Penny\": true,\n  \"King\": true\n}\n"
+  }
+}

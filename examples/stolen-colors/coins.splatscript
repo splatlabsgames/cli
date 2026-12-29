@@ -1,0 +1,9 @@
+# For things with coins in them. Each has a @coins of its own.
+learn to search
+  if @coins > 0
+    {Game} give @coins coins to the {Hero}
+    @coins = 0
+  else
+    say "Nothing more in here."
+  end
+end

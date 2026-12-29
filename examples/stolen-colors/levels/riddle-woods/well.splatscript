@@ -1,0 +1,4 @@
+when the {Hero} looks at me
+  say "You pull up the bucket and drink. The water is cold."
+  trigger "visit" with @place = "well"
+end

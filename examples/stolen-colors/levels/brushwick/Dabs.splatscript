@@ -1,0 +1,13 @@
+import "people"
+
+when the {Hero} talks to me
+  greet with "Dabs"
+  if "red" is in @colors
+    speak with "Dabs", "done"
+  else if the {Hero} has at least 10 coins
+    speak with "Dabs", "sold"
+    trigger "mix red"
+  else
+    speak with "Dabs", "poor"
+  end
+end

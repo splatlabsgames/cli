@@ -27,6 +27,7 @@ type printed struct {
 
 type sharedTest struct {
 	About    string            `json:"about"`
+	Folder   string            `json:"folder"`
 	Seconds  float64           `json:"seconds"`
 	Disable  []string          `json:"disable"`
 	Seed     *int32            `json:"seed"`
@@ -61,7 +62,11 @@ func TestShared(t *testing.T) {
 			}
 			// A copy, as a script may write in its folder.
 			game := t.TempDir()
-			if err := os.CopyFS(game, os.DirFS(folder)); err != nil {
+			if err := os.CopyFS(game, os.DirFS(filepath.Join(folder, filepath.FromSlash(wanted.Folder)))); err != nil {
+				t.Fatal(err)
+			}
+			// What someone wrote by playing an example isn't part of the test.
+			if err := os.RemoveAll(filepath.Join(game, files.Saved)); err != nil {
 				t.Fatal(err)
 			}
 			// A folder without that script is a whole game.

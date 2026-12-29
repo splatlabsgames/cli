@@ -9,7 +9,7 @@ You need [Go](https://go.dev) 1.25 or newer and Node 22.12 or newer.
 pnpm install
 pnpm build    # makes bin/splatscript
 pnpm check    # format, lint, types, and the tests of both halves
-bin/splatscript run tests/game/three-medals
+bin/splatscript run examples/stolen-colors
 ```
 
 `go build` on its own needs `pnpm build:host` first: the Go program carries a

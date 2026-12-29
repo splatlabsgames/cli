@@ -1,0 +1,24 @@
+{
+  "brushwick": {
+    "gray": "Brushwick. A gray road, between two gray houses. A painter sits by his empty pots.",
+    "color": "Brushwick. The red roofs shine over the road.",
+    "found": "Red runs over the roofs like spilled paint, and down into every flower box."
+  },
+  "woods": {
+    "gray": "Riddle Woods. The trees are gray, and so thick that the paths twist between them.",
+    "color": "Riddle Woods. Everything is green, down to the moss on the well.",
+    "found": "Green bursts out of every branch at once."
+  },
+  "dash": {
+    "gray": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round.",
+    "color": "Frosty Dash. The lake is as blue as the sky.",
+    "found": "Blue pours into the sky, and the lake fills up with it."
+  },
+  "castle": {
+    "gray": "Gray Castle. Cliffs on both sides, and a tall gate between them."
+  },
+  "yard": {
+    "gray": "The castle yard. The King stands there alone, as gray as the walls.",
+    "found": "A rainbow washes over the yard, and over the walls, and over the King."
+  }
+}

@@ -26,6 +26,8 @@ export type Printed = { text: string; seconds?: number };
 export type SharedTest = {
   /** What it is a test of. */
   about: string;
+  /** The game it plays, from the test's folder, when it isn't in there. */
+  folder?: string;
   /** How long it is run for, if it isn't over before. */
   seconds: number;
   disable?: string[];
@@ -66,29 +68,36 @@ export function sharedTests(): string[] {
     .sort();
 }
 
-export function readShared(name: string): {
-  wanted: SharedTest;
-  scripts: Scripts;
-  files: Scripts;
-} {
-  const folder = path.join(SHARED, name);
+/** The scripts in a folder, and the files they can read. */
+export function filesIn(folder: string): { scripts: Scripts; files: Scripts } {
   /** The files with these endings, by name without `cut`. */
   const those = (endings: RegExp, cut = "") =>
     new Map(
       (fs.readdirSync(folder, { recursive: true }) as string[])
         .filter((file) => endings.test(file) && file !== "test.json")
+        .map((file) => file.replaceAll("\\", "/"))
+        // What a game wrote, when someone has played it.
+        .filter((file) => !file.startsWith("."))
         .map((file) => [
-          file.replaceAll("\\", "/").replace(cut, ""),
+          file.replace(cut, ""),
           fs.readFileSync(path.join(folder, file), "utf8"),
         ]),
     );
   return {
-    wanted: JSON.parse(
-      fs.readFileSync(path.join(folder, "test.json"), "utf8"),
-    ) as SharedTest,
     scripts: those(/\.splatscript$/, ".splatscript"),
     files: those(/\.(json|txt)$/),
   };
+}
+
+export function readShared(name: string): {
+  wanted: SharedTest;
+  scripts: Scripts;
+  files: Scripts;
+} {
+  const wanted = JSON.parse(
+    fs.readFileSync(path.join(SHARED, name, "test.json"), "utf8"),
+  ) as SharedTest;
+  return { wanted, ...filesIn(path.join(SHARED, name, wanted.folder ?? "")) };
 }
 
 const problemLine = ({ script, path, line, severity, code }: Problem) =>
@@ -130,10 +139,16 @@ export const requestFor = (
   ...(debug === undefined ? {} : { debug }),
 });
 
+/** A line as tests have it: clearing the screen is one of its own. */
+export const asWritten = (line: Line): Line =>
+  line.kind === "clear"
+    ? { kind: "out", text: "(the screen is cleared)" }
+    : line;
+
 /** Checks and runs a test's script or game, a tick at a time. */
 export function play(
   scripts: Scripts,
-  wanted: Omit<SharedTest, "about">,
+  wanted: Omit<SharedTest, "about" | "folder">,
   files: Scripts = new Map(),
 ): Played {
   const { seconds, answers = [] } = wanted;
@@ -175,9 +190,7 @@ export function play(
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
     for (const line of answer.lines)
       played.lines.push({
-        ...(line.kind === "clear"
-          ? { kind: "out", text: "(the screen is cleared)" }
-          : line),
+        ...asWritten(line),
         seconds: tick / TICKS_PER_SECOND,
       });
     came = (answer.files ?? []).map(({ token, name, text }) => {

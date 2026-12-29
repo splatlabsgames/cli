@@ -1,0 +1,30 @@
+import "places"
+my name = "Riddle Woods"
+I lead to the {brushwick}
+I lead to the {frosty dash}
+my @order = "well", "lamp", "flower"
+my @next = 1
+
+when any {Heroes} enters
+  describe with "woods", "green"
+end
+
+when "visit"
+  if "green" is not in @colors
+    @length = the number of @order
+    if trigger @place == item @next of @order
+      @next = @next + 1
+      say "A chime rings somewhere in the trees."
+    else
+      @next = 1
+      say "Wrong order. Start again!"
+    end
+    if @next > @length
+      trigger "color found" with @color = "green"
+    end
+  end
+end
+
+when "color found"
+  say "(@places.woods.found)"
+end

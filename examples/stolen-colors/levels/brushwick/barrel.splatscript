@@ -1,0 +1,7 @@
+import "coins"
+my @coins = 4
+
+when the {Hero} looks at me
+  say "A rain barrel."
+  search
+end

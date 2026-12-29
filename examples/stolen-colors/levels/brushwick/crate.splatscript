@@ -1,0 +1,7 @@
+import "coins"
+my @coins = 3
+
+when the {Hero} looks at me
+  say "A crate of dried-up paint pots."
+  search
+end

@@ -1,0 +1,13 @@
+my name = "castle yard"
+I lead to the {gray castle}
+
+when any {Heroes} enters
+  say "(@places.yard.gray)"
+end
+
+when "all the colors"
+  say "(@places.yard.found)"
+  wait 3 seconds
+
+  {Game} is won with "You brought back every color!"
+end

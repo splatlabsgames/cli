@@ -163,8 +163,11 @@ There is nothing to download yet. With Go, Node and pnpm:
 ```bash
 pnpm install
 pnpm build
-bin/splatscript run tests/game/three-medals
+bin/splatscript run examples/stolen-colors
 ```
+
+[`examples/stolen-colors`](examples/stolen-colors) is a whole game, with four levels to
+put the color back in. Change a script and play it again.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how it works.
 

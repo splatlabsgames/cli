@@ -1,0 +1,14 @@
+# What everyone in the game can do. What they say is in dialog.json.
+learn to greet with @who
+  if @who is in @met
+    speak with @who, "again"
+  else
+    @met.@who = yes
+    write the json of @met to "met.json"
+    speak with @who, "hello"
+  end
+end
+
+learn to speak with @who, @topic
+  say "@who: (@dialog.@who.@topic)"
+end

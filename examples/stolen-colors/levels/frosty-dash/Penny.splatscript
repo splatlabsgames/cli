@@ -1,0 +1,11 @@
+import "people"
+
+when the {Hero} talks to me
+  greet with "Penny"
+  if "blue" is in @colors
+    speak with "Penny", "done"
+  else
+    speak with "Penny", "race"
+    trigger "race"
+  end
+end

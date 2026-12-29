@@ -1,0 +1,165 @@
+{
+  "about": "The gate in The Stolen Colors stays shut without three colors",
+  "folder": "../../../examples/stolen-colors",
+  "seconds": 60,
+  "answers": [
+    "go to riddle woods",
+    "go to frosty dash",
+    "go to gray castle",
+    "look at the castle gate",
+    "go to frosty dash",
+    "q"
+  ],
+  "prints": [
+    {
+      "text": "(the screen is cleared)"
+    },
+    {
+      "text": "THE STOLEN COLORS"
+    },
+    {
+      "text": "The Gray King has stolen every color."
+    },
+    {
+      "text": "Find red, green and blue. Then go to his castle."
+    },
+    {
+      "text": "Brushwick. A gray road, between two gray houses. A painter sits by his empty pots."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the barrel"
+    },
+    {
+      "text": "2. Look at the crate"
+    },
+    {
+      "text": "3. Talk to Dabs"
+    },
+    {
+      "text": "4. Look at the fountain"
+    },
+    {
+      "text": "5. Go to Riddle Woods"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Riddle Woods. The trees are gray, and so thick that the paths twist between them."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the flower"
+    },
+    {
+      "text": "2. Look at the lamp post"
+    },
+    {
+      "text": "3. Look at the sign"
+    },
+    {
+      "text": "4. Look at the well"
+    },
+    {
+      "text": "5. Go to Brushwick"
+    },
+    {
+      "text": "6. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Gray Castle. Cliffs on both sides, and a tall gate between them."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the castle gate"
+    },
+    {
+      "text": "2. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "This gate only opens for 3 colors. You have 0."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the castle gate"
+    },
+    {
+      "text": "2. Go to Frosty Dash"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Frosty Dash. Gray snow, a gray lake, and a road that goes the long way round."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to Penny"
+    },
+    {
+      "text": "2. Look at the snowman"
+    },
+    {
+      "text": "3. Go to Riddle Woods"
+    },
+    {
+      "text": "4. Go to Gray Castle"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

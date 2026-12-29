@@ -8,6 +8,7 @@ and any others are libraries it can import. A folder without a `main.splatscript
 a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has:
 
 - `about`: what it is a test of.
+- `folder`: the game it plays, when that is somewhere else, like in `examples`.
 - `seconds`: how long it runs, if it isn't over sooner. There are 200 ticks in
   a second.
 - `disable`: parts of the language that are turned off, like `["import"]`.

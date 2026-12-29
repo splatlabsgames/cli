@@ -4,7 +4,12 @@ import test from "node:test";
 
 import { createHost, type Host } from "../src/host";
 import type { FileAnswer, Going, Response } from "../src/messages";
-import { readShared, requestFor, type Scripts } from "./support/shared";
+import {
+  asWritten,
+  readShared,
+  requestFor,
+  type Scripts,
+} from "./support/shared";
 
 const SECONDS = 200;
 
@@ -46,7 +51,7 @@ function goOn(table: Table, ticks: number, answer?: string): Going {
     assert.equal(said.is, "going");
     going = said as Going;
     typed = undefined;
-    table.written.push(...going.lines.map(({ text }) => text));
+    table.written.push(...going.lines.map((line) => asWritten(line).text));
     table.files = (going.files ?? []).map(({ token, name, text }) => {
       if (text !== undefined) table.disk.set(name, text);
       return {
@@ -87,7 +92,7 @@ end`,
 
 // Three Medals isn't here: a chance goes by its tick, and asking again takes one.
 for (const name of ["fight", "order", "questions", "resting", "two-ask"].concat(
-  ["lost", "saved-hero", "two-levels"],
+  ["lost", "saved-hero", "stolen-colors", "two-levels"],
 ))
   test(`game/${name} is the same when it is kept at every answer`, () => {
     const { wanted, scripts, files } = readShared(`game/${name}`);

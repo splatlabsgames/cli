@@ -1,0 +1,16 @@
+import "places"
+my name = "Brushwick"
+I lead to the {riddle woods}
+
+when any {Heroes} enters
+  describe with "brushwick", "red"
+end
+
+when "mix red"
+  {Game} take 10 coins from the {Hero}
+  trigger "color found" with @color = "red"
+end
+
+when "color found"
+  say "(@places.brushwick.found)"
+end

@@ -1,0 +1,7 @@
+when the {Hero} looks at me
+  if "blue" is in @colors
+    say "He has a blue scarf. It suits him."
+  else
+    say "He is far off, at the end of the road. Penny knows the way."
+  end
+end

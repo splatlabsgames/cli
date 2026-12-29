@@ -3,3 +3,4 @@ bin/
 internal/engine/js/
 .DS_Store
 .env*
+.save/

@@ -1,0 +1,3 @@
+when the {Hero} looks at me
+  say "It says: First, a drink. Then, a light. Last, a flower."
+end

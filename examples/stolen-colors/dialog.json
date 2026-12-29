@@ -1,0 +1,21 @@
+{
+  "Dabs": {
+    "hello": "Welcome to Brushwick! I'm Dabs. I painted every roof here, before the King came.",
+    "again": "Hello again!",
+    "poor": "I can mix red again. Bring me 10 coins.",
+    "sold": "One pot of red, coming up!",
+    "done": "Red roofs! Red flowers! Thank you!"
+  },
+  "Penny": {
+    "hello": "I'm Penny, the fastest in Frosty Dash.",
+    "again": "You again! Have you been practicing?",
+    "race": "Race you to the snowman. Ready, set, go!",
+    "done": "You beat my best time!"
+  },
+  "King": {
+    "hello": "So you're the one who opened my gate.",
+    "again": "Back so soon?",
+    "yes": "Then take them back. All of them!",
+    "no": "Then the world stays gray."
+  }
+}

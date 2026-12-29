@@ -1,0 +1,42 @@
+import "places"
+my name = "Frosty Dash"
+I lead to the {riddle woods}
+I lead to the {gray castle}
+
+when any {Heroes} enters
+  describe with "dash", "blue"
+end
+
+# The road is in race.json: each place has what it says, and the ways on.
+when "race"
+  @race = the json of "race.json"
+  @moves = @race.moves
+  @at = "start"
+  repeat until @moves == 0 or @at == "snowman"
+    @here = @race.places.@at
+    say "(@here.says)"
+    @ways = @here.ways
+    @choices = names in with @ways
+    @way = the answer to "Moves left: @moves" with @choices
+    @at = @ways.@way
+    @moves = @moves - 1
+  end
+  if @at == "snowman"
+    say "You slap the snowman on the belly. First!"
+    trigger "color found" with @color = "blue"
+  else
+    say "Too slow! Penny is there already. Talk to her to try again."
+  end
+end
+
+when "color found"
+  say "(@places.dash.found)"
+end
+
+learn names in with @record
+  @names = empty list
+  repeat for @name, @value in @record
+    add @name to @names
+  end
+  give back @names
+end

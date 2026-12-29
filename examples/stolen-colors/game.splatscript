@@ -1,0 +1,29 @@
+when the game starts
+  @dialog = the json of "dialog.json"
+  @places = the json of "places.json"
+  if @dialog == nothing or @places == nothing
+    exit "This game needs dialog.json and places.json.", 1
+  end
+  # Who has met the hero, also in the games before this one.
+  @met = the json of "met.json"
+  if @met == nothing
+    @met = empty record
+  end
+  @colors = empty list
+  clear the screen
+  say "THE STOLEN COLORS"
+  wait 1 second
+
+  say "The Gray King has stolen every color."
+  wait 1 second
+
+  say "Find red, green and blue. Then go to his castle."
+  wait 1 second
+
+  play the {brushwick}
+end
+
+when "color found"
+  add trigger @color to @colors
+  say "Colors found: @colors"
+end

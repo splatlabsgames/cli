@@ -1,0 +1,6 @@
+my name = "Gray Castle"
+I lead to the {frosty dash}
+
+when any {Heroes} enters
+  say "(@places.castle.gray)"
+end
