@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-29)
+
 - The command is now called `splat`, as in `splat run my-game`. It was `splatscript`.
   The npm package is still `splatscript`, and the old name still works when it is
   installed from npm. A download has only the new one.
