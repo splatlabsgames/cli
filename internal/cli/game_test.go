@@ -35,7 +35,7 @@ end
 
 const (
 	menu   = "\n1. Talk to the frog\nq. Stop playing\n> "
-	kept   = "Your place in the game is kept. To go on, write: splatscript run pond\n"
+	kept   = "Your place in the game is kept. To go on, write: splat run pond\n"
 	goOn   = "You stopped in the middle of this game. Go on from there?\n(y/n) "
 	begins = "The bank.\n"
 )
@@ -135,15 +135,15 @@ func TestGameOptions(t *testing.T) {
 		{args: "run pond --level bank", typed: "q\n", out: begins + menu + "q\n"},
 		{args: "run pond --level sea", code: 1, has: "pond: error: There is no level called \"sea\". The levels are: bank, log.\n"},
 		{args: "run pond --debug", typed: "n\nq\n", out: goOn + "n\n" + begins + menu + "q\n" + kept, has: "{Game}: Ready\n"},
-		{args: "pond", code: 2, has: "splatscript run pond"},
-		{args: "run pond/game.splatscript", code: 1, has: "To play the game, write: splatscript run pond\n"},
+		{args: "pond", code: 2, has: "splat run pond"},
+		{args: "run pond/game.splatscript", code: 1, has: "To play the game, write: splat run pond\n"},
 		{args: "run alone.splatscript", typed: "Ann\n", out: "Name?\n> Ann\nHi Ann\n"},
 		{args: "run alone.splatscript", code: 1, out: "Name?\n> \n", has: "nothing more to read"},
 	})
 	t.Chdir("pond")
 	play(t, []step{
 		{args: "check", out: "No problems found.\n"},
-		{args: "run", typed: "y\nq\n", out: goOn + "y\n" + menu + "q\nYour place in the game is kept. To go on, write: splatscript run\n"},
+		{args: "run", typed: "y\nq\n", out: goOn + "y\n" + menu + "q\nYour place in the game is kept. To go on, write: splat run\n"},
 	})
 }
 
@@ -168,8 +168,8 @@ func TestInterrupted(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("another program can't press Ctrl+C there")
 	}
-	program := filepath.Join(t.TempDir(), "splatscript")
-	if out, err := exec.Command("go", "build", "-o", program, "../../cmd/splatscript").CombinedOutput(); err != nil {
+	program := filepath.Join(t.TempDir(), "splat")
+	if out, err := exec.Command("go", "build", "-o", program, "../../cmd/splat").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	pond(t)

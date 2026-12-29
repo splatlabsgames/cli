@@ -1,9 +1,13 @@
 # Changelog
 
-What is new in each version of the `splatscript` command. While the version starts
+What is new in each version of the `splat` command. While the version starts
 with `0.`, any release may change how it works.
 
 ## Unreleased
+
+- The command is now called `splat`, as in `splat run my-game`. It was `splatscript`.
+  The npm package is still `splatscript`, and the old name still works when it is
+  installed from npm. A download has only the new one.
 
 ## 0.1.0 (2026-12-29)
 

@@ -10,7 +10,7 @@ export default tseslint.config(tseslint.configs.recommended, {
         patterns: [
           {
             group: ["node:*"],
-            message: "The engine in the splatscript command has no Node.",
+            message: "The engine in the splat command has no Node.",
           },
         ],
       },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the splatscript program for this system. It is in a package of its own,
+// Runs the splat program for this system. It is in a package of its own,
 // like @splatscript/linux-x64, and npm installs only the one that fits.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -9,7 +9,7 @@ const DOWNLOADS = "https://github.com/splatlabsgames/cli/releases";
 
 const { platform, arch } = process;
 const name = `${SYSTEMS[platform] ?? platform}-${arch}`;
-const file = platform === "win32" ? "splatscript.exe" : "splatscript";
+const file = platform === "win32" ? "splat.exe" : "splat";
 
 function fail(message) {
   console.error(message);
@@ -25,14 +25,12 @@ try {
   fail(
     SYSTEMS[platform] && ["x64", "arm64"].includes(arch)
       ? `The package @splatscript/${name} is missing. Install splatscript again, without leaving out optional packages.`
-      : `There is no splatscript for this system (${platform} ${arch}). It is made for Linux, Mac and Windows, on x64 and arm64: ${DOWNLOADS}`,
+      : `There is no splat for this system (${platform} ${arch}). It is made for Linux, Mac and Windows, on x64 and arm64: ${DOWNLOADS}`,
   );
 }
 
 const child = spawn(program, process.argv.slice(2), { stdio: "inherit" });
-child.on("error", ({ message }) =>
-  fail(`splatscript couldn't start: ${message}`),
-);
+child.on("error", ({ message }) => fail(`splat couldn't start: ${message}`));
 // Ctrl+C goes to the program too, which keeps the game before it stops.
 process.on("SIGINT", () => {});
 for (const signal of ["SIGTERM", "SIGHUP"])

@@ -1,4 +1,4 @@
-// Command splatscript runs games written in Splat Script in a terminal.
+// Command splat runs games written in Splat Script in a terminal.
 package main
 
 import (

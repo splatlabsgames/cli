@@ -10,4 +10,4 @@ export const SYSTEMS = [
 
 /** The program's file name on a system. */
 export const programOf = ({ go: [os] }) =>
-  os === "windows" ? "splatscript.exe" : "splatscript";
+  os === "windows" ? "splat.exe" : "splat";

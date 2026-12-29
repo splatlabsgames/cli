@@ -42,4 +42,4 @@ jobs:
       - run: pnpm build
       - name: Run a script
         shell: bash
-        run: test "$(bin/splatscript run tests/terminal/import/main.splatscript)" = "Hello, Ada!"
+        run: test "$(bin/splat run tests/terminal/import/main.splatscript)" = "Hello, Ada!"

@@ -26,13 +26,13 @@ const (
 	mistake = 2
 )
 
-const help = `splatscript runs games written in Splat Script.
+const help = `splat runs games written in Splat Script.
 
-  splatscript run my-game               Plays the game in a folder
-  splatscript run hello.splatscript     Runs one script
-  splatscript check my-game             Lists the problems, and runs nothing
-  splatscript help                      Shows this
-  splatscript version                   Shows which version this is
+  splat run my-game               Plays the game in a folder
+  splat run hello.splatscript     Runs one script
+  splat check my-game             Lists the problems, and runs nothing
+  splat help                      Shows this
+  splat version                   Shows which version this is
 
 Without a name, run and check use the game in the folder you are in.
 
@@ -65,19 +65,19 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fine
 	}
 	if asked.version || asked.command == "version" {
-		out.Out("splatscript " + Version + "\n")
+		out.Out("splat " + Version + "\n")
 		return fine
 	}
 	switch asked.command {
 	case "run", "check":
 	default:
 		if strings.HasSuffix(asked.command, ".splatscript") {
-			return wrong("To run a script, write: splatscript run %s", asked.command)
+			return wrong("To run a script, write: splat run %s", asked.command)
 		}
 		if files.IsGame(asked.command) {
-			return wrong("To play a game, write: splatscript run %s", asked.command)
+			return wrong("To play a game, write: splat run %s", asked.command)
 		}
-		return wrong("There is no command called %q. Write \"splatscript help\" to see them all.", asked.command)
+		return wrong("There is no command called %q. Write \"splat help\" to see them all.", asked.command)
 	}
 	if len(asked.paths) > 1 {
 		return wrong("Only one script or folder can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
@@ -189,7 +189,7 @@ func parse(args []string) (request, error) {
 			small := int32(seed)
 			asked.seed, asked.onlyRun = &small, name
 		default:
-			return asked, fmt.Errorf("There is no option called %s. Write \"splatscript help\" to see them all.", name)
+			return asked, fmt.Errorf("There is no option called %s. Write \"splat help\" to see them all.", name)
 		}
 	}
 	return asked, nil

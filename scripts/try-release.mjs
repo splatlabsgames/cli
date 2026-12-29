@@ -54,7 +54,7 @@ async function tryOut(what, program, before = []) {
     if (error) throw error;
     return { status, stdout: stdout.replaceAll("\r\n", "\n"), stderr };
   };
-  assert.equal(play(["version"]).stdout, `splatscript ${version}\n`);
+  assert.equal(play(["version"]).stdout, `splat ${version}\n`);
   const said = play(["run", hello]);
   assert.match(said.stdout, /^Hello!\n/);
   assert.equal(said.status, 3, "a script's own exit code comes out");
@@ -89,15 +89,16 @@ try {
   script("package.json", '{ "private": true }\n');
   npm(["install", "--no-audit", "--no-fund", ...packages], place);
   await tryOut("The npm package", process.execPath, [
-    path.join(place, "node_modules/splatscript/bin/splatscript.js"),
+    path.join(place, "node_modules/splatscript/bin/splat.js"),
   ]);
   if (!windows)
-    await tryOut(
-      "The npm command",
-      path.join(place, "node_modules/.bin/splatscript"),
-    );
+    for (const name of ["splat", "splatscript"])
+      await tryOut(
+        `The npm command ${name}`,
+        path.join(place, "node_modules/.bin", name),
+      );
 
-  const title = `splatscript-${version}-${system.name}`;
+  const title = `splat-${version}-${system.name}`;
   execFileSync(
     // Windows has a tar of its own that reads zip files. Git's doesn't.
     windows ? `${process.env.SystemRoot}\\System32\\tar.exe` : "tar",

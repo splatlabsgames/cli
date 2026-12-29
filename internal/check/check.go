@@ -1,4 +1,4 @@
-// Package check is "splatscript check": what is wrong with a script or a
+// Package check is "splat check": what is wrong with a script or a
 // game, without running it.
 package check
 

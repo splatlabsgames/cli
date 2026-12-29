@@ -60,7 +60,7 @@ func (s *Screen) Say(line string) { s.write(s.out, Clean(line)+"\n") }
 func (s *Screen) Note(line string) { s.write(s.err, Clean(line)+"\n") }
 
 // Error writes why the command can't be done.
-func (s *Screen) Error(line string) { s.Note("splatscript: " + line) }
+func (s *Screen) Error(line string) { s.Note("splat: " + line) }
 
 // Problem writes something that is wrong in a script, and where: in a form
 // that many editors and terminals make a link of.
@@ -153,7 +153,7 @@ func (s *Screen) Yes(question string, until <-chan struct{}) (yes, ok bool) {
 }
 
 // Flush shows all that was written. It gives false when nobody is reading
-// any more, like "splatscript run counting.splatscript | head".
+// any more, like "splat run counting.splatscript | head".
 func (s *Screen) Flush() bool {
 	if s.out.Flush() != nil || s.err.Flush() != nil {
 		s.broken = true

@@ -1,5 +1,5 @@
 /**
- * Answers the splatscript command: reads scripts, and plays them. It keeps
+ * Answers the splat command: reads scripts, and plays them. It keeps
  * the game between calls. It opens no files and prints nothing: it asks for
  * libraries, and hands back the lines to show.
  */

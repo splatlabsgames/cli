@@ -1,4 +1,4 @@
-# splatscript
+# splat
 
 Runs games written in [Splat Script](https://splatscript.com) in a terminal.
 
@@ -10,14 +10,16 @@ With [Node](https://nodejs.org) 18 or newer:
 npm install --global splatscript
 ```
 
+The package is called `splatscript`, and the command it gives you is `splat`.
+
 Or download it from [the releases](https://github.com/splatlabsgames/cli/releases).
 It is one file that needs nothing else, for Linux, Mac and Windows, on x64 and arm64.
-Unpack it and put `splatscript` in a folder that is in your `PATH`.
+Unpack it and put `splat` in a folder that is in your `PATH`.
 
 The downloads aren't signed yet, so a Mac or Windows may stop one from starting. One
 from npm isn't stopped.
 
-- **Mac:** `xattr -d com.apple.quarantine splatscript` lets it start.
+- **Mac:** `xattr -d com.apple.quarantine splat` lets it start.
 - **Windows:** choose "More info", then "Run anyway".
 
 Each release has a `checksums.txt` to compare a download with.
@@ -25,9 +27,9 @@ Each release has a `checksums.txt` to compare a download with.
 ## Use
 
 ```bash
-splatscript run my-game               Plays the game in a folder
-splatscript run hello.splatscript     Runs one script
-splatscript check my-game             Lists the problems, and runs nothing
+splat run my-game               Plays the game in a folder
+splat run hello.splatscript     Runs one script
+splat check my-game             Lists the problems, and runs nothing
 ```
 
 Without a name, `run` and `check` use the game in the folder you are in.
@@ -191,7 +193,7 @@ never changes the game's own files. Reading a JSON file looks in `.save` first. 
 start again from nothing, use `--new`, which removes that folder. When you change
 a file that the game has its own copy of there, `run` tells you.
 
-`splatscript check` warns of a file that isn't there, or that is written with other
+`splat check` warns of a file that isn't there, or that is written with other
 capitals.
 
 ## What a script can't do
@@ -207,7 +209,7 @@ capitals.
 
 ```bash
 git clone git@github.com:splatlabsgames/cli.git
-splatscript run cli/examples/stolen-colors
+splat run cli/examples/stolen-colors
 ```
 
 [`examples/stolen-colors`](examples/stolen-colors) is a whole game, with four levels to

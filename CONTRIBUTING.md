@@ -7,9 +7,9 @@ You need [Go](https://go.dev) 1.25 or newer and Node 22.12 or newer.
 
 ```bash
 pnpm install
-pnpm build    # makes bin/splatscript
+pnpm build    # makes bin/splat
 pnpm check    # format, lint, types, and the tests of both halves
-bin/splatscript run examples/stolen-colors
+bin/splat run examples/stolen-colors
 ```
 
 `go build` on its own needs `pnpm build:host` first: the Go program carries a

@@ -24,7 +24,7 @@ func games(t *testing.T, scripts map[string]string) {
 	}
 }
 
-func splatscript(args ...string) (code int, stdout, stderr string) {
+func splat(args ...string) (code int, stdout, stderr string) {
 	return typing("", args...)
 }
 
@@ -66,11 +66,11 @@ func TestCommands(t *testing.T) {
 		out, err    string // all of it
 		outHas, has string // a part of it
 	}{
-		{args: "", outHas: "splatscript run hello.splatscript"},
-		{args: "help", outHas: "splatscript run hello.splatscript"},
-		{args: "run --help", outHas: "splatscript run hello.splatscript"},
-		{args: "version", out: "splatscript dev\n"},
-		{args: "--version", out: "splatscript dev\n"},
+		{args: "", outHas: "splat run hello.splatscript"},
+		{args: "help", outHas: "splat run hello.splatscript"},
+		{args: "run --help", outHas: "splat run hello.splatscript"},
+		{args: "version", out: "splat dev\n"},
+		{args: "--version", out: "splat dev\n"},
 
 		{args: "run hello.splatscript", out: "Hello!\n"},
 		{args: "run ./hello.splatscript", out: "Hello!\n"},
@@ -102,7 +102,7 @@ func TestCommands(t *testing.T) {
 		{args: "check saves.splatscript", out: "No problems found.\n"},
 
 		{args: "dance", code: 2, has: `no command called "dance"`},
-		{args: "hello.splatscript", code: 2, has: "splatscript run hello.splatscript"},
+		{args: "hello.splatscript", code: 2, has: "splat run hello.splatscript"},
 		{args: "run", code: 2, has: "There is no game in this folder"},
 		{args: "check", code: 2, has: "There is no game in this folder"},
 		{args: "run a b", code: 2, has: "Only one script"},
@@ -119,7 +119,7 @@ func TestCommands(t *testing.T) {
 		{args: "check hello.splatscript --seed 1", code: 2, has: "only for run"},
 	} {
 		t.Run(test.args, func(t *testing.T) {
-			code, out, err := splatscript(strings.Fields(test.args)...)
+			code, out, err := splat(strings.Fields(test.args)...)
 			if code != test.code {
 				t.Errorf("code %d, not %d", code, test.code)
 			}
@@ -135,9 +135,9 @@ func TestCommands(t *testing.T) {
 
 func TestSeed(t *testing.T) {
 	games(t, map[string]string{"dice.splatscript": start("repeat 20 times", "  @n = a random one of 1, 2, 3, 4, 5, 6", "  log @n", "end")})
-	_, one, _ := splatscript("run", "dice.splatscript", "--seed", "4")
-	_, same, _ := splatscript("run", "dice.splatscript", "--seed", "4")
-	_, other, _ := splatscript("run", "dice.splatscript", "--seed", "5")
+	_, one, _ := splat("run", "dice.splatscript", "--seed", "4")
+	_, same, _ := splat("run", "dice.splatscript", "--seed", "4")
+	_, other, _ := splat("run", "dice.splatscript", "--seed", "5")
 	if one == "" || one != same || one == other {
 		t.Errorf("got %q, %q and %q", one, same, other)
 	}
@@ -146,7 +146,7 @@ func TestSeed(t *testing.T) {
 func TestRealTime(t *testing.T) {
 	games(t, map[string]string{"wait.splatscript": start("wait 1 second", `say "Now"`)})
 	started := time.Now()
-	code, out, _ := splatscript("run", "wait.splatscript")
+	code, out, _ := splat("run", "wait.splatscript")
 	if took := time.Since(started); code != 0 || out != "Now\n" || took < 900*time.Millisecond {
 		t.Errorf("code %d, %q after %v", code, out, took)
 	}
@@ -155,7 +155,7 @@ func TestRealTime(t *testing.T) {
 // Running a game is given no way onto the network. When a command that needs
 // one comes, look at "../run" here and not at the whole program.
 func TestNoNetwork(t *testing.T) {
-	list, err := exec.Command("go", "list", "-deps", "../../cmd/splatscript").Output()
+	list, err := exec.Command("go", "list", "-deps", "../../cmd/splat").Output()
 	if err != nil {
 		t.Fatal(err)
 	}

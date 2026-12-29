@@ -5,8 +5,10 @@ for games that reads like plain words, in your terminal.
 
 ```bash
 npm install --global splatscript
-splatscript run hello.splatscript
+splat run hello.splatscript
 ```
+
+The command is called `splat`.
 
 Or without installing it: `npx splatscript run hello.splatscript`.
 
@@ -20,8 +22,8 @@ end
 A folder can be a whole game, with levels, things to talk to, fights and a bag:
 
 ```bash
-splatscript run my-game       # plays it
-splatscript check my-game     # lists the problems, and runs nothing
+splat run my-game       # plays it
+splat check my-game     # lists the problems, and runs nothing
 ```
 
 - [How to make a game, and all of its words](https://github.com/splatlabsgames/cli#readme)

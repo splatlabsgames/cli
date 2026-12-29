@@ -1,4 +1,4 @@
-// Package run is "splatscript run": it plays a script or a game in the
+// Package run is "splat run": it plays a script or a game in the
 // terminal.
 package run
 
@@ -163,7 +163,7 @@ func (p *player) start() (code int, ready bool) {
 	}
 	p.script.Show(p.out, answer.Problems)
 	if p.isGameScript() {
-		p.out.Note(fmt.Sprintf("This is a game's own script. To play the game, write: splatscript run %s", quoted(filepath.Dir(p.path))))
+		p.out.Note(fmt.Sprintf("This is a game's own script. To play the game, write: splat run %s", quoted(filepath.Dir(p.path))))
 	}
 	return 1, false
 }
@@ -248,7 +248,7 @@ func (p *player) stopped() int {
 		p.out.Error(fmt.Sprintf("Your place in the game couldn't be kept: %v.", err))
 		return 1
 	}
-	again := "splatscript run"
+	again := "splat run"
 	if p.path != "." {
 		again += " " + quoted(p.path)
 	}

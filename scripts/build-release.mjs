@@ -46,7 +46,7 @@ function thirdParty() {
     "-deps",
     "-f",
     "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}\t{{.Dir}}{{end}}{{end}}",
-    "./cmd/splatscript",
+    "./cmd/splat",
   ]);
   const found = new Map(
     // golang.org/x/sys is another one on each system, but the same module.
@@ -78,7 +78,7 @@ function thirdParty() {
     ]);
   const line = "=".repeat(72);
   return [
-    "The splatscript program has the software below in it.",
+    "The splat program has the software below in it.",
     ...parts.map(([name, text]) => `${line}\n${name}\n${line}\n\n${text}`),
     "",
   ].join("\n\n");
@@ -112,7 +112,7 @@ for (const system of SYSTEMS) {
       `-s -w -X github.com/splatlabsgames/cli/internal/cli.Version=${version}`,
       "-o",
       path.join(folder, "bin", program),
-      "./cmd/splatscript",
+      "./cmd/splat",
     ],
     { env: { ...process.env, CGO_ENABLED: "0", GOOS: os, GOARCH: arch } },
   );
@@ -127,7 +127,7 @@ for (const system of SYSTEMS) {
     `${JSON.stringify(
       {
         name: `@splatscript/${name}`,
-        description: `The splatscript program for ${name}. Install "splatscript", not this.`,
+        description: `The splat program for ${name}. Install "splatscript", not this.`,
         ...COMMON,
         os: [npmOs],
         cpu: [cpu],
@@ -144,7 +144,7 @@ for (const system of SYSTEMS) {
   );
 
   // The download has the program at the top, next to its licenses.
-  const title = `splatscript-${version}-${name}`;
+  const title = `splat-${version}-${name}`;
   const staged = at("dist", "staged", title);
   fs.mkdirSync(staged, { recursive: true });
   fs.copyFileSync(
@@ -187,7 +187,8 @@ write(
       ...COMMON,
       type: "module",
       engines: { node: ">=18" },
-      bin: { splatscript: "bin/splatscript.js" },
+      // The old name of the command still works.
+      bin: { splat: "bin/splat.js", splatscript: "bin/splat.js" },
       files: ["bin", "CHANGELOG.md", THIRD_PARTY],
       // Just this version of each: they are one program.
       optionalDependencies: Object.fromEntries(
