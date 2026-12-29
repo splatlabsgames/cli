@@ -17,7 +17,7 @@ when "race"
     @here = @race.places.@at
     say @here.says
     @ways = @here.ways
-    @choices = names in with @ways
+    @choices = the names in @ways
     @way = the answer to "Moves left: @moves" with @choices
     @at = @ways.@way
     @moves = @moves - 1
@@ -33,12 +33,4 @@ end
 when "color found"
   my color = "normal"
   say @places.dash.found, "blue"
-end
-
-learn names in with @record
-  @names = empty list
-  repeat for @name, @value in @record
-    add @name to @names
-  end
-  give back @names
 end

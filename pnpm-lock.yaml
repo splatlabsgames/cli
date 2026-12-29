@@ -8,8 +8,8 @@ importers:
   .:
     devDependencies:
       "@splatlabsgames/splat-script":
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.7.0
+        version: 0.7.0
       "@types/node":
         specifier: ^22
         version: 22.20.8
@@ -636,10 +636,10 @@ packages:
         integrity: sha512-n8iosDOt6Ig1UhJ2AYqoIhHWh/isz0xpicHTzpKBeotdVsTEcxsSA/i3EVM7gQAj0rU27OLAxCjzlj15IWY7bg==,
       }
 
-  "@splatlabsgames/splat-script@0.6.0":
+  "@splatlabsgames/splat-script@0.7.0":
     resolution:
       {
-        integrity: sha512-0q4Zgv13sEYVGRhfLDYAL1GgrEfR0THOgS7tnLvAQtrTOVUoa8ZOHw32/nlfBN6Owg9jxFTeF9PNmpI4umh7fg==,
+        integrity: sha512-c1zgxxJ3kwc/AvTRyXbP7vCs5JdGngRDEAYoD4KKiC2L1vsCw6B1k4e4Sfi3W0qyxLmfrWn3XYRQMgYSzMkyZA==,
       }
     engines: { node: ">=20" }
     hasBin: true
@@ -1877,7 +1877,7 @@ snapshots:
 
   "@rolldown/pluginutils@1.0.0-rc.17": {}
 
-  "@splatlabsgames/splat-script@0.6.0": {}
+  "@splatlabsgames/splat-script@0.7.0": {}
 
   "@tybys/wasm-util@0.11.3":
     optional: true

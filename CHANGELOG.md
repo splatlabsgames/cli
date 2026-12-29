@@ -18,6 +18,10 @@ with `0.`, any release may change how it works.
 - The Stolen Colors example uses them: an emptied barrel leaves the menu, and the castle
   gate unlocks the yard.
 
+- It runs Splat Script 0.7.0, which has `the names in @prices` and `the values in @prices`
+  for a record. A function of a script's own can no longer have a name that starts with
+  `names in` or `values in`.
+
 ## 0.2.0 (2026-12-29)
 
 - The command is now called `splat`, as in `splat run my-game`. It was `splatscript`.
