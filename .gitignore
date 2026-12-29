@@ -1,5 +1,6 @@
 node_modules/
-bin/
+/bin/
+/dist/
 internal/engine/js/
 .DS_Store
 .env*

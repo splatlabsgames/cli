@@ -14,6 +14,8 @@
     "format": "prettier --write . && gofmt -w cmd internal",
     "format:check": "prettier --check .",
     "lint": "eslint host",
+    "release:build": "node scripts/build-release.mjs",
+    "release:try": "node scripts/try-release.mjs",
     "spec:tests": "node --import tsx host/scripts/write-spec-tests.ts",
     "test:host": "node --import tsx --test host/test/*.test.ts",
     "typecheck": "tsc -p host && tsc -p host/tsconfig.test.json"

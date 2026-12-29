@@ -54,3 +54,25 @@ Raise `@splatlabsgames/splat-script` in `package.json`, which has the exact
 version that is built in. Then run `pnpm spec:tests ../splat-script` with a clone
 of that version, and `pnpm check`. If the language has a new part that can be
 turned off, add it to `Features` in `internal/engine/messages.go`.
+
+## Releasing
+
+Write what changed under `## Unreleased` in `CHANGELOG.md`. Then run the
+[Release](https://github.com/splatlabsgames/cli/actions/workflows/release.yml) workflow
+on `main`, and pick how much to raise the version. It builds the program for six
+systems, installs and plays with each one on its own system, and only then:
+
+1. commits and tags the version,
+2. publishes `@splatscript/<system>` for each system, and `splatscript`, which has
+   npm install the one that fits,
+3. puts the downloads on GitHub.
+
+A dry run stops before the first of these. When a run fails halfway, "Re-run failed jobs"
+goes on from there.
+
+`pnpm release:build` makes the same packages and downloads in `dist`, and
+`pnpm release:try` tries the ones for your system. To publish by hand, run
+`pnpm publish` in each folder of `dist/npm`, with `splatscript` last.
+
+A new version of the engine or of what is in it may need new texts in
+[`licenses`](licenses), for what Go's packages don't come with a license of.

@@ -1,0 +1,193 @@
+# npm trusts this file by its name (Trusted publishing, in each package's
+# settings on npmjs.com), so there is no npm token. Renaming it stops
+# publishing until the name is changed there too.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: How much to raise the version
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      dry_run:
+        description: "Dry run: build and try everything, but publish nothing"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Builds the programs, packages and downloads for every system.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      today: ${{ steps.version.outputs.today }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are made from main."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Raise the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          today=$(date -u +%F)
+          version=$(node scripts/release.mjs --bump "$BUMP" --today "$today")
+          echo "today=$today" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: pnpm check
+      - run: pnpm release:build
+      # An artifact forgets which files can be run. A tar doesn't.
+      - run: tar -cf dist.tar dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist.tar
+          retention-days: 7
+
+  # Installs and plays with them on each system they are for.
+  try:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - macos-15-intel
+          - windows-latest
+          - windows-11-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+      - run: tar -xf dist.tar
+      - run: node scripts/try-release.mjs
+
+  # Commits and tags the version, then publishes what was tried. Safe to run
+  # again when a part of it fails: "Re-run failed jobs" goes on from there.
+  publish:
+    needs: [build, try]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+      - run: tar -xf dist.tar && rm dist.tar
+      - name: Commit and tag
+        env:
+          BUMP: ${{ inputs.bump }}
+          TODAY: ${{ needs.build.outputs.today }}
+        run: |
+          node scripts/release.mjs --bump "$BUMP" --today "$TODAY" --notes notes.md
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "v$VERSION is tagged already."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release $VERSION" -- package.json CHANGELOG.md
+          git tag "v$VERSION"
+          if ! git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"; then
+            echo "::error::Nothing was released. If main changed during this run, run it again."
+            exit 1
+          fi
+      # The one for people goes last, as it needs the others.
+      - name: Publish to npm
+        run: |
+          for folder in linux-x64 linux-arm64 mac-x64 mac-arm64 windows-x64 windows-arm64 splatscript; do
+            spec=$(node -p "const p = require('./dist/npm/$folder/package.json'); p.name + '@' + p.version")
+            if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+              echo "$spec is already on npm."
+              continue
+            fi
+            (cd "dist/npm/$folder" && pnpm publish --no-git-checks)
+          done
+      - name: Put the downloads on GitHub
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require("node:fs");
+            const tag = `v${process.env.VERSION}`;
+            const { repo } = context;
+            const { data: releases } = await github.rest.repos.listReleases(repo);
+            const release =
+              releases.find((each) => each.tag_name === tag) ??
+              (
+                await github.rest.repos.createRelease({
+                  ...repo,
+                  tag_name: tag,
+                  name: `splatscript ${process.env.VERSION}`,
+                  body: fs.readFileSync("notes.md", "utf8"),
+                  draft: true,
+                })
+              ).data;
+            const there = new Set(release.assets.map(({ name }) => name));
+            for (const name of fs.readdirSync("dist/downloads")) {
+              if (there.has(name)) continue;
+              await github.rest.repos.uploadReleaseAsset({
+                ...repo,
+                release_id: release.id,
+                name,
+                data: fs.readFileSync(`dist/downloads/${name}`),
+              });
+            }
+            // Seen by everyone only once it has all of them.
+            await github.rest.repos.updateRelease({
+              ...repo,
+              release_id: release.id,
+              draft: false,
+            });
+            core.summary.addLink(tag, release.html_url).write();
