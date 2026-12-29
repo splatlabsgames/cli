@@ -1,0 +1,4 @@
+when the game starts
+  say "Something is eating the cheese in the cellar."
+  play the {kitchen}
+end

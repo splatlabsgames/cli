@@ -1,0 +1,13 @@
+{
+  "about": "What the hero, the game and a thing are told is checked against what their scripts can do",
+  "seconds": 60,
+  "problems": [
+    "levels/cave/cook:5 error tell.unknown-meant",
+    "levels/cave/cook:6 error tell.their-property",
+    "levels/cave/cook:7 error their.unknown-has",
+    "levels/cave/cook:8 error tell.unknown-like",
+    "levels/cave/cook:9 error tell.their-property",
+    "levels/cave/cook:10 warning property.not-set",
+    "levels/cave/cook:11 tip words.function-plain"
+  ]
+}

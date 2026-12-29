@@ -1,0 +1,12 @@
+my name = "the table"
+
+when the {Hero} looks at me
+  @bread = the number of "Bread" in the {Hero}'s bag
+  if @bread < 1
+    say "A good place to sit and eat, with bread."
+  else
+    {Game} take "Bread" from the {Hero}
+    {Hero} eat
+    say "You eat. That's better.", "green"
+  end
+end

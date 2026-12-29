@@ -1,0 +1,208 @@
+{
+  "about": "The Cheese Cellar, lost in a fight without the pan",
+  "folder": "../../../examples/cheese-cellar",
+  "seconds": 60,
+  "seed": 7,
+  "answers": [
+    "2",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack",
+    "attack"
+  ],
+  "prints": [
+    {
+      "text": "Something is eating the cheese in the cellar."
+    },
+    {
+      "text": "You get 3 coins."
+    },
+    {
+      "text": "The kitchen. It smells of soup."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 3"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 6 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 6 of 7."
+    },
+    {
+      "text": "He slips on the cheese."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 6 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 5 of 7."
+    },
+    {
+      "text": "The Rat King hits you. Your health: 4 of 6."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 4 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 4 of 7."
+    },
+    {
+      "text": "He slips on the cheese."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 4 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 3 of 7."
+    },
+    {
+      "text": "The Rat King hits you. Your health: 2 of 6."
+    },
+    {
+      "text": "<red>You feel weak.</red>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 2 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 2 of 7."
+    },
+    {
+      "text": "The Rat King hits you. Your health: 0 of 6."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You are beaten.",
+    "ended": true
+  }
+}

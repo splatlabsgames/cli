@@ -1,0 +1,6 @@
+my name = "the cellar"
+I lead to the {kitchen}
+
+when the {rat king} is beaten
+  {Game} is won with "The cheese is safe."
+end

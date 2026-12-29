@@ -1,0 +1,12 @@
+my name = "the Rat King"
+my health = 7
+my attack damage = 2
+
+when I get hurt
+  @roll = a random number from 1 to 3
+  if @roll == 1
+    say "He slips on the cheese."
+  else
+    attack the {Hero}
+  end
+end

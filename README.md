@@ -91,6 +91,21 @@ goes to a file, or with `NO_COLOR` set, so the words should make sense without t
 The hero has 10 health unless its script says otherwise. With none left, the game
 is lost.
 
+A script sets only its own `my health` and `my attack damage`. For a sword or a meal,
+give `hero.splatscript` a function, and let any other script tell the hero to do it:
+
+```splatscript
+learn to take the sword
+  my attack damage = 3
+end
+```
+
+```splatscript
+when the {Hero} looks at me
+  {Hero} take the sword
+end
+```
+
 ### Stopping and going on
 
 `q` in the menu stops, and so does Ctrl+C anywhere. The game is kept as it is, and
@@ -178,7 +193,8 @@ bin/splatscript run examples/stolen-colors
 ```
 
 [`examples/stolen-colors`](examples/stolen-colors) is a whole game, with four levels to
-put the color back in. Change a script and play it again.
+put the color back in. [`examples/cheese-cellar`](examples/cheese-cellar) is a small one
+with a shop, a fight and two ways to lose. Change a script and play it again.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how it works.
 

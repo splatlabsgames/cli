@@ -178,7 +178,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
 /** Whom a script can name: every level, and the things where it runs. */
 function idsFor(
   splat: SplatScript,
-  { levels }: Plan,
+  { game, hero, levels }: Plan,
   from: Member | undefined,
 ): ScriptIds {
   const ids = new Map<string, ScriptIdEntry>();
@@ -197,6 +197,8 @@ function idsFor(
       ...(everywhere ? { everywhere } : {}),
     });
   };
+  add(game, "the game");
+  add(hero, "the hero");
   for (const level of levels) add(level, "a level", true);
   for (const level of levels) {
     const inside = from?.kind === "level" || from?.kind === "thing";

@@ -1,0 +1,26 @@
+my name = "the cook"
+my color = "yellow"
+
+when the {Hero} talks to me
+  @want = the answer to "What do you need?" with "bread",
+    "pan",
+    "nothing"
+  if @want == "bread"
+    if the {Hero} has at least 2 coins
+      {Game} take 2 coins from the {Hero}
+      {Game} give "Bread" to the {Hero}
+      say "Fresh this morning."
+    else
+      say "Bread is 2 coins."
+    end
+  end
+  if @want == "pan"
+    if the {Hero} has "Pan"
+      say "You have my pan already!"
+    else
+      {Game} give "Pan" to the {Hero}
+      {Hero} take the pan
+      say "Hit it hard."
+    end
+  end
+end

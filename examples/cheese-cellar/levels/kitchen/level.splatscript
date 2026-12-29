@@ -1,0 +1,6 @@
+my name = "the kitchen"
+I lead to the {cellar}
+
+when any {Heroes} enters
+  say "The kitchen. It smells of soup."
+end

@@ -1,0 +1,74 @@
+{
+  "about": "The Cheese Cellar, lost by putting out the lamp",
+  "folder": "../../../examples/cheese-cellar",
+  "seconds": 60,
+  "seed": 7,
+  "answers": ["2", "look at the lamp", "yes"],
+  "prints": [
+    {
+      "text": "Something is eating the cheese in the cellar."
+    },
+    {
+      "text": "You get 3 coins."
+    },
+    {
+      "text": "The kitchen. It smells of soup."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 3"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 6 of 6   Coins: 3"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Blow it out?"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "In the dark, the rats find you.",
+    "ended": true
+  }
+}

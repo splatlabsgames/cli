@@ -1,0 +1,352 @@
+{
+  "about": "The Cheese Cellar, won with the cook's pan and some bread",
+  "folder": "../../../examples/cheese-cellar",
+  "seconds": 60,
+  "seed": 7,
+  "answers": [
+    "talk to the cook",
+    "bread",
+    "talk to the cook",
+    "pan",
+    "talk to the cook",
+    "pan",
+    "talk to the cook",
+    "bread",
+    "go to the cellar",
+    "look at the table",
+    "attack",
+    "attack",
+    "look at the lamp",
+    "no",
+    "attack",
+    "attack"
+  ],
+  "prints": [
+    {
+      "text": "Something is eating the cheese in the cellar."
+    },
+    {
+      "text": "You get 3 coins."
+    },
+    {
+      "text": "The kitchen. It smells of soup."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 3"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<yellow>What do you need?</yellow>"
+    },
+    {
+      "text": "1. bread"
+    },
+    {
+      "text": "2. pan"
+    },
+    {
+      "text": "3. nothing"
+    },
+    {
+      "text": "You lose 2 coins."
+    },
+    {
+      "text": "You get: Bread."
+    },
+    {
+      "text": "<yellow>Fresh this morning.</yellow>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 1   Bag: Bread"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<yellow>What do you need?</yellow>"
+    },
+    {
+      "text": "1. bread"
+    },
+    {
+      "text": "2. pan"
+    },
+    {
+      "text": "3. nothing"
+    },
+    {
+      "text": "You get: Pan."
+    },
+    {
+      "text": "<yellow>Hit it hard.</yellow>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 1   Bag: Bread, Pan"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<yellow>What do you need?</yellow>"
+    },
+    {
+      "text": "1. bread"
+    },
+    {
+      "text": "2. pan"
+    },
+    {
+      "text": "3. nothing"
+    },
+    {
+      "text": "<yellow>You have my pan already!</yellow>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 1   Bag: Bread, Pan"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<yellow>What do you need?</yellow>"
+    },
+    {
+      "text": "1. bread"
+    },
+    {
+      "text": "2. pan"
+    },
+    {
+      "text": "3. nothing"
+    },
+    {
+      "text": "<yellow>Bread is 2 coins.</yellow>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 1   Bag: Bread, Pan"
+    },
+    {
+      "text": "1. Talk to <yellow>the cook</yellow>"
+    },
+    {
+      "text": "2. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 6 of 6   Coins: 1   Bag: Bread, Pan"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You lose: Bread."
+    },
+    {
+      "text": "<green>You eat. That's better.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 6 of 6   Coins: 1   Bag: Pan"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 4 of 7."
+    },
+    {
+      "text": "The Rat King hits you. Your health: 4 of 6."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 4 of 6   Coins: 1   Bag: Pan"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the Rat King. Health left: 1 of 7."
+    },
+    {
+      "text": "The Rat King hits you. Your health: 2 of 6."
+    },
+    {
+      "text": "<red>You feel weak.</red>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 2 of 6   Coins: 1   Bag: Pan"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Blow it out?"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 2 of 6   Coins: 1   Bag: Pan"
+    },
+    {
+      "text": "1. Look at the lamp"
+    },
+    {
+      "text": "2. Attack the Rat King"
+    },
+    {
+      "text": "3. Look at the table"
+    },
+    {
+      "text": "4. Go to the kitchen"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the Rat King."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "The cheese is safe.",
+    "ended": true
+  }
+}

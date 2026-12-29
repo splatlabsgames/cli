@@ -1,0 +1,12 @@
+when the {Hero} talks to me
+  {Hero} take the pan
+  {Hero} say "Thanks!"
+  {Hero}'s @gold = 5
+  {Hero} take the pot
+  {Hero}'s attack damage = 3
+  {Hero}'s @silver = 5
+  {Game} fly away
+  {bat}'s health = 9
+  add 2 to the {Hero}'s health
+  say "({Hero}'s @gold), (my health)"
+end

@@ -1,0 +1,8 @@
+my name = "the lamp"
+
+when the {Hero} looks at me
+  @blow = the answer to "Blow it out?" with yes, no
+  if @blow == yes
+    {Game} is lost with "In the dark, the rats find you."
+  end
+end
