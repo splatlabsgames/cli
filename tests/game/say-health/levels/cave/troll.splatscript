@@ -1,0 +1,13 @@
+my health = 5
+
+when I start
+  say my health
+  say my health, "red"
+  say the {Hero}'s health
+  say {Game}'s level
+  say "My health"
+end
+
+when the {Hero} talks to me
+  {Game} is won with the {Hero}'s health
+end

@@ -1,0 +1,45 @@
+{
+  "about": "A thing about someone, said with no quotes, is its value and not its words",
+  "seconds": 5,
+  "answers": ["talk to the troll"],
+  "prints": [
+    {
+      "text": "5"
+    },
+    {
+      "text": "<red>5</red>"
+    },
+    {
+      "text": "10"
+    },
+    {
+      "text": "cave"
+    },
+    {
+      "text": "My health"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Talk to the troll"
+    },
+    {
+      "text": "2. Attack the troll"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "10",
+    "ended": true
+  }
+}
