@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.1.0 (2026-12-29)
+
 - The first version that runs scripts. `splatscript run` plays one script, or a whole
   game in a folder: with levels, a menu made from what its scripts can hear, a hero with
   health, coins and a bag, fights, and colors. `splatscript check` lists the problems in
