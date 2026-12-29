@@ -1,0 +1,18 @@
+{
+  "about": "An example on 04-math-and-functions",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "OLLEH"
+    },
+    {
+      "text": "4"
+    },
+    {
+      "text": "Good Morning"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

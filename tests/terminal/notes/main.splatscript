@@ -1,0 +1,6 @@
+when I start
+  @zero = 0
+  @half = 1 / @zero
+  log @half
+  log "Next"
+end

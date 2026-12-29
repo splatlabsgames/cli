@@ -1,0 +1,12 @@
+{
+  "about": "An example on 01-text",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "A, B and C"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

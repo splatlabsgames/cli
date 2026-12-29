@@ -1,0 +1,6 @@
+when I start
+  repeat 5 times
+    @roll = a random one of 1, 2, 3, 4, 5, 6
+    say "@roll"
+  end
+end

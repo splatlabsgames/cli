@@ -1,0 +1,13 @@
+{
+  "about": "exit ends every rule at once",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "One"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "All done"
+  }
+}

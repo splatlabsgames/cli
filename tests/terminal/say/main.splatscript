@@ -1,0 +1,6 @@
+when I start
+  @name = "Ada"
+  say "Hello, @name!"
+  wait 0.5 seconds
+  say "Bye."
+end

@@ -1,0 +1,23 @@
+{
+  "about": "An example on 06-steps",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "1, 2 and 2"
+    },
+    {
+      "text": "9 and 2"
+    }
+  ],
+  "notes": [
+    {
+      "text": "yes can't go in a list, so nothing was added to @l"
+    },
+    {
+      "text": "There's no item 7 in @l, which has 2 values, so nothing was changed"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

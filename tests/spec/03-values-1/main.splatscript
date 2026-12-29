@@ -1,0 +1,7 @@
+when I start
+  @months = "Jan", "Feb", "Mar"
+  log "@months"
+  @size = the number of @months
+  @second = item 2 of @months
+  log "@size months, and the 2nd is @second"
+end

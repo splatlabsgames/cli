@@ -1,0 +1,9 @@
+when I start
+  @coins = 3
+  log "I have @coins coins"
+  log "Soon I have (@coins + 1) coins"
+  @note = "Kept: (@coins)"
+  @coins = 100
+  log "@note"
+  log "My name is \@coins (really)"
+end

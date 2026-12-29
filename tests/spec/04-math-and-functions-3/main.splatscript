@@ -1,0 +1,13 @@
+learn to greet with @name
+  log "Hello, @name!"
+end
+
+learn double with @n
+  give back @n * 2
+end
+
+when I start
+  greet with "Ann"
+  @x = double with 20 + 1
+  log "@x"
+end

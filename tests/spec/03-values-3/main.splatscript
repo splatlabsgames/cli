@@ -1,0 +1,12 @@
+learn to join with @first, @second
+  local @line = @first
+  @line = "(@line), (@second)"
+  give back @line
+end
+
+when I start
+  @line = 1
+  @names = join with "Ann", "Bo"
+  log "@names"
+  log "\@line is still @line"
+end

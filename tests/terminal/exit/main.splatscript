@@ -1,0 +1,9 @@
+when I start
+  say "One"
+  exit "All done"
+  say "Two"
+end
+
+every 0.5 seconds
+  say "Still here"
+end

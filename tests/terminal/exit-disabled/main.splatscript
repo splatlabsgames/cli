@@ -1,0 +1,4 @@
+when I start
+  say "Hi"
+  exit
+end

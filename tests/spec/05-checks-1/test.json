@@ -1,0 +1,18 @@
+{
+  "about": "An example on 05-checks",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "both"
+    },
+    {
+      "text": "one"
+    },
+    {
+      "text": "not"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

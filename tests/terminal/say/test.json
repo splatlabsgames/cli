@@ -1,0 +1,17 @@
+{
+  "about": "What a script says is written as it says it, and then it is over",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "Hello, Ada!",
+      "seconds": 0
+    },
+    {
+      "text": "Bye.",
+      "seconds": 0.5
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

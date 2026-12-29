@@ -1,0 +1,5 @@
+{
+  "about": "Libraries that import each other stop the script",
+  "seconds": 1,
+  "problems": ["main:1 error import.library-stops"]
+}

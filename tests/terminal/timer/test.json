@@ -1,0 +1,17 @@
+{
+  "about": "A script waits for its timers, and is then over",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "A half",
+      "seconds": 0.5
+    },
+    {
+      "text": "A second",
+      "seconds": 1
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

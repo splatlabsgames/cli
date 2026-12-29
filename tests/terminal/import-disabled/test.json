@@ -1,0 +1,6 @@
+{
+  "about": "import can be turned off",
+  "seconds": 1,
+  "disable": ["import"],
+  "problems": ["main:1 error feature.off"]
+}

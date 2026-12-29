@@ -1,0 +1,8 @@
+when I start
+  @a = "hello" then reverse then upper case
+  @b = 7 / 2 then rounded
+  @c = "good morning" then capitalize
+  log "@a"
+  log "@b"
+  log "@c"
+end

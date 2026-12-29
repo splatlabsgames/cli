@@ -1,0 +1,4 @@
+# The first thing I do.
+when I start
+  log "Hello #1"  # The quoted "#" is part of the words.
+end

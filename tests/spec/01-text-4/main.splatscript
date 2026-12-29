@@ -1,0 +1,6 @@
+when I start
+  @letters = "A",
+    "B",
+    "C"
+  log "@letters"
+end

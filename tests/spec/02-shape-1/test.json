@@ -1,0 +1,13 @@
+{
+  "about": "An example on 02-shape",
+  "seconds": 3,
+  "prints": [
+    {
+      "seconds": 1,
+      "text": "Warm"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

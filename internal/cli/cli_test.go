@@ -1,0 +1,149 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// games writes scripts in a folder, and goes there.
+func games(t *testing.T, scripts map[string]string) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	for name, source := range scripts {
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func splatscript(args ...string) (code int, stdout, stderr string) {
+	var out, err bytes.Buffer
+	code = Main(args, &out, &err)
+	return code, out.String(), err.String()
+}
+
+func start(steps ...string) string {
+	return "when I start\n  " + strings.Join(steps, "\n  ") + "\nend\n"
+}
+
+func TestCommands(t *testing.T) {
+	games(t, map[string]string{
+		"hello.splatscript":       start(`say "Hello!"`),
+		"bye.splatscript":         start(`exit "Goodbye!"`),
+		"broke.splatscript":       start(`say "Hi"`, `exit "It broke", 7`),
+		"minus.splatscript":       start("exit -1"),
+		"wrong.splatscript":       start(`say "Hi"`, `dance`),
+		"divides.splatscript":     start("@n = 0", "@n = 1 / @n", "log @n"),
+		"tip.splatscript":         start("@n = 1 / 0", "log @n"),
+		"colors.splatscript":      start("say \"\x1b[31mred\""),
+		"imports.splatscript":     "import \"lib/fish\"\n" + start("swim"),
+		"lib/fish.splatscript":    "learn to swim\n  say \"Splash\"\nend\n",
+		"imports-bad.splatscript": "import \"lib/bad\"\n" + start(`say "Hi"`),
+		"lib/bad.splatscript":     "learn to sink\n  say \"Glug\nend\n",
+		"-odd.splatscript":        start(`say "Odd"`),
+		"notes.txt":               "Hello",
+	})
+	bad := filepath.Join("lib", "bad.splatscript")
+	for _, test := range []struct {
+		args        string
+		code        int
+		out, err    string // all of it
+		outHas, has string // a part of it
+	}{
+		{args: "", outHas: "splatscript run hello.splatscript"},
+		{args: "help", outHas: "splatscript run hello.splatscript"},
+		{args: "run --help", outHas: "splatscript run hello.splatscript"},
+		{args: "version", out: "splatscript dev\n"},
+		{args: "--version", out: "splatscript dev\n"},
+
+		{args: "run hello.splatscript", out: "Hello!\n"},
+		{args: "run ./hello.splatscript", out: "Hello!\n"},
+		{args: "run -- -odd.splatscript", out: "Odd\n"},
+		{args: "run bye.splatscript", out: "Goodbye!\n"},
+		{args: "run broke.splatscript", code: 7, out: "Hi\n", err: "It broke\n"},
+		{args: "run minus.splatscript", code: 255},
+		{args: "run divides.splatscript", out: "@n is 0\n", has: "Dividing by 0"},
+		{args: "run colors.splatscript", out: "[31mred\n"},
+		{args: "run imports.splatscript", out: "Splash\n"},
+		{args: "run wrong.splatscript", code: 1, has: "wrong.splatscript:3:3: error: "},
+		{args: "run imports-bad.splatscript", code: 1, has: bad + ":2:"},
+
+		{args: "check hello.splatscript", out: "No problems found.\n"},
+		{args: "check wrong.splatscript", code: 1, has: "wrong.splatscript:3:3: error: "},
+		{args: "check tip.splatscript", has: "tip.splatscript:2:"},
+
+		{args: "run --disable import hello.splatscript", out: "Hello!\n"},
+		{args: "run imports.splatscript --disable import", code: 1, has: "imports.splatscript:1:"},
+		{args: "run --disable=exit,import bye.splatscript", code: 1, has: "bye.splatscript:2:"},
+		{args: "check bye.splatscript --disable exit", code: 1, has: "bye.splatscript:2:"},
+
+		{args: "dance", code: 2, has: `no command called "dance"`},
+		{args: "hello.splatscript", code: 2, has: "splatscript run hello.splatscript"},
+		{args: "run", code: 2, has: "Say which script"},
+		{args: "run a b", code: 2, has: "Only one script"},
+		{args: "run nothing.splatscript", code: 2, has: "no file called nothing.splatscript"},
+		{args: "run lib", code: 2, has: "is a folder"},
+		{args: "run notes.txt", code: 2, has: "has to end with .splatscript"},
+		{args: "run --fast hello.splatscript", code: 2, has: "no option called --fast"},
+		{args: "run hello.splatscript --disable", code: 2, has: "--disable needs"},
+		{args: "run hello.splatscript --disable imports", code: 2, has: `can't turn off "imports"`},
+		{args: "run hello.splatscript --seed x", code: 2, has: "--seed needs a whole number"},
+		{args: "check hello.splatscript --seed 1", code: 2, has: "only for run"},
+	} {
+		t.Run(test.args, func(t *testing.T) {
+			code, out, err := splatscript(strings.Fields(test.args)...)
+			if code != test.code {
+				t.Errorf("code %d, not %d", code, test.code)
+			}
+			if test.outHas == "" && out != test.out || !strings.Contains(out, test.outHas) {
+				t.Errorf("stdout %q", out)
+			}
+			if test.has == "" && err != test.err || !strings.Contains(err, test.has) {
+				t.Errorf("stderr %q", err)
+			}
+		})
+	}
+}
+
+func TestSeed(t *testing.T) {
+	games(t, map[string]string{"dice.splatscript": start("repeat 20 times", "  @n = a random one of 1, 2, 3, 4, 5, 6", "  log @n", "end")})
+	_, one, _ := splatscript("run", "dice.splatscript", "--seed", "4")
+	_, same, _ := splatscript("run", "dice.splatscript", "--seed", "4")
+	_, other, _ := splatscript("run", "dice.splatscript", "--seed", "5")
+	if one == "" || one != same || one == other {
+		t.Errorf("got %q, %q and %q", one, same, other)
+	}
+}
+
+func TestRealTime(t *testing.T) {
+	games(t, map[string]string{"wait.splatscript": start("wait 1 second", `say "Now"`)})
+	started := time.Now()
+	code, out, _ := splatscript("run", "wait.splatscript")
+	if took := time.Since(started); code != 0 || out != "Now\n" || took < 900*time.Millisecond {
+		t.Errorf("code %d, %q after %v", code, out, took)
+	}
+}
+
+// Running a game is given no way onto the network. When a command that needs
+// one comes, look at "../run" here and not at the whole program.
+func TestNoNetwork(t *testing.T) {
+	list, err := exec.Command("go", "list", "-deps", "../../cmd/splatscript").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range strings.Fields(string(list)) {
+		// The engine's own package has "net" in it, for programs it isn't used
+		// for here: nothing is handed to the scripts.
+		if name == "net/http" || name == "crypto/tls" || name == "os/exec" {
+			t.Errorf("it uses %s", name)
+		}
+	}
+}

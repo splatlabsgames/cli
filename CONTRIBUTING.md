@@ -1,0 +1,52 @@
+# Contributing
+
+## Setup
+
+You need [Go](https://go.dev) 1.25 or newer and Node 22.12 or newer.
+`corepack enable` gets you the right pnpm.
+
+```bash
+pnpm install
+pnpm build    # makes bin/splatscript
+pnpm check    # format, lint, types, and the tests of both halves
+bin/splatscript run tests/terminal/say/main.splatscript
+```
+
+`go build` on its own needs `pnpm build:host` first: the Go program carries a
+file that it makes.
+
+## How it fits together
+
+The command has two halves:
+
+- [`host`](host) is TypeScript. It reads and runs a script with
+  [`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script),
+  and does nothing else. It is built into one file.
+- [`cmd`](cmd) and [`internal`](internal) are a Go program with that file inside
+  it, and a small JavaScript engine to run it. They do everything a script can't:
+  read the command, find the files, keep the time and write to the terminal.
+
+They send each other JSON messages, which are in `host/src/messages.ts` and
+`internal/engine/messages.go`. Change both together.
+
+## Good to know
+
+- **The language isn't here.** What a script means, and the words of its
+  problems, belong in
+  [splat-script](https://github.com/splatlabsgames/splat-script).
+- **The engine is given nothing.** No files, no network and no Go functions.
+  What a script needs from outside, the host asks for in its answer, and the Go
+  program decides. `internal/engine/engine_test.go` tries to get out.
+- **One package opens files:** `internal/files`. It decides which names a script
+  may use.
+- **All that a script writes goes through `screen.Clean`**, which takes out what
+  could do more to a terminal than be read.
+- **What a script does is tested in [`tests`](tests/README.md)**, which both
+  halves run.
+
+## A new version of the language
+
+Raise `@splatlabsgames/splat-script` in `package.json`, which has the exact
+version that is built in. Then run `pnpm spec:tests ../splat-script` with a clone
+of that version, and `pnpm check`. If the language has a new part that can be
+turned off, add it to `Features` in `internal/engine/messages.go`.

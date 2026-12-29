@@ -1,0 +1,9 @@
+when I start
+  @a = -3
+  @b = 5
+  @c = @b - 3
+  @d = @b -3
+  log "@a"
+  log "@c"
+  log "@d"
+end

@@ -1,0 +1,3 @@
+when I start
+  exit -1
+end

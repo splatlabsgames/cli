@@ -1,0 +1,13 @@
+{
+  "about": "An example on 06-steps",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "before"
+    }
+  ],
+  "over": {
+    "words": "Goodbye!",
+    "code": 3
+  }
+}

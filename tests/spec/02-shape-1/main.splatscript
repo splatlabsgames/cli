@@ -1,0 +1,11 @@
+when I start
+  @oven = 50
+  wait 1 second
+  if @oven > 90
+    log "Hot"
+  else if @oven > 40
+    log "Warm"
+  else
+    log "Cold"
+  end
+end

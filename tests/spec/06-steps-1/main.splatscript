@@ -1,0 +1,6 @@
+when I start
+  @count = @count + 5
+  @count = @count - 2
+  @big = whether @count > 3
+  log "@count @big"
+end

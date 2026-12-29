@@ -1,0 +1,15 @@
+{
+  "about": "An example on 03-values",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "Jan, Feb and Mar"
+    },
+    {
+      "text": "3 months, and the 2nd is Feb"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

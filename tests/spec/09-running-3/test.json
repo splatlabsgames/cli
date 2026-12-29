@@ -1,0 +1,18 @@
+{
+  "about": "An example on 09-running",
+  "seconds": 4,
+  "prints": [
+    {
+      "seconds": 1,
+      "text": "start"
+    },
+    {
+      "seconds": 2,
+      "text": "start"
+    },
+    {
+      "seconds": 3,
+      "text": "start"
+    }
+  ]
+}

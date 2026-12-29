@@ -1,0 +1,6 @@
+{
+  "about": "A script with a part that is turned off does not start",
+  "seconds": 1,
+  "disable": ["exit"],
+  "problems": ["main:3 error feature.off"]
+}

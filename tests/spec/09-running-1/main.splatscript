@@ -1,0 +1,11 @@
+every 1 second
+  @count = @count + 1
+  log "tick @count"
+  # Long enough for the check to come true in this tick or the next.
+end
+when @count >= 2
+  log "two!"
+end
+after 2.5 seconds
+  log "once"
+end

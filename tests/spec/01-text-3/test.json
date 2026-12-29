@@ -1,0 +1,21 @@
+{
+  "about": "An example on 01-text",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "I have 3 coins"
+    },
+    {
+      "text": "Soon I have 4 coins"
+    },
+    {
+      "text": "Kept: 3"
+    },
+    {
+      "text": "My name is @coins (really)"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

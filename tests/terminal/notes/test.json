@@ -1,0 +1,20 @@
+{
+  "about": "What the player remarks is kept apart from what the script writes",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "@half is 0"
+    },
+    {
+      "text": "Next"
+    }
+  ],
+  "notes": [
+    {
+      "text": "Dividing by 0 can't be done, so that part gives 0."
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

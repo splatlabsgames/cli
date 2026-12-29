@@ -1,0 +1,8 @@
+learn the filter shout with @words
+  give back "(@words)!!!"
+end
+
+when I start
+  @cry = "Fire" then shout
+  log "@cry"
+end

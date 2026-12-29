@@ -1,0 +1,12 @@
+{
+  "about": "An example on 06-steps",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "3 no"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

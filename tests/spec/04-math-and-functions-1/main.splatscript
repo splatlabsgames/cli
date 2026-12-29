@@ -1,0 +1,9 @@
+when I start
+  @parts = the words in "take  lamp"
+  @verb = item 1 of @parts
+  @noun = item 2 of @parts
+  log "@verb"
+  log "@noun"
+  @count = the number of @parts
+  log "@count"
+end

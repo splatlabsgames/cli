@@ -1,0 +1,4 @@
+every 0.5 seconds
+  @count = @count + 1
+  say "@count"
+end

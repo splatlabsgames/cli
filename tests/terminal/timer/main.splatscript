@@ -1,0 +1,7 @@
+after 0.5 seconds
+  say "A half"
+end
+
+after 1 second
+  say "A second"
+end

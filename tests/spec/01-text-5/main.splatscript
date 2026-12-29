@@ -1,0 +1,5 @@
+when I start
+  wait half a second
+  wait a second
+  log "Go"
+end

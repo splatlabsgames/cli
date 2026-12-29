@@ -1,0 +1,16 @@
+{
+  "about": "An example on 09-running",
+  "seconds": 2,
+  "prints": [
+    {
+      "text": "one"
+    },
+    {
+      "seconds": 0.5,
+      "text": "mine now"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

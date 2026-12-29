@@ -1,0 +1,25 @@
+{
+  "about": "The same seed gives the same chances",
+  "seconds": 1,
+  "seed": 7,
+  "prints": [
+    {
+      "text": "2"
+    },
+    {
+      "text": "1"
+    },
+    {
+      "text": "3"
+    },
+    {
+      "text": "3"
+    },
+    {
+      "text": "4"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

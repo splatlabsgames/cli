@@ -1,0 +1,6 @@
+when I start
+  repeat 2 times
+    log "Hello"
+  end
+  log "Bye"
+end

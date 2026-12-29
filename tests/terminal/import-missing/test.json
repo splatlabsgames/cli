@@ -1,0 +1,5 @@
+{
+  "about": "A library that is not there stops the script",
+  "seconds": 1,
+  "problems": ["main:1 error import.not-found"]
+}

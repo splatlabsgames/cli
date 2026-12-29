@@ -1,0 +1,14 @@
+{
+  "about": "A script with a timer that repeats goes on for ever",
+  "seconds": 1.2,
+  "prints": [
+    {
+      "text": "1",
+      "seconds": 0.5
+    },
+    {
+      "text": "2",
+      "seconds": 1
+    }
+  ]
+}

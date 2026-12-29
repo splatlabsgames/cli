@@ -1,0 +1,12 @@
+when I start
+  @l = empty list
+  add 1 to @l
+  add 2 to @l
+  add 2 to @l
+  add yes to @l
+  log "@l"
+  remove 2 from @l
+  set item 1 of @l to 9
+  set item 7 of @l to 9
+  log "@l"
+end

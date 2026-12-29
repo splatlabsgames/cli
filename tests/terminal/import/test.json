@@ -1,0 +1,12 @@
+{
+  "about": "A script can use the functions of a library, which can have its own",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "Hello, Ada!"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

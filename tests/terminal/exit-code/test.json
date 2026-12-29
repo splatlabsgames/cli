@@ -1,0 +1,8 @@
+{
+  "about": "A script can end with a code",
+  "seconds": 1,
+  "over": {
+    "code": 3,
+    "words": "It broke"
+  }
+}
