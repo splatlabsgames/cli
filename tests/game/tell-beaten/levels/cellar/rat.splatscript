@@ -1,0 +1,9 @@
+my health = 1
+
+when I am beaten
+  say "Eek!"
+end
+
+learn to squeak
+  say "Squeak!"
+end

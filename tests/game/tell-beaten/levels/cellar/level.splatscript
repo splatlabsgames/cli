@@ -1,0 +1,7 @@
+my name = "the cellar"
+I lead to the {yard}
+
+when any {Heroes} enters
+  {rat} squeak
+  say "It is dark."
+end

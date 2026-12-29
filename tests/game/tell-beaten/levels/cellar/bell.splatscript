@@ -1,0 +1,4 @@
+when the {Hero} looks at me
+  {rat} squeak
+  say "Ding."
+end

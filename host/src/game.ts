@@ -198,6 +198,7 @@ function play(
     },
     gone(ref) {
       bodyOf(world, ref).gone = true;
+      if (left(ref)) stage.rest(ref);
       for (const other of here())
         if (other !== ref) tell(other, { is: "thing_beaten", who: ref });
     },
@@ -296,6 +297,16 @@ function play(
     },
   );
 
+  /**
+   * Beaten, with its last rule over. It rests from then on: it takes no more
+   * turns, so nobody waits for it to do what it is told.
+   */
+  function left(ref: string): boolean {
+    return ref !== HERO && world.bodies[ref]?.gone === true;
+  }
+  // A game kept before they rested.
+  for (const ref of Object.keys(world.bodies)) if (left(ref)) stage.rest(ref);
+
   const beenTo = (ref: string | undefined) =>
     world.been.find((one) => one.ref === ref);
 
@@ -318,8 +329,10 @@ function play(
     if (from) for (const one of startedIn(from)) stage.rest(one.ref);
     world.level = ref;
     const back = beenTo(ref);
-    if (back) for (const one of startedIn(back)) stage.wake(one.ref);
-    else {
+    if (back) {
+      for (const one of startedIn(back))
+        if (!left(one.ref)) stage.wake(one.ref);
+    } else {
       world.been.push({ ref });
       stage.add(castOf(levelOf(ref)));
     }

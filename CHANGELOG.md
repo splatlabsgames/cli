@@ -5,6 +5,10 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- A game no longer stops for a minute, with no menu, when a script tells a beaten thing to
+  do something, like `{rat} squeak` or `all {rats} bite` after one of the rats is beaten.
+  A beaten thing does nothing it is told, and nobody waits for it now.
+
 ## 0.4.0 (2026-12-29)
 
 - Families. A script in a new `families` folder, like `families/goblins.splatscript`, is

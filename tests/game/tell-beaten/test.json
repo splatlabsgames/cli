@@ -1,0 +1,165 @@
+{
+  "about": "A beaten thing does nothing it is told, and nobody waits for it",
+  "seconds": 60,
+  "answers": [
+    "look at the bell",
+    "attack the rat",
+    "look at the bell",
+    "go to the yard",
+    "go to the cellar",
+    "look at the bell",
+    "q"
+  ],
+  "prints": [
+    {
+      "text": "Squeak!"
+    },
+    {
+      "text": "It is dark."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Attack the rat"
+    },
+    {
+      "text": "3. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Squeak!"
+    },
+    {
+      "text": "Ding."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Attack the rat"
+    },
+    {
+      "text": "3. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the rat."
+    },
+    {
+      "text": "Eek!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Ding."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to the cellar"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It is dark."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Ding."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bell"
+    },
+    {
+      "text": "2. Go to the yard"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

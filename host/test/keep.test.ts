@@ -92,7 +92,8 @@ end`,
 
 // Three Medals isn't here: a chance goes by its tick, and asking again takes one.
 for (const name of ["fight", "order", "questions", "resting", "two-ask"].concat(
-  ["family", "lost", "saved-hero", "stolen-colors", "two-levels"],
+  ["family", "lost", "saved-hero", "stolen-colors", "tell-beaten"],
+  ["two-levels"],
 ))
   test(`game/${name} is the same when it is kept at every answer`, () => {
     const { wanted, scripts, files } = readShared(`game/${name}`);

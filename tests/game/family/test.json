@@ -9,6 +9,7 @@
     "look at the bat",
     "attack the grunt",
     "look at the bat",
+    "talk to the chief",
     "q"
   ],
   "prints": [
@@ -254,6 +255,33 @@
     },
     {
       "text": "The chief's grudge is 1."
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<green>I am the chief.</green>"
     },
     {
       "text": "<green>Hooray for goblins!</green>"
