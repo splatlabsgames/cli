@@ -3,10 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "a month"
+      "text": "both"
     },
     {
-      "text": "no months"
+      "text": "one"
+    },
+    {
+      "text": "not"
     }
   ],
   "over": {

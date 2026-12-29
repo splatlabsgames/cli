@@ -20,6 +20,13 @@ with `0.`, any release may change how it works.
   `play the {lever}`. It was a remark while the game ran before. It now finds a step with
   the wrong kind of ID inside a function too.
 
+- It runs Splat Script 0.8.0, which has functions for words: `split`, `join`, `slice`,
+  `letter`, `find`, `trim`, `pad left`, `pad right`, `format`, `copies`, `contains`,
+  `starts with` and `ends with`. Their values follow the name with commas, like
+  `split @line, ","`. A function that gives yes or no can be a check on its own, like
+  `if contains @answer, "lamp"`. A function of a script's own can no longer have one of
+  those names.
+
 ## 0.3.0 (2026-12-29)
 
 - `hide me` and `hide the {barrel}` take a thing out of the menu, and `bring me back`

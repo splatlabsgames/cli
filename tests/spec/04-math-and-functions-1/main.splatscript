@@ -1,9 +1,18 @@
 when I start
-  @parts = the words in "take  lamp"
-  @verb = item 1 of @parts
-  @noun = item 2 of @parts
-  log "@verb"
-  log "@noun"
-  @count = the number of @parts
-  log "@count"
+  @parts = split "take,lamp", ","
+  log "@parts"
+  @line = join @parts, ", "
+  log "@line"
+  @first = slice "lamp", 1, 1 then upper case
+  @rest = slice "lamp", 2
+  log "(@first)(@rest)"
+  @score = pad left 420, 6, "0"
+  log "Score: @score"
+  @price = format 1234.5, 2, yes
+  log "$(@price)"
+  @rule = copies "-", 10
+  log "@rule"
+  if ends with "Who goes there?", "?"
+    log "It is a question."
+  end
 end

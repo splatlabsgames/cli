@@ -1,0 +1,10 @@
+when I start
+  @months = "Jan", "Feb"
+  if "FEB" is in @months
+    log "a month"
+  end
+  @months = empty list
+  if @months is empty
+    log "no months"
+  end
+end

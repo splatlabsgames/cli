@@ -7,4 +7,6 @@ when I start
   if "cake" is in @prices
     log "There is cake"
   end
+  @names = the names in @prices
+  log "@names"
 end

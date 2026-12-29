@@ -1,8 +1,9 @@
 when I start
-  @a = "hello" then reverse then upper case
-  @b = 7 / 2 then rounded
-  @c = "good morning" then capitalize
-  log "@a"
-  log "@b"
-  log "@c"
+  @parts = the words in "take  lamp"
+  @verb = item 1 of @parts
+  @noun = item 2 of @parts
+  log "@verb"
+  log "@noun"
+  @count = the number of @parts
+  log "@count"
 end

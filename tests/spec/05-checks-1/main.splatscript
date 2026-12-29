@@ -1,13 +1,17 @@
+learn is polite with @words
+  @polite = whether contains @words, "please"
+  give back @polite
+end
+
 when I start
-  @x = 1
-  @y = 2
-  if @x == 1 and @y > 1
-    log "both"
+  @answer = "Go north, please?"
+  if contains @answer, "north"
+    log "north"
   end
-  if @x == 9 or @y == 2
-    log "one"
+  if not contains @answer, "south"
+    log "not south"
   end
-  if not @x == 9
-    log "not"
+  if ends with @answer, "?" and is polite with @answer
+    log "a question, and polite"
   end
 end

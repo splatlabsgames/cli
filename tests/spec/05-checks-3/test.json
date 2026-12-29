@@ -1,0 +1,15 @@
+{
+  "about": "An example on 05-checks",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "a month"
+    },
+    {
+      "text": "no months"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

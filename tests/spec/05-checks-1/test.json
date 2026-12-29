@@ -3,13 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "both"
+      "text": "north"
     },
     {
-      "text": "one"
+      "text": "not south"
     },
     {
-      "text": "not"
+      "text": "a question, and polite"
     }
   ],
   "over": {
