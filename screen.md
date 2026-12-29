@@ -1,0 +1,204 @@
+# A window for games: the plan so far
+
+A plan, as of 2026-12-29. Nothing here is built. It says what was decided, what
+is only proposed, what was tried, and what is still open.
+
+## The aim
+
+A script can open a desktop window and draw in it:
+
+```
+{Game} create window
+draw "hammer"
+```
+
+The window is like any other on the three systems (Linux, Mac, Windows): it can
+be moved, shrunk and made bigger. Kids can use their addons from Splat Labs in
+it: their own pictures and sounds.
+
+The `splat` command won't play Splat Labs games. A game made for the command is
+its own thing, so the window doesn't have to draw the way Splat Labs does.
+
+The words above are examples. What the words are, and what they mean, belongs in
+[splat-script](https://github.com/splatlabsgames/splat-script), as for the rest
+of the language.
+
+## The window is a webview
+
+**Decided:** the window shows a web page with a canvas, in the webview the
+system already has (WebView2 on Windows, WKWebView on a Mac, WebKitGTK on
+Linux). Addons are saved in web formats, so a webview draws and plays most of
+them as they are.
+
+The package tried is [Glaze](https://github.com/crgimenes/glaze) (MIT), which
+needs no cgo. That matters: a release builds all six systems on one Linux
+computer with `CGO_ENABLED=0` (`scripts/build-release.mjs`).
+
+### What was tried
+
+With Glaze v0.0.89 and Go 1.27.5, on Ubuntu:
+
+- A small canvas program built for all six systems with cgo off. Each was about
+  5 MB by itself.
+- On this Linux computer the window opened, and its page was ready in 384 ms.
+- Go told the canvas what to draw, and the page called Go back for key presses.
+- Glaze's own screenshot showed the circles and words that Go asked for.
+
+The Mac and Windows programs were built but never run.
+
+### What it costs
+
+- **Windows may break with an Edge update.** To carry no DLL, Glaze calls a part
+  of WebView2 that Microsoft doesn't document. Its README says so. If that part
+  changes, no window opens on Windows until a new `splat` is out.
+- **Linux needs WebKitGTK.** Ubuntu has it; not every system does. Without it,
+  `create window` has to say kindly what to install.
+- **Glaze is young.** Its first version was in February 2026, and it is still
+  v0.0.x. It is worked on often.
+- **The Linux program is no longer static.** It needs glibc to start, so it
+  won't run on Alpine.
+- **The window owns the main thread.** The loop in `internal/run/run.go` has to
+  run beside it from the start, as a script can ask for a window at any time.
+- **Trying a release is harder.** The Linux computers that try one have no
+  display.
+
+### Proposed: scripts stay where they are
+
+A webview is a whole browser, with a network. So scripts keep running in
+QuickJS as now, and the page only draws what Go sends it, as data. No words of a
+script are ever run in the page. The engine is still given nothing.
+
+### The other choice
+
+[Ebitengine](https://ebitengine.org) v2.10.7 was tried the same way. It built
+for all six systems with cgo off (8 to 9 MB each), and opened a window that
+could be resized on Linux. It depends on nothing the system may lack, so it is
+the one to go back to if the webview proves too fragile. It lost because it
+would need its own drawing of text and pictures, and has no player for the
+music addons.
+
+## Addons
+
+### What an addon is
+
+On Splat Labs, a saved addon is a small piece of JSON that points at files:
+
+| Kind                                                               | Saved as                                     |
+| ------------------------------------------------------------------ | -------------------------------------------- |
+| Sprite, terrain, object, weapon, trophy, race car, artillery piece | A WebP picture, with its frames and poses    |
+| Background                                                         | WebP layers and a color                      |
+| Sound effect                                                       | WAV                                          |
+| Music                                                              | Ogg, with Opus inside                        |
+| Screen                                                             | JSON that Splat Labs' own code animates      |
+| Character, Family                                                  | Splat Script for the Adventure or Platformer |
+
+**Proposed:** the pictures and sounds come first. Screens, Characters and
+Families only mean something in Splat Labs' own games, so they are left out. An
+addon from the Boss and Enemy Maker is also saved as flat frames, so it can come
+along as a sprite.
+
+### How a script names one
+
+**Decided:** by a name in quotes, of two kinds.
+
+- **A local name**, like `draw "hammer"`. It means the file
+  `addons/hammer.json` in the game's folder.
+- **An address**, like `draw "splatlabs.games/suZZxFQL3qe"`. It starts with a
+  domain, and the rest is the addon's ID. The command fetches it from there.
+
+As Go does for its packages: a name whose first part has a dot is an address,
+and any other is local.
+
+**Decided:** `addons/hammer.json` may point at an address too. Then a script
+says `draw "hammer"`, which a kid can read and type, and the long address is
+written once. So the file has one shape with two uses: it points at files beside
+it, or at an address whose JSON points at its own files.
+
+Every addon on Splat Labs already has an ID to use: 11 letters, digits, `_` and
+`-`. It only has to be shown, with a way to copy it. A button on the addon's
+page could hand over the whole small file.
+
+### Which domains
+
+**Decided:**
+
+- `splatlabs.games` and `splathub.dev` are fetched from without a question.
+- Any other domain is allowed, so others can keep addons of their own. The
+  command asks once before the first download from it ("This game wants pictures
+  and sounds from example.com"), and remembers the answer.
+
+### Only published addons
+
+**Decided, for now:** an addon that isn't published can't be fetched. So the
+command needs no sign-in, every file from Splat Labs has passed its review, and
+a game still works when it is shared with a friend.
+
+To try an addon before publishing it, a kid can download its files from the
+site, where they are signed in already, and use it as a local addon.
+
+### When they are fetched
+
+**Decided:** when `splat run` first plays the game. The command finds every
+addon the scripts name, and downloads them in a "Loading" stage of the game. It
+keeps a manifest of what it has, to update addons later and not do work twice.
+
+**Proposed:**
+
+- **The host finds the names.** It already answers `Need` with the libraries a
+  script wants before it starts (`host/src/messages.ts`). Addons go in the same
+  answer, and Go does the downloading.
+- **Names are written out.** The words for addons take `{text}`, which is words
+  in quotes, and never `{value}`. Then every name is known before the game
+  starts, and nothing is downloaded in the middle of it.
+- **The manifest has** each addon's address, its revision (Splat Labs numbers
+  them already), and each file's size and hash.
+- **The files go in the game's folder**, in a folder of the command's own beside
+  `.save`. They aren't cleared by `--new`. The game then plays with no network,
+  and goes whole to a friend. The command never rewrites a file the kid wrote.
+- **Updates are asked for.** The command looks when a name is new, and
+  otherwise only when told to. A look that fails never stops a game that has its
+  files.
+- **A way to use only what is here**, with no network, for `splat check` and
+  the tests in `tests`.
+
+### What is let in
+
+**Proposed.** These are files from the internet, handed to a webview, and a game
+from someone else chooses the address. So, for every domain, the two trusted
+ones too:
+
+- HTTPS only.
+- No addresses inside the home network, by number or by a domain that points
+  there.
+- No redirect to another host.
+- An addon's files come from the same domain as its JSON.
+- A limit on size, and only the kinds of file an addon has.
+- Files are named here, from the address. Never from what the server sends.
+- The first fetch is pinned by its hash. A domain can't change an addon under a
+  game unless an update is asked for.
+- Local names go through `internal/files`, as the names of imports do, so
+  `"../hammer"` gets nowhere.
+
+## Still open
+
+1. **Does Splat Hub review what it keeps?** No question is asked for
+   `splatlabs.games` because its files pass review. If Splat Hub has no review,
+   trusting it the same way is another promise.
+2. **An addon that is taken down.** A game that fetched it has its own copy, and
+   keeps working. That is right when its maker unpublishes it, and likely wrong
+   when a moderator takes it down. The look for updates may need to answer "this
+   one is gone".
+3. **Music on a Mac.** Music is Ogg with Opus. By one report that wasn't
+   confirmed, a Mac's webview plays Ogg only from about macOS 15.4. The command
+   can't convert sound, so Splat Labs may need to give music in a format every
+   system plays.
+4. **The 60 letters of `{text}`.** An address at Splat Labs is 27 letters. A
+   long domain with a deep path could run out.
+5. **What others have to serve.** A short written contract: which address a name
+   becomes, the JSON it answers with, the kinds and sizes of file.
+6. **Where the answer about a domain is kept**, and whether a grown-up can set
+   it.
+7. **The words.** `create window`, `draw` and the rest, in splat-script. A new
+   part that can be turned off goes in `Features` in
+   `internal/engine/messages.go`.
+8. **Windows and Mac.** Run the window there before building on it.
