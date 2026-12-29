@@ -1,0 +1,7 @@
+when I start
+  @who = "Dabs"
+  @dialog.Dabs.hello = "Welcome!"
+  say @dialog.Dabs.hello
+  say @dialog.@who.hello
+  say "@who: (@dialog.@who.hello)"
+end

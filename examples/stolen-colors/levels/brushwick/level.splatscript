@@ -12,5 +12,5 @@ when "mix red"
 end
 
 when "color found"
-  say "(@places.brushwick.found)"
+  say @places.brushwick.found
 end

@@ -14,7 +14,7 @@ when "race"
   @at = "start"
   repeat until @moves == 0 or @at == "snowman"
     @here = @race.places.@at
-    say "(@here.says)"
+    say @here.says
     @ways = @here.ways
     @choices = names in with @ways
     @way = the answer to "Moves left: @moves" with @choices
@@ -30,7 +30,7 @@ when "race"
 end
 
 when "color found"
-  say "(@places.dash.found)"
+  say @places.dash.found
 end
 
 learn names in with @record

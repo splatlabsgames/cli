@@ -1,0 +1,10 @@
+{
+  "about": "What is inside a record can be said with no quotes, or in brackets in quotes",
+  "seconds": 1,
+  "prints": [
+    { "text": "Welcome!" },
+    { "text": "Welcome!" },
+    { "text": "Dabs: Welcome!" }
+  ],
+  "over": { "code": 0 }
+}

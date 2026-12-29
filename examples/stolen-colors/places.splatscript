@@ -1,8 +1,8 @@
 # What a level looks like, which is in places.json.
 learn to describe with @place, @color
   if @color is in @colors
-    say "(@places.@place.color)"
+    say @places.@place.color
   else
-    say "(@places.@place.gray)"
+    say @places.@place.gray
   end
 end

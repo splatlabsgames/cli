@@ -26,5 +26,5 @@ when "visit"
 end
 
 when "color found"
-  say "(@places.woods.found)"
+  say @places.woods.found
 end
