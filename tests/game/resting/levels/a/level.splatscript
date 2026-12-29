@@ -1,0 +1,5 @@
+I lead to the {b}
+
+after 1 second
+  say "A second in a"
+end

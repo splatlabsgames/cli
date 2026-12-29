@@ -1,0 +1,8 @@
+when the level starts
+  say "5 the level"
+  wait 1 second
+end
+
+when any {Heroes} enters
+  say "9 and so does the level"
+end

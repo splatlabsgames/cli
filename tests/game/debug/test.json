@@ -1,0 +1,20 @@
+{
+  "about": "What scripts log, and the remarks about them, for whoever writes the game",
+  "seconds": 60,
+  "debug": true,
+  "notes": [
+    {
+      "text": "{Game}: Shown"
+    },
+    {
+      "text": "{Game}: Dividing by 0 can't be done, so that part gives 0."
+    },
+    {
+      "text": "{cat}: Meow"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

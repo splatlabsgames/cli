@@ -9,7 +9,7 @@ You need [Go](https://go.dev) 1.25 or newer and Node 22.12 or newer.
 pnpm install
 pnpm build    # makes bin/splatscript
 pnpm check    # format, lint, types, and the tests of both halves
-bin/splatscript run tests/terminal/say/main.splatscript
+bin/splatscript run tests/game/three-medals
 ```
 
 `go build` on its own needs `pnpm build:host` first: the Go program carries a
@@ -39,6 +39,10 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   program decides. `internal/engine/engine_test.go` tries to get out.
 - **One package opens files:** `internal/files`. It decides which names a script
   may use, and writes only in `.save`.
+- **What a game's files mean is worked out in `host/src/folder.ts`,** from their
+  names. Go only finds and reads them.
+- **A change to what a kept game looks like** needs a higher `KEPT` in
+  `host/src/game.ts`. Then a game kept before it isn't gone on with.
 - **All that a script writes goes through `screen.Clean`**, which takes out what
   could do more to a terminal than be read.
 - **What a script does is tested in [`tests`](tests/README.md)**, which both

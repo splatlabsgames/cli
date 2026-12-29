@@ -1,0 +1,27 @@
+import "champions"
+
+when the {Hero} talks to me
+  speak with "King", "hello"
+  @secret = a random number from 1 to 100
+  @guessed = no
+
+  repeat for @turn from 1 to 7
+    @guess = the typed answer to "Guess @turn of 7:"
+    if @guess == @secret
+      @guessed = yes
+      stop repeating
+    else if @guess < @secret
+      say "Higher."
+    else
+      say "Lower."
+    end
+  end
+
+  if @guessed == yes
+    speak with "King", "won"
+    give a medal with "King"
+  else
+    say "It was @secret."
+    speak with "King", "lost"
+  end
+end

@@ -1,0 +1,9 @@
+when the game starts
+  say "1 the game"
+  wait 1 second
+  say "2 still the game"
+end
+
+when any {Heroes} enters
+  say "8 the game hears that the hero is there"
+end

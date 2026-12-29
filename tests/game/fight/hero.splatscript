@@ -1,0 +1,7 @@
+my health = 5
+my attack damage = 2
+
+when I get hurt
+  @left = the {Hero}'s health
+  say "Ow! @left"
+end

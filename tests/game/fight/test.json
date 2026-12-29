@@ -1,0 +1,111 @@
+{
+  "about": "A fight, with what each attack takes and what is said",
+  "seconds": 60,
+  "answers": ["2", "attack the big slime", "1", "attack"],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 5 of 5"
+    },
+    {
+      "text": "1. Attack the bat"
+    },
+    {
+      "text": "2. Attack the big slime"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the big slime. Health left: 3 of 5."
+    },
+    {
+      "text": "The big slime hits you. Your health: 3 of 5."
+    },
+    {
+      "text": "Ow! 3"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 3 of 5"
+    },
+    {
+      "text": "1. Attack the bat"
+    },
+    {
+      "text": "2. Attack the big slime"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the big slime. Health left: 1 of 5."
+    },
+    {
+      "text": "The big slime hits you. Your health: 1 of 5."
+    },
+    {
+      "text": "Ow! 1"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 1 of 5"
+    },
+    {
+      "text": "1. Attack the bat"
+    },
+    {
+      "text": "2. Attack the big slime"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the bat."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 1 of 5"
+    },
+    {
+      "text": "1. Attack the big slime"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat the big slime."
+    },
+    {
+      "text": "Glorp."
+    },
+    {
+      "text": "You get 10 coins."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You won!",
+    "ended": true
+  }
+}

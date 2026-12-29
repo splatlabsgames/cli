@@ -1,0 +1,5 @@
+my health = 1
+
+when my health < 1
+  say "Never said, as it is beaten."
+end

@@ -1,0 +1,4 @@
+when the {boss} is beaten
+  {Game} give 10 coins to the {Hero}
+  {Game} is won
+end

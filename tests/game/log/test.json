@@ -1,0 +1,13 @@
+{
+  "about": "What scripts log isn't shown to the player",
+  "seconds": 60,
+  "prints": [
+    {
+      "text": "Shown"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

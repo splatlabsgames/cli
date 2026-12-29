@@ -1,0 +1,12 @@
+my name = "Slime"
+my health = 2
+my @hits = 0
+
+when I get hurt
+  my @hits = my @hits + 1
+  say "Splat!"
+end
+
+when the {Hero} talks to me
+  say "You hit me @hits times."
+end

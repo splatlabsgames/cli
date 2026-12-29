@@ -1,0 +1,22 @@
+{
+  "about": "A game that is all in its game script, with a timer",
+  "seconds": 60,
+  "prints": [
+    {
+      "text": "Tick",
+      "seconds": 0
+    },
+    {
+      "text": "(the screen is cleared)",
+      "seconds": 0
+    },
+    {
+      "text": "Tock",
+      "seconds": 2
+    }
+  ],
+  "over": {
+    "words": "Done",
+    "code": 3
+  }
+}

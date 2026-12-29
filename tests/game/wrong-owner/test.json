@@ -1,0 +1,10 @@
+{
+  "about": "Words that aren't the script's own, and names that nothing has",
+  "seconds": 1,
+  "problems": [
+    "game:1 error word.wrong-owner",
+    "levels/a/level:2 error word.wrong-owner",
+    "levels/a/level:4 error id.unknown",
+    "levels/a/level:5 error id.unknown-meant"
+  ]
+}

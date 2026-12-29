@@ -1,16 +1,105 @@
 # splatscript
 
 Runs games written in [Splat Script](https://splatscript.com) in a terminal. It
-isn't released yet, and runs one script at a time for now, with the libraries it
-imports.
+isn't released yet.
 
 ```bash
-splatscript run hello.splatscript     Runs a script
-splatscript check hello.splatscript   Lists its problems, and runs nothing
+splatscript run my-game               Plays the game in a folder
+splatscript run hello.splatscript     Runs one script
+splatscript check my-game             Lists the problems, and runs nothing
 ```
 
-A script here has the whole language, with `import`, files and `exit`, and two words
-of the terminal's own: `when I start` and `say`.
+Without a name, `run` and `check` use the game in the folder you are in.
+
+## A game
+
+```text
+my-game/
+  game.splatscript              {Game}: what happens first
+  hero.splatscript              {Hero}: the player
+  treasure.splatscript          import "treasure"
+  dialog.json
+  levels/
+    first/
+      level.splatscript         {first}
+      enemy1.splatscript        {enemy1}
+    second/
+      level.splatscript         {second}
+      enemy1.splatscript        {enemy1}, another one
+```
+
+Where a file is says what it is, so nothing lists them. A `-` or `_` in a name is a
+space: `lamp-post.splatscript` is `{lamp post}`. All of these can be left out, but a
+game with more than one level needs a `game.splatscript` that says which to play.
+
+```splatscript
+when the game starts
+  say "The Gray King has stolen every color."
+  play the {first}
+end
+```
+
+They start in this order:
+
+1. The game: `when the game starts`
+2. The hero: `when I join`
+3. The level, once one is played: `when the level starts`
+4. The things in it, by name: `when I start`
+5. The game and the level: `when any {Heroes} enters`
+
+When nothing is going on any more, the player picks what to do from a menu. It is
+made from what the scripts in the level can hear. A level the hero leaves stops
+where it is, and goes on when the hero is back.
+
+No time passes while the player is asked something.
+
+### Its words
+
+| Written                                             | Does                                                 |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| `say "Hello!"`                                      | Shows it                                             |
+| `@x = the answer to "Fish?" with yes, no`           | Lets the player pick one                             |
+| `@x = the typed answer to "Your name?"`             | Lets the player type anything                        |
+| `clear the screen`                                  | Takes away what was shown                            |
+| `play the {second}`, `play @next`                   | Goes to that level                                   |
+| `{Game}'s level`, `{Levels}`                        | The level being played, and all of them              |
+| `I lead to the {second}`                            | A level's way out, in the menu                       |
+| `my name = "Rosa"`                                  | What a thing or a level is called                    |
+| `when the {Hero} talks to me`                       | Puts "Talk to" in the menu                           |
+| `when the {Hero} looks at me`                       | Puts "Look at" in the menu                           |
+| `my health = 5`                                     | Puts "Attack" in the menu, for a thing               |
+| `my attack damage = 2`                              | How much its attacks take. It is 1 at first          |
+| `attack the {Hero}`                                 | Hits back                                            |
+| `when I get hurt`, `when I am beaten`               | Hears how a fight goes                               |
+| `when {boss} is beaten`                             | The same, about another                              |
+| `{Game} give 5 coins to the {Hero}`                 | Also `"Map"` for a thing to carry, and `take … from` |
+| `if the {Hero} has at least 3 coins`                | Asks what the hero has                               |
+| `the number of "Map" in the {Hero}'s bag`           | Counts one thing                                     |
+| `{Game} is won with "…"`, `{Game} is lost with "…"` | Ends the game                                        |
+
+The hero has 10 health unless its script says otherwise. With none left, the game
+is lost.
+
+### Stopping and going on
+
+`q` in the menu stops, and so does Ctrl+C anywhere. The game is kept as it is, and
+the next `run` offers to go on from there. That works only while its scripts stay
+the same. After a change, it offers to begin again.
+
+### Options
+
+- `--new` begins again, without what the game kept and wrote. It asks first.
+- `--debug` shows what the scripts `log`, and remarks about their steps, like
+  dividing by 0. Players don't see those.
+- `--level second` begins at that level, to try it out. The game and the hero still
+  start first. It neither uses nor changes the kept game.
+- `--seed 7` gives the same chances each time.
+- `--disable import,files,exit` turns parts of the language off.
+
+## One script
+
+A script by itself can use `say`, ask questions, and has the whole language, with
+`import`, files and `exit`.
 
 ```splatscript
 when I start
@@ -21,10 +110,11 @@ end
 ```
 
 It is over when it says `exit`, or when nothing is running and no timer is still
-to come. `--disable import,files,exit` turns parts of the language off, and `--seed 7`
-gives the same chances each time.
+to come. `--seed` and `--disable` work here too.
 
-What a script writes goes to stdout. Its problems, and remarks about its steps,
+## What the command writes
+
+What a script shows goes to stdout. Its problems, and remarks about its steps,
 go to stderr. The command ends with one of these codes, or the one the script
 gives to `exit`:
 
@@ -33,6 +123,7 @@ gives to `exit`:
 | 0    | It went well.                                |
 | 1    | The script has errors, or had to be stopped. |
 | 2    | The command was written wrong.               |
+| 130  | Ctrl+C stopped it.                           |
 
 A code under 0 comes out as 255, as it does for every program on Linux and a Mac.
 
@@ -50,7 +141,8 @@ end
 A script can read `.json` and `.txt` files in its own folder and the folders in it.
 What it writes goes in a folder called `.save` there, and nowhere else, so playing
 never changes the game's own files. Reading a JSON file looks in `.save` first. To
-start again from nothing, delete that folder.
+start again from nothing, use `--new`, which removes that folder. When you change
+a file that the game has its own copy of there, `run` tells you.
 
 `splatscript check` warns of a file that isn't there, or that is written with other
 capitals.
@@ -71,7 +163,7 @@ There is nothing to download yet. With Go, Node and pnpm:
 ```bash
 pnpm install
 pnpm build
-bin/splatscript run tests/terminal/say/main.splatscript
+bin/splatscript run tests/game/three-medals
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how it works.

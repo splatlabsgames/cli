@@ -1,0 +1,5 @@
+I lead to the {forest}
+
+when the level starts
+  say "A cold castle. The King drums his fingers on the throne."
+end

@@ -1,0 +1,80 @@
+{
+  "about": "Answers to pick, from words, yes and no, and a list, and answers to type",
+  "seconds": 60,
+  "answers": ["maybe", "n", "2", "dr", "  Ann   Lee  ", "", "42", "abcdefg"],
+  "prints": [
+    {
+      "text": "Hi"
+    },
+    {
+      "text": "Are you sure?"
+    },
+    {
+      "text": "1. Yes"
+    },
+    {
+      "text": "2. No"
+    },
+    {
+      "text": "Type a number from 1 to 2."
+    },
+    {
+      "text": "Not sure"
+    },
+    {
+      "text": "Which color?"
+    },
+    {
+      "text": "1. red"
+    },
+    {
+      "text": "2. blue"
+    },
+    {
+      "text": "blue"
+    },
+    {
+      "text": "Which pet, for blue?"
+    },
+    {
+      "text": "1. cat"
+    },
+    {
+      "text": "2. dragon"
+    },
+    {
+      "text": "3. dog"
+    },
+    {
+      "text": "dragon"
+    },
+    {
+      "text": "Name?"
+    },
+    {
+      "text": "[Ann Lee]"
+    },
+    {
+      "text": "Town?"
+    },
+    {
+      "text": "[Oz]"
+    },
+    {
+      "text": "Age?"
+    },
+    {
+      "text": "Old"
+    },
+    {
+      "text": "Code?"
+    },
+    {
+      "text": "[abc]"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

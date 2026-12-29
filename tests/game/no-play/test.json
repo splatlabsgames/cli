@@ -1,0 +1,22 @@
+{
+  "about": "Warnings for a game that never gets to the player",
+  "seconds": 1,
+  "problems": [
+    "game.splatscript:0 warning terminal/no-play",
+    "levels/a/level:2 warning terminal/never-ends"
+  ],
+  "prints": [
+    {
+      "text": "Hi"
+    }
+  ],
+  "notes": [
+    {
+      "text": "No script plays a level, so there is nothing more to do."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

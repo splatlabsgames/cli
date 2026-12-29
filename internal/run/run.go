@@ -1,10 +1,19 @@
-// Package run is "splatscript run": it plays a script in the terminal.
+// Package run is "splatscript run": it plays a script or a game in the
+// terminal.
 package run
 
 import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/screen"
 	"github.com/splatlabsgames/cli/internal/scripts"
 )
@@ -18,46 +27,250 @@ const (
 	mostBehind = time.Second / 4
 )
 
-// Options are how a script is run.
+// interrupted is the exit code when Ctrl+C stops the command, as for others.
+const interrupted = 130
+
+// Options are how a script or a game is run.
 type Options struct {
 	Disable []string
 	// Seed picks the script's chances.
 	Seed int32
+	// New begins the game again, without what it kept and wrote.
+	New bool
+	// Debug shows what a game's scripts log.
+	Debug bool
+	// Level is the one to begin at. "" leaves it to the game.
+	Level string
 }
 
-// Script runs the script at a path until it is over, and gives its exit code.
-func Script(out *screen.Screen, path string, options Options) int {
-	script, err := scripts.Open(path, options.Disable, options.Seed)
+type player struct {
+	out     *screen.Screen
+	host    *engine.Engine
+	script  *scripts.Script
+	path    string
+	options Options
+	// stop is over when Ctrl+C is pressed, or the terminal is closed.
+	stop context.Context
+}
+
+// Path runs the script at a path, or the game in the folder there, until it
+// is over or the player stops. It gives the exit code.
+func Path(out *screen.Screen, path string, options Options) int {
+	script, err := scripts.Open(path, options.Disable)
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
 	defer script.Close()
+	if !script.IsGame() && (options.Debug || options.Level != "") {
+		return scripts.Fail(out, files.Mistake("--debug and --level are for a game's folder, and this is one script."))
+	}
+	script.Start.Seed = options.Seed
+	script.Start.Debug = options.Debug
+	script.Start.Level = options.Level
 	host, err := engine.New()
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
 	defer host.Close()
-	answer, err := script.Send(host.Start)
-	if err != nil {
-		return scripts.Fail(out, err)
-	}
-	if answer.Is == engine.Refused {
-		script.Show(out, answer.Problems)
-		return 1
-	}
-	over, err := play(out, host, script)
-	if err != nil {
-		return scripts.Fail(out, err)
-	}
-	return end(out, over)
+	stop, end := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer end()
+	// The second Ctrl+C ends the program at once.
+	context.AfterFunc(stop, end)
+	p := &player{out: out, host: host, script: script, path: path, options: options, stop: stop}
+	return p.run()
 }
 
-// play gives the script its time as it passes, and shows what it says. It
-// ends without an Over when nobody is reading any more.
-func play(out *screen.Screen, host *engine.Engine, script *scripts.Script) (*engine.Over, error) {
+func (p *player) run() int {
+	if code, ready := p.begin(); !ready {
+		return code
+	}
+	over, err := p.play()
+	if err != nil {
+		return scripts.Fail(p.out, err)
+	}
+	if over == nil {
+		return p.stopped()
+	}
+	if over.Ended && p.keeps() {
+		if err := p.script.Forget(); err != nil {
+			p.out.Note(fmt.Sprintf("The game you stopped before couldn't be removed: %v.", err))
+		}
+	}
+	if over.Words != nil {
+		if over.Code == 0 {
+			p.out.Say(*over.Words)
+		} else {
+			p.out.Note(*over.Words)
+		}
+	}
+	// A terminal has no codes under 0: -1 is 255 on Linux and a Mac, so it is
+	// on Windows too.
+	return over.Code & 0xff
+}
+
+// keeps says whether this game can be gone on with another day. One that
+// begins at a level is only to try it.
+func (p *player) keeps() bool { return p.script.IsGame() && p.options.Level == "" }
+
+// begin gets the script or game ready to play: from the start, or from where
+// it was stopped. When it isn't ready, it gives the exit code.
+func (p *player) begin() (code int, ready bool) {
+	// Before anything is asked: a game with errors can't be played at all.
+	if code, ready := p.start(); !ready {
+		return code, false
+	}
+	if p.options.New {
+		return p.beginAgain()
+	}
+	if !p.keeps() {
+		return 0, true
+	}
+	kept, err := p.script.Kept()
+	if err != nil {
+		p.out.Note(fmt.Sprintf("The game you stopped before can't be read: %v.", err))
+		return 0, true
+	}
+	if kept == nil {
+		return 0, true
+	}
+	p.script.Start.Kept = kept
+	answer, err := p.script.Send(p.host.Start)
+	p.script.Start.Kept = nil
+	if err != nil || answer.Is != engine.Going {
+		if yes, ok := p.yes("You stopped in the middle of this game, but it has been changed since and can't go on from there. Begin again?"); !ok || !yes {
+			return p.nothing(ok), false
+		}
+		return p.start()
+	}
+	yes, ok := p.yes("You stopped in the middle of this game. Go on from there?")
+	if !ok {
+		return p.nothing(ok), false
+	}
+	if !yes {
+		return p.start()
+	}
+	return 0, true
+}
+
+// start reads the scripts, and shows what is wrong when they can't run.
+func (p *player) start() (code int, ready bool) {
+	answer, err := p.script.Send(p.host.Start)
+	if err != nil {
+		return scripts.Fail(p.out, err), false
+	}
+	if answer.Is != engine.Refused {
+		return 0, true
+	}
+	p.script.Show(p.out, answer.Problems)
+	if p.isGameScript() {
+		p.out.Note(fmt.Sprintf("This is a game's own script. To play the game, write: splatscript run %s", quoted(filepath.Dir(p.path))))
+	}
+	return 1, false
+}
+
+func (p *player) isGameScript() bool {
+	return !p.script.IsGame() && filepath.Base(p.path) == "game"+files.Ending
+}
+
+// beginAgain removes what the game kept and wrote, if the player agrees.
+func (p *player) beginAgain() (code int, ready bool) {
+	names, any, err := p.script.Written()
+	if err != nil {
+		return scripts.Fail(p.out, err), false
+	}
+	if !any {
+		return 0, true
+	}
+	what := "the game you stopped"
+	if len(names) > 0 {
+		what = "what the game wrote: " + list(names)
+	}
+	yes, ok := p.yes(fmt.Sprintf("This removes %s, with %s. Begin again?", p.script.ShownPath(files.Saved), what))
+	if !ok || !yes {
+		return p.nothing(ok), false
+	}
+	if err := p.script.BeginAgain(); err != nil {
+		return scripts.Fail(p.out, err), false
+	}
+	return 0, true
+}
+
+// list is some names in a sentence, and how many more there are.
+func list(names []string) string {
+	const most = 5
+	if len(names) > most {
+		return fmt.Sprintf("%s and %d more", strings.Join(names[:most], ", "), len(names)-most)
+	}
+	return strings.Join(names, ", ")
+}
+
+func (p *player) yes(question string) (yes, ok bool) {
+	return p.out.Yes(question, p.stop.Done())
+}
+
+// nothing is the exit code when the player didn't want to play after all, or
+// (not ok) gave no answer.
+func (p *player) nothing(ok bool) int {
+	switch {
+	case ok:
+		return 0
+	case p.stop.Err() != nil:
+		return interrupted
+	}
+	return 1
+}
+
+// stopped keeps the game when the player stops in the middle, and says how
+// to go on. It gives the exit code.
+func (p *player) stopped() int {
+	code := 0
+	if p.stop.Err() != nil {
+		code = interrupted
+	}
+	if !p.script.IsGame() {
+		if code == 0 && !p.out.Flush() {
+			return 1
+		}
+		if code == 0 {
+			p.out.Error("The script isn't over, but there is nothing more to read.")
+			return 1
+		}
+		return code
+	}
+	if !p.keeps() {
+		return code
+	}
+	game, err := p.host.Keep()
+	if err == nil {
+		err = p.script.Keep(game)
+	}
+	if err != nil {
+		p.out.Error(fmt.Sprintf("Your place in the game couldn't be kept: %v.", err))
+		return 1
+	}
+	again := "splatscript run"
+	if p.path != "." {
+		again += " " + quoted(p.path)
+	}
+	p.out.Say("Your place in the game is kept. To go on, write: " + again)
+	return code
+}
+
+// quoted is a path as it is typed in a terminal.
+func quoted(path string) string {
+	if strings.ContainsAny(path, " '&()") {
+		return `"` + path + `"`
+	}
+	return path
+}
+
+// play gives the script its time as it passes, shows what it says, and
+// brings it what the player types. It ends without an Over when the player
+// stops, or when nobody is reading any more.
+func (p *player) play() (*engine.Over, error) {
 	started, ran := time.Now(), 0
-	var files []engine.FileAnswer
-	for {
+	var turn engine.Turn
+	for p.stop.Err() == nil {
 		now := time.Now()
 		if behind := now.Sub(started) - time.Duration(ran)*aTick; behind > mostBehind {
 			started = started.Add(behind - mostBehind)
@@ -65,44 +278,52 @@ func play(out *screen.Screen, host *engine.Engine, script *scripts.Script) (*eng
 		// The first tick is at once.
 		due := int(now.Sub(started)/aTick) + 1 - ran
 		if due > 0 {
-			answer, err := host.GoOn(due, now, files)
+			turn.Ticks, turn.Now = due, now
+			answer, err := p.host.GoOn(turn)
 			if err != nil {
 				return nil, err
 			}
 			ran += answer.Ticks
-			for _, line := range answer.Lines {
-				if line.Kind == "out" {
-					out.Say(line.Text)
-				} else {
-					out.Note(line.Text)
-				}
-			}
+			p.show(answer.Lines)
 			// Also when it is over: it may have just written one.
-			files = script.Files(answer.Files)
-			if !out.Flush() || answer.Over != nil {
+			turn = engine.Turn{Files: p.script.Files(answer.Files)}
+			for _, name := range p.script.NewOlder(answer.Files) {
+				p.out.Note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
+			}
+			if !p.out.Flush() || answer.Over != nil || answer.Stop {
 				return answer.Over, nil
 			}
-			if len(files) > 0 {
+			if answer.Ask != nil {
+				line, ok := p.out.Ask(answer.Ask.Prompt, p.stop.Done())
+				if !ok {
+					return nil, nil
+				}
+				turn.Typed = &line
+				// No time passed for the script while it waited.
+				started, ran = time.Now(), 0
+				continue
+			}
+			if len(turn.Files) > 0 {
 				continue
 			}
 		}
-		time.Sleep(between)
-	}
-}
-
-// end says a script's last words, and gives its exit code.
-func end(out *screen.Screen, over *engine.Over) int {
-	if over == nil {
-		return 1
-	}
-	if over.Words != nil {
-		if over.Code == 0 {
-			out.Say(*over.Words)
-		} else {
-			out.Note(*over.Words)
+		select {
+		case <-time.After(between):
+		case <-p.stop.Done():
 		}
 	}
-	// A terminal has no codes under 0: -1 is 255 on Linux and a Mac, so it is
-	// on Windows too.
-	return over.Code & 0xff
+	return nil, nil
+}
+
+func (p *player) show(lines []engine.Line) {
+	for _, line := range lines {
+		switch line.Kind {
+		case "out":
+			p.out.Say(line.Text)
+		case "clear":
+			p.out.Clear()
+		default:
+			p.out.Note(line.Text)
+		}
+	}
 }

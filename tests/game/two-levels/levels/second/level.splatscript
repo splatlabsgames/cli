@@ -1,0 +1,9 @@
+I lead to the {first}
+
+when the level starts
+  say "The second level starts."
+end
+
+when any {Heroes} enters
+  say "You are in the second level."
+end

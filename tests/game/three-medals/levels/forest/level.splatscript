@@ -1,0 +1,5 @@
+I lead to the {village}
+
+when the level starts
+  say "A dark forest. Otto has scratched a grid into a tree stump."
+end

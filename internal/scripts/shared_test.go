@@ -30,6 +30,9 @@ type sharedTest struct {
 	Seconds  float64           `json:"seconds"`
 	Disable  []string          `json:"disable"`
 	Seed     *int32            `json:"seed"`
+	Answers  []string          `json:"answers"`
+	Level    string            `json:"level"`
+	Debug    bool              `json:"debug"`
 	Problems []string          `json:"problems"`
 	Prints   []printed         `json:"prints"`
 	Notes    []printed         `json:"notes"`
@@ -61,7 +64,12 @@ func TestShared(t *testing.T) {
 			if err := os.CopyFS(game, os.DirFS(folder)); err != nil {
 				t.Fatal(err)
 			}
-			playShared(t, filepath.Join(game, "main.splatscript"), wanted)
+			// A folder without that script is a whole game.
+			played := filepath.Join(game, "main.splatscript")
+			if _, err := os.Stat(played); err != nil {
+				played = game
+			}
+			playShared(t, played, wanted)
 			if saved := savedIn(t, game); !reflect.DeepEqual(saved, wanted.Saved) {
 				t.Errorf("saved\n got %q\nwant %q", saved, wanted.Saved)
 			}
@@ -81,11 +89,14 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	if wanted.Seed != nil {
 		seed = *wanted.Seed
 	}
-	script, err := Open(path, wanted.Disable, seed)
+	script, err := Open(path, wanted.Disable)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer script.Close()
+	script.Start.Seed = seed
+	script.Start.Level = wanted.Level
+	script.Start.Debug = wanted.Debug
 	host, err := engine.New()
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +109,11 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	}
 	var problems []string
 	for _, problem := range script.Real(checked.Problems) {
-		problems = append(problems, fmt.Sprintf("%s:%d %s %s", problem.Script, problem.Line, problem.Severity, problem.Code))
+		where := problem.Script
+		if problem.Path != nil {
+			where = *problem.Path
+		}
+		problems = append(problems, fmt.Sprintf("%s:%d %s %s", where, problem.Line, problem.Severity, problem.Code))
 	}
 	if !reflect.DeepEqual(problems, wanted.Problems) {
 		t.Errorf("problems\n got %q\nwant %q", problems, wanted.Problems)
@@ -111,22 +126,33 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	got := map[string][]string{}
 	var over *engine.Over
 	if started.Is != engine.Refused {
-		var came []engine.FileAnswer
+		var turn engine.Turn
+		answers := wanted.Answers
 		ticks := int(wanted.Seconds * TicksPerSecond)
 		for tick := 0; tick < ticks && over == nil; tick++ {
-			answer, err := host.GoOn(1, time.Unix(0, 0), came)
+			turn.Ticks, turn.Now = 1, time.Unix(0, 0)
+			answer, err := host.GoOn(turn)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, line := range answer.Lines {
+				if line.Kind == "clear" {
+					line = engine.Line{Kind: "out", Text: "(the screen is cleared)"}
+				}
 				at := ""
 				if want := wanted.of(line.Kind); len(got[line.Kind]) < len(want) && want[len(got[line.Kind])].Seconds != nil {
 					at = fmt.Sprintf("%gs ", float64(tick)/TicksPerSecond)
 				}
 				got[line.Kind] = append(got[line.Kind], at+line.Text)
 			}
-			came = script.Files(answer.Files)
+			turn = engine.Turn{Files: script.Files(answer.Files)}
 			over = answer.Over
+			if answer.Stop || answer.Ask != nil && len(answers) == 0 {
+				break
+			}
+			if answer.Ask != nil {
+				turn.Typed, answers = &answers[0], answers[1:]
+			}
 		}
 	}
 	for _, kind := range []string{"out", "note"} {

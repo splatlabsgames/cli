@@ -1,0 +1,6 @@
+when the game starts
+  log "Not shown"
+  @n = 0
+  @n = 1 / @n
+  say "Shown"
+end

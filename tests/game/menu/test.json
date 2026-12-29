@@ -1,0 +1,130 @@
+{
+  "about": "Names in the menu, and the ways to pick from it",
+  "seconds": 60,
+  "answers": ["", "9", "look", "2", "LOOK at the lamp", "1.", "old", "q"],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lamp post"
+    },
+    {
+      "text": "2. Talk to Rosa"
+    },
+    {
+      "text": "3. Look at Rosa"
+    },
+    {
+      "text": "4. Go to the Old Mill"
+    },
+    {
+      "text": "5. Go to the bridge"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": "Type a number from 1 to 5."
+    },
+    {
+      "text": "Type a number from 1 to 5."
+    },
+    {
+      "text": "Type a number from 1 to 5."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Hello!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lamp post"
+    },
+    {
+      "text": "2. Talk to Rosa"
+    },
+    {
+      "text": "3. Look at Rosa"
+    },
+    {
+      "text": "4. Go to the Old Mill"
+    },
+    {
+      "text": "5. Go to the bridge"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It's lit."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lamp post"
+    },
+    {
+      "text": "2. Talk to Rosa"
+    },
+    {
+      "text": "3. Look at Rosa"
+    },
+    {
+      "text": "4. Go to the Old Mill"
+    },
+    {
+      "text": "5. Go to the bridge"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It's lit."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Look at the lamp post"
+    },
+    {
+      "text": "2. Talk to Rosa"
+    },
+    {
+      "text": "3. Look at Rosa"
+    },
+    {
+      "text": "4. Go to the Old Mill"
+    },
+    {
+      "text": "5. Go to the bridge"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to Red Cave"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+when the level starts
+  repeat forever
+    wait 1 second
+  end
+end

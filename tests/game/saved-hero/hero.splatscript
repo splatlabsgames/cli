@@ -1,0 +1,8 @@
+my health = 1
+
+when I am beaten
+  if the {Hero} has "Potion"
+    {Game} take the "Potion" from the {Hero}
+    my health = 1
+  end
+end

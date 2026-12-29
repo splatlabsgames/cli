@@ -1,0 +1,23 @@
+when the game starts
+  {Game} give 5 coins to the {Hero}
+  {Game} give a "Map" to the {Hero}
+  {Game} give a "map" to the {Hero}
+  {Game} give 1 coin to the {Hero}
+  @maps = the number of "Map" in the {Hero}'s bag
+  @coins = the {Hero}'s coins
+  say "@maps maps, @coins coins"
+  if the {Hero} has at least 6 coins and the {Hero} has at least 2 "Map"
+    say "Rich"
+  end
+  if the {Hero} doesn't have "Lamp" and the {Hero} does not have at least 7 coins
+    say "No lamp"
+  end
+  @item = "Lamp"
+  {Game} give a "@item" to the {Hero}
+  {Game} take the "Map" from the {Hero}
+  {Game} take the "Sword" from the {Hero}
+  {Game} take 100 coins from the {Hero}
+  {Game} take 1 coin from the {Hero}
+  {Game} give 7 coins to the {Hero}
+  {Game} give a "Lamp" to the {Hero}
+end

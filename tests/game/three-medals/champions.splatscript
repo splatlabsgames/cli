@@ -1,0 +1,17 @@
+# What all three champions can do. Each one imports this.
+
+learn to speak with @who, @topic
+  @line = a random one of @dialog.@who.@topic
+  say "@line"
+end
+
+learn to give a medal with @who
+  if @who is not in @medals
+    add @who to @medals
+  end
+  @scores.@who = @scores.@who + 1
+  write the json of @scores to "scores.json"
+  @wins = @scores.@who
+  say "Wins against me so far: @wins"
+  trigger "medal"
+end

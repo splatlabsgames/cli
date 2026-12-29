@@ -1,0 +1,502 @@
+/**
+ * Plays scripts: one by itself, or a game folder's, in the order they start
+ * in. It goes tick by tick until there is something for the player to
+ * answer or pick, or it is over.
+ */
+import { type SplatScript, scriptIdKey } from "@splatlabsgames/splat-script";
+import {
+  hashText,
+  SCRIPT_COMPILER_VERSION,
+  type ScriptStage,
+  type ScriptStageSave,
+} from "@splatlabsgames/splat-script/player";
+
+import { type Level, type Member, membersOf, type Plan } from "./folder";
+import type {
+  FileAnswer,
+  FileAsk,
+  Going,
+  GoOnRequest,
+  Line,
+  Over,
+} from "./messages";
+import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
+import { type Kind, ownerOf } from "./vocabulary";
+import { createWords, hitLine, type Stagehand, type Words } from "./words";
+import {
+  bodyOf,
+  called,
+  GAME,
+  type Happening,
+  HERO,
+  newWorld,
+  type World,
+} from "./world";
+
+/** How long one call goes on starting new ticks, in milliseconds. */
+const LONGEST_CALL = 50;
+/** The seeds a game can have. */
+const SEEDS = 0x7fff_ffff;
+/** What a kept game looks like: raised when that changes. */
+const KEPT = 1;
+
+export type GameOptions = {
+  sources(name: string): string | undefined;
+  seed: number;
+  ticksPerSecond: number;
+  /** Show what scripts log and the remarks about them, in a game too. */
+  debug: boolean;
+  /** The level to begin at, whatever the game's script plays. */
+  level?: string;
+};
+
+export type Game = {
+  goOn(request: GoOnRequest): Going;
+  /** All of it now, as text for `resume`. */
+  keep(): string;
+};
+
+type Kept = {
+  kept: number;
+  compiler: number;
+  /** Which scripts it was played with (scriptsMark). */
+  scripts: string;
+  stage: ScriptStageSave<Words>;
+  world: World;
+};
+
+/** One thing the player can pick from the menu. */
+type Choice = { label: string; pick(): void };
+
+/** A mark for a game's scripts, another when any of them changes. */
+function scriptsMark(plan: Plan): string {
+  const all = JSON.stringify([
+    membersOf(plan).map(({ ref, source }) => [ref, source]),
+    [...plan.libraries],
+  ]);
+  return `${hashText(all)}-${hashText(`${all.length}${all}`)}-${all.length}`;
+}
+
+/**
+ * The kept game in a text, if these scripts can go on with it: they must be
+ * the ones it was played with, as it stopped in the middle of them.
+ */
+export function readKept(text: string, plan: Plan): Kept | undefined {
+  try {
+    const kept = JSON.parse(text) as Kept;
+    return kept.kept === KEPT &&
+      kept.compiler === SCRIPT_COMPILER_VERSION &&
+      kept.scripts === scriptsMark(plan)
+      ? kept
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A script by itself: the only one on the stage, and it has no menu. */
+export const playScript = (
+  splat: SplatScript,
+  script: { name: string; source: string },
+  options: GameOptions,
+): Game => play(splat, script, options);
+
+export const playFolder = (
+  splat: SplatScript,
+  plan: Plan,
+  options: GameOptions,
+  kept?: Kept,
+): Game => play(splat, plan, options, kept);
+
+function play(
+  splat: SplatScript,
+  what: Plan | { name: string; source: string },
+  options: GameOptions,
+  kept?: Kept,
+): Game {
+  const plan = "levels" in what ? what : undefined;
+  const world = kept?.world ?? newWorld();
+  let lines: Line[] = [];
+  /** Files it asks for since the last call. */
+  let asks: FileAsk[] = [];
+  /** Files it waits for, by token, and what came of them. */
+  const files = new Map<string, FileAnswer | undefined>();
+  /** The player's clock. */
+  let now = 0;
+  /** The words of ours changed something in this tick. */
+  let stirred = false;
+  /** What the player picks from, while the menu is shown. */
+  let menu: Choice[] | undefined;
+  let over: Over | undefined;
+
+  const members = plan ? membersOf(plan) : [];
+  const byRef = new Map(members.map((one) => [scriptIdKey(one.ref), one]));
+  const levels: readonly Level[] = plan?.levels ?? [];
+  const levelOf = (ref: string) => levels.find((level) => level.ref === ref)!;
+
+  const nameOf = (ref: string) =>
+    world.bodies[ref]?.name || (byRef.get(scriptIdKey(ref))?.id ?? ref);
+
+  const hand: Stagehand = {
+    world,
+    levels,
+    question: undefined,
+    answer: undefined,
+    show: (line) => {
+      if (world.ending === undefined) lines.push(line);
+    },
+    stir: () => {
+      stirred = true;
+    },
+    find: (id) =>
+      byRef.get(scriptIdKey(id)) ??
+      byRef.get(scriptIdKey(`${world.level}/${id}`)),
+    nameOf,
+    hit(ref, by) {
+      const body = bodyOf(world, ref);
+      if (body.beaten || body.health === undefined) return;
+      const { damage = 1 } = bodyOf(world, by);
+      if (damage <= 0) return;
+      body.health = Math.max(0, body.health - damage);
+      stirred = true;
+      hand.show({ kind: "out", text: hitLine(hand, ref, by) });
+      if (body.health > 0) tell(ref, { is: "hurt" });
+      else hand.beat(ref);
+    },
+    beat(ref) {
+      const body = bodyOf(world, ref);
+      if (body.beaten) return;
+      body.beaten = true;
+      tell(ref, { is: "beaten" });
+    },
+    gone(ref) {
+      bodyOf(world, ref).gone = true;
+      for (const other of here())
+        if (other !== ref) tell(other, { is: "thing_beaten", who: ref });
+    },
+  };
+
+  const player = createWords(splat, hand, {
+    ...(splat.features.has("import") ? { sources: options.sources } : {}),
+    files: {
+      read({ name, token }) {
+        const came = answered({ name, token });
+        return came?.problem === undefined ? came : { problem: came.problem };
+      },
+      write({ name, token, text }) {
+        const came = answered({ name, token, text });
+        if (!came) return undefined;
+        return came.problem === undefined
+          ? { written: true }
+          : { problem: came.problem };
+      },
+    },
+    exit() {
+      // The stage has it, in `ended`.
+    },
+    // The engine's own clock is always UTC, so the time it is given is read
+    // as if it were too.
+    now: () => new Date(now),
+    onError(error) {
+      throw error;
+    },
+  });
+  /** What came of a file, once it has. */
+  function answered(ask: FileAsk) {
+    const { token } = ask;
+    const came = files.get(token);
+    if (came) files.delete(token);
+    else if (!files.has(token)) {
+      files.set(token, undefined);
+      asks.push(ask);
+    }
+    return came;
+  }
+  player.log.listen(({ who, text, said }) => {
+    if (!plan) lines.push({ kind: said ? "out" : "note", text });
+    // A game's own log is for whoever writes it. A file that can't be used
+    // is for whoever plays it too.
+    else if (options.debug)
+      lines.push({
+        kind: "note",
+        text: `${who.replace(/\{.*\//, "{")}: ${text}`,
+      });
+    else if (!said && /^"[^"]+" (?:can't be read|wasn't written): /.test(text))
+      lines.push({ kind: "note", text });
+  });
+
+  const castOf = ({ ref, kind, source }: Member) => ({
+    id: ref,
+    owner: ownerOf(kind as Kind),
+    source,
+  });
+  /** Who has started: the game, the hero, and those in the levels been to. */
+  const startedIn = ({ ref, things }: World["been"][number]) => [
+    levelOf(ref),
+    ...(things ? levelOf(ref).things : []),
+  ];
+  const started = (): Member[] =>
+    !plan
+      ? []
+      : [
+          plan.game,
+          ...(world.phase === "game" ? [] : [plan.hero]),
+          ...world.been.flatMap(startedIn),
+        ];
+
+  const stage: ScriptStage<Words> = player.stage(
+    plan
+      ? started().map(castOf)
+      : [
+          {
+            id: (what as { name: string }).name,
+            owner: ownerOf("script"),
+            source: (what as { source: string }).source,
+          },
+        ],
+    {
+      ticksPerSecond: options.ticksPerSecond,
+      random: () => (Math.abs(options.seed) % SEEDS) / SEEDS,
+      ...(kept ? { saved: kept.stage } : {}),
+    },
+  );
+
+  const beenTo = (ref: string | undefined) =>
+    world.been.find((one) => one.ref === ref);
+
+  /** Everyone whose script runs now, by ref. */
+  function here(): string[] {
+    const at = beenTo(world.level);
+    return [GAME, HERO, ...(at ? startedIn(at).map(({ ref }) => ref) : [])];
+  }
+
+  function tell(ref: string, happening: Happening): void {
+    (world.happened[ref] ??= []).push(happening);
+    stirred = true;
+  }
+
+  /** The hero goes to `world.next`. The level left stays as it is. */
+  function goTo(ref: string): void {
+    delete world.next;
+    if (ref === world.level) return;
+    const from = beenTo(world.level);
+    if (from) for (const one of startedIn(from)) stage.rest(one.ref);
+    world.level = ref;
+    const back = beenTo(ref);
+    if (back) for (const one of startedIn(back)) stage.wake(one.ref);
+    else {
+      world.been.push({ ref });
+      stage.add(castOf(levelOf(ref)));
+    }
+    world.phase = back?.things ? "things" : "level";
+  }
+
+  /** What starts next, now that `settled` says nothing is going on. */
+  function proceed(settled: boolean): void {
+    if (!plan) {
+      if (stage.idle && !stirred) over = { code: 0 };
+      return;
+    }
+    const hero = bodyOf(world, HERO);
+    if (hero.gone && settled) {
+      world.ending = "You are beaten.";
+      return;
+    }
+    switch (world.phase) {
+      case "game":
+        if (!settled && world.next === undefined) return;
+        world.phase = "hero";
+        // What the hero's script plays, it plays now.
+        world.first = world.next;
+        delete world.next;
+        stage.add(castOf(plan.hero));
+        return;
+      case "hero": {
+        if (!settled && world.next === undefined) return;
+        const to =
+          options.level ??
+          world.next ??
+          world.first ??
+          (levels.length === 1 ? levels[0]!.ref : undefined);
+        if (to === undefined) world.phase = "in";
+        else goTo(to);
+        return;
+      }
+      case "level":
+      case "things":
+      case "in":
+        if (world.next !== undefined) goTo(world.next);
+        else if (settled) arrive();
+    }
+  }
+
+  function arrive(): void {
+    const at = beenTo(world.level);
+    if (world.phase === "level" && at) {
+      at.things = true;
+      for (const thing of levelOf(at.ref).things) stage.add(castOf(thing));
+      world.phase = "things";
+    } else if (world.phase === "things" && at) {
+      tell(GAME, { is: "hero_enters" });
+      tell(at.ref, { is: "hero_enters" });
+      world.phase = "in";
+    } else {
+      const choices = choicesNow();
+      if (choices.length) showMenu(choices);
+      else if (stage.idle) {
+        if (world.level === undefined && levels.length)
+          lines.push({
+            kind: "note",
+            text: "No script plays a level, so there is nothing more to do.",
+          });
+        over = { code: 0, ended: true };
+      }
+    }
+  }
+
+  /** All there is to do in the level: with each thing, then the ways out. */
+  function choicesNow(): Choice[] {
+    const at = beenTo(world.level);
+    if (!at) return [];
+    const things = levelOf(at.ref).things.flatMap(({ ref, source, kind }) => {
+      if (world.bodies[ref]?.beaten) return [];
+      const { listens } = player.program(source, ownerOf(kind));
+      const who = called(nameOf(ref));
+      const choices: Choice[] = [];
+      const hears = (event: "talked_to" | "looked_at", label: string) => {
+        if (listens.has(event))
+          choices.push({ label, pick: () => tell(ref, { is: event }) });
+      };
+      hears("talked_to", `Talk to ${who}`);
+      hears("looked_at", `Look at ${who}`);
+      if (world.bodies[ref]?.health !== undefined)
+        choices.push({
+          label: `Attack ${who}`,
+          pick: () => hand.hit(ref, HERO),
+        });
+      return choices;
+    });
+    const ways = (world.leads[at.ref] ?? []).map((ref) => ({
+      label: `Go to ${called(levelName(ref))}`,
+      pick: () => {
+        world.next = ref;
+        stirred = true;
+      },
+    }));
+    return [...things, ...ways];
+  }
+
+  /** A level's name, also before its script has had a turn to say it. */
+  function levelName(ref: string): string {
+    if (beenTo(ref)) return nameOf(ref);
+    const { source } = levelOf(ref);
+    for (const step of player.program(source, ownerOf("level")).setup)
+      if (step.op === "do" && step.word === "my_name" && step.args.text)
+        return step.args.text;
+    return nameOf(ref);
+  }
+
+  function showMenu(choices: Choice[]): void {
+    menu = choices;
+    const { health = 0, most = 0 } = bodyOf(world, HERO);
+    const fights = levelOf(world.level!).things.some(
+      ({ ref }) => world.bodies[ref]?.health !== undefined,
+    );
+    const has = [
+      ...(fights || health !== most ? [`Health: ${health} of ${most}`] : []),
+      ...(world.coins ? [`Coins: ${world.coins}`] : []),
+      ...(world.bag.length
+        ? [
+            `Bag: ${world.bag
+              .map(({ name, count }) =>
+                count === 1 ? name : `${name} (${count})`,
+              )
+              .join(", ")}`,
+          ]
+        : []),
+    ];
+    const show = (text: string) => lines.push({ kind: "out", text });
+    show("");
+    if (has.length) show(has.join("   "));
+    choices.forEach(({ label }, at) => show(`${at + 1}. ${label}`));
+    show("q. Stop playing");
+  }
+
+  /** Uses what the player typed. True when they want to stop. */
+  function take(typed: string): boolean {
+    const question = hand.question;
+    const why = menu
+      ? pickedFrom(
+          menu.map(({ label }) => label),
+          typed,
+          true,
+        ) === undefined
+        ? notListed(menu.length)
+        : undefined
+      : question?.wrong(typed);
+    if (why !== undefined) {
+      if (plan && isStop(typed)) return true;
+      lines.push({ kind: "out", text: why });
+      return false;
+    }
+    if (menu) {
+      const labels = menu.map(({ label }) => label);
+      const picked = menu[pickedFrom(labels, typed, true)!]!;
+      menu = undefined;
+      lines.push({ kind: "out", text: "" });
+      picked.pick();
+    } else if (question) {
+      hand.answer = { key: question.key, typed };
+      hand.question = undefined;
+    }
+    return false;
+  }
+
+  const waiting = () => menu !== undefined || hand.question !== undefined;
+
+  return {
+    goOn(request) {
+      now = request.now;
+      for (const answer of request.files) files.set(answer.token, answer);
+      const stop =
+        waiting() && request.answer !== undefined && take(request.answer);
+      const until = Date.now() + LONGEST_CALL;
+      let ticks = 0;
+      while (ticks < request.ticks && !over && !waiting()) {
+        stirred = false;
+        stage.step();
+        ticks += 1;
+        // Shown once, though it is asked each tick until its answer comes.
+        if (hand.question)
+          for (const text of hand.question.lines)
+            lines.push({ kind: "out", text });
+        if (stage.ended) over = stage.ended;
+        else if (world.ending === undefined && !hand.question)
+          proceed(stage.settled && !stirred);
+        if (world.ending !== undefined)
+          over ??= { code: 0, words: world.ending, ended: true };
+        if (asks.length || Date.now() > until) break;
+      }
+      const going: Going = {
+        is: "going",
+        lines,
+        ticks,
+        ...(asks.length ? { files: asks } : {}),
+        ...(waiting() && !over && !stop ? { ask: PROMPT } : {}),
+        ...(stop ? { stop } : {}),
+        ...(over ? { over } : {}),
+      };
+      lines = [];
+      asks = [];
+      return going;
+    },
+    keep: () =>
+      JSON.stringify({
+        kept: KEPT,
+        compiler: SCRIPT_COMPILER_VERSION,
+        scripts: scriptsMark(plan!),
+        stage: stage.save(),
+        world,
+      } satisfies Kept),
+  };
+}

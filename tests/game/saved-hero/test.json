@@ -1,0 +1,60 @@
+{
+  "about": "A hero whose last rule gives it health goes on",
+  "seconds": 60,
+  "answers": ["attack", "attack"],
+  "prints": [
+    {
+      "text": "You get: Potion."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 1 of 1   Bag: Potion"
+    },
+    {
+      "text": "1. Attack the dragon"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the dragon. Health left: 99 of 100."
+    },
+    {
+      "text": "The dragon hits you. Your health: 0 of 1."
+    },
+    {
+      "text": "You lose: Potion."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 1 of 1"
+    },
+    {
+      "text": "1. Attack the dragon"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the dragon. Health left: 98 of 100."
+    },
+    {
+      "text": "The dragon hits you. Your health: 0 of 1."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You are beaten.",
+    "ended": true
+  }
+}

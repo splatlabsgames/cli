@@ -29,7 +29,7 @@ func says(t *testing.T, code string) string {
 		try { why = String((() => {`+code+`})()); } catch (error) { why = "threw " + error; }
 		return JSON.stringify({ is: "going", why });
 	}`, time.Second)
-	answer, err := host.GoOn(1, time.Now(), nil)
+	answer, err := host.GoOn(Turn{Ticks: 1, Now: time.Now()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestNoEnvironment(t *testing.T) {
 func TestTooLong(t *testing.T) {
 	host := hostile(t, `globalThis.splatscript = () => { for (;;); }`, 200*time.Millisecond)
 	started := time.Now()
-	if _, err := host.GoOn(1, time.Now(), nil); !errors.Is(err, ErrTooLong) {
+	if _, err := host.GoOn(Turn{Ticks: 1, Now: time.Now()}); !errors.Is(err, ErrTooLong) {
 		t.Errorf("got %v, want %v", err, ErrTooLong)
 	}
 	if took := time.Since(started); took > 5*time.Second {
@@ -110,7 +110,7 @@ func TestLimitIsForOneMessage(t *testing.T) {
 		return '{ "is": "going" }';
 	}`, 200*time.Millisecond)
 	for started := time.Now(); time.Since(started) < 600*time.Millisecond; {
-		if _, err := host.GoOn(1, time.Now(), nil); err != nil {
+		if _, err := host.GoOn(Turn{Ticks: 1, Now: time.Now()}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -121,14 +121,14 @@ func TestTooBig(t *testing.T) {
 		const all = [];
 		for (;;) all.push(new Array(10000).fill(all.length));
 	}`, 30*time.Second)
-	if _, err := host.GoOn(1, time.Now(), nil); !errors.Is(err, ErrTooBig) {
+	if _, err := host.GoOn(Turn{Ticks: 1, Now: time.Now()}); !errors.Is(err, ErrTooBig) {
 		t.Errorf("got %v, want %v", err, ErrTooBig)
 	}
 }
 
 func TestTooDeep(t *testing.T) {
 	host := hostile(t, `globalThis.splatscript = () => { const down = () => 1 + down(); return down(); }`, 5*time.Second)
-	if _, err := host.GoOn(1, time.Now(), nil); err == nil {
+	if _, err := host.GoOn(Turn{Ticks: 1, Now: time.Now()}); err == nil {
 		t.Error("going down for ever gave no error")
 	}
 }

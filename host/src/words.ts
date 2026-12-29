@@ -1,0 +1,351 @@
+/**
+ * What the terminal's words do: a player for its vocabulary. It works on a
+ * Stagehand, which is the game being played, and keeps nothing itself.
+ */
+import {
+  isScriptList,
+  NOTHING,
+  scriptPointer,
+  scriptValueText,
+  type SplatScript,
+} from "@splatlabsgames/splat-script";
+import {
+  createScriptPlayer,
+  type ScriptLastingStep,
+  type ScriptPlayer,
+  type ScriptPlayerOptions,
+  type ScriptTurn,
+} from "@splatlabsgames/splat-script/player";
+
+import type { Member } from "./folder";
+import type { Line } from "./messages";
+import { listed, notListed, pickedFrom, tidied } from "./questions";
+import { ANSWER_LETTERS, type HasCheck } from "./vocabulary";
+import {
+  bodyOf,
+  called,
+  capital,
+  changeBag,
+  countOf,
+  type Happening,
+  HERO,
+  type World,
+} from "./world";
+
+export type Words = {
+  args: { coins?: number; health?: number; damage?: number };
+  kind: "thing" | "level" | "game";
+};
+
+/** Something the player is asked. */
+export type Question = {
+  /** The script and the step that ask. */
+  key: string;
+  lines: string[];
+  /** Why an answer won't do, if it won't. */
+  wrong(typed: string): string | undefined;
+};
+
+export type Stagehand = {
+  world: World;
+  show(line: Line): void;
+  /** Says that something changed, so a rule may start next tick. */
+  stir(): void;
+  /** What the player is asked now: the first question of a tick. */
+  question: Question | undefined;
+  /** What was typed for the question with this key. */
+  answer: { key: string; typed: string } | undefined;
+  /** Whom an ID names, from the level being played. */
+  find(id: string): Member | undefined;
+  levels: readonly Member[];
+  nameOf(ref: string): string;
+  /** Takes some health: from the hero, or from a thing. */
+  hit(ref: string, by: string): void;
+  beat(ref: string): void;
+  /** The last rule of one that was beaten is over. */
+  gone(ref: string): void;
+};
+
+const MOST_COINS = 999_999;
+
+export function createWords(
+  splat: SplatScript,
+  hand: Stagehand,
+  options: Pick<
+    ScriptPlayerOptions<Words>,
+    "sources" | "files" | "exit" | "now" | "onError"
+  >,
+): ScriptPlayer<Words> {
+  type Turn = ScriptTurn<Words>;
+  const out = (text: string) => hand.show({ kind: "out", text });
+  const self = (turn: Turn) => bodyOf(hand.world, turn.world.id ?? "");
+  const pointerTo = ({ kind, ref, id }: Member) =>
+    scriptPointer<Words["kind"]>(
+      kind === "level" || kind === "game" ? kind : "thing",
+      ref,
+      id,
+    );
+
+  /** A step that asks: it is over once `take` has used what was typed. */
+  const asks = (
+    ask: (
+      turn: Turn,
+      args: Parameters<ScriptLastingStep<Words>["going"]>[1],
+    ) => (Omit<Question, "key"> & { take(typed: string): void }) | undefined,
+  ): ScriptLastingStep<Words> => ({
+    going(turn, args) {
+      const { run } = turn.state;
+      const key = `${turn.world.id}|${run?.rule}|${run?.fn ?? ""}|${run?.step}`;
+      const question = ask(turn, args);
+      if (!question) return false;
+      if (hand.answer?.key === key) {
+        question.take(hand.answer.typed);
+        hand.answer = undefined;
+        return false;
+      }
+      const { lines, wrong } = question;
+      hand.question ??= { key, lines, wrong };
+      return true;
+    },
+  });
+
+  const end = (turn: Turn, words: string) => {
+    hand.world.ending ??= words;
+    turn.nextTick();
+  };
+
+  const starts = {
+    script: "when_start",
+    game: "game_starts",
+    hero: "hero_join",
+    level: "level_starts",
+    thing: "when_start",
+  } as const;
+
+  return createScriptPlayer<Words>(splat, {
+    ...options,
+    starts(turn) {
+      if (!turn.fresh) return;
+      for (const event of new Set(Object.values(starts))) turn.fire(event);
+    },
+    events(turn) {
+      const { happened } = hand.world;
+      const mine: Happening[] = happened[turn.world.id ?? ""] ?? [];
+      if (!mine.length) return;
+      delete happened[turn.world.id ?? ""];
+      hand.stir();
+      for (const each of mine) {
+        if (each.is === "beaten") turn.stop();
+        if (each.is === "thing_beaten")
+          turn.fire(
+            each.is,
+            (rule) => turn.thing(turn.ruleArgs(rule).id ?? "") === each.who,
+          );
+        else turn.fire(each.is);
+      }
+    },
+    only: ({ world: { id = "" } }) =>
+      hand.world.bodies[id]?.beaten ? "beaten" : undefined,
+    after({ state, world: { id = "" } }) {
+      const body = hand.world.bodies[id];
+      if (!body?.beaten || body.gone || hand.world.happened[id]) return;
+      if (!state.run && !state.tracks?.length) hand.gone(id);
+    },
+    sender: (turn) => {
+      const ref = turn.world.id ?? "";
+      return { name: hand.nameOf(ref), id: hand.find(ref)?.id ?? ref, ref };
+    },
+    things: {
+      find(_turn, ref) {
+        const found = hand.find(ref);
+        return found && pointerTo(found);
+      },
+      family(_turn, name) {
+        if (name === "levels") return hand.levels.map(pointerTo);
+        const hero = hand.find(HERO);
+        return hero && (name === "heroes" || name === "heros")
+          ? [pointerTo(hero)]
+          : undefined;
+      },
+      here: (_turn, { pointer, ref }) =>
+        pointer !== "thing" ||
+        ref === HERO ||
+        ref.startsWith(`${hand.world.level}/`),
+    },
+    checks: {
+      has: {
+        holds: (turn, { count, item }: HasCheck) =>
+          (item === undefined
+            ? hand.world.coins
+            : countOf(hand.world, turn.filledIn(item))) >= count,
+      },
+    },
+    properties: {
+      health: {
+        get: (turn, who) =>
+          hand.world.bodies[turn.whose(who) ?? ""]?.health ?? NOTHING,
+      },
+      coins: {
+        get: (turn, who) =>
+          turn.whose(who) === HERO ? hand.world.coins : NOTHING,
+      },
+      level: {
+        get() {
+          const level = hand.world.level && hand.find(hand.world.level);
+          return level ? pointerTo(level) : NOTHING;
+        },
+      },
+    },
+    steps: {
+      say(turn, { text = "" }) {
+        out(turn.filledIn(text));
+      },
+      clear_screen: () => hand.show({ kind: "clear", text: "" }),
+      ask_answer: asks((turn, args) => {
+        const {
+          variable,
+          text = "",
+          answers,
+          answerValues,
+          answersFrom,
+        } = args;
+        if (variable === undefined) return undefined;
+        const from =
+          answersFrom === undefined ? undefined : turn.variable(answersFrom);
+        const given =
+          from === undefined
+            ? (answers ?? []).map((answer, at) => {
+                const value = answerValues?.[at] ?? answer;
+                return typeof value === "string" ? turn.filledIn(value) : value;
+              })
+            : isScriptList(from)
+              ? from
+              : [from];
+        const shown = given.map((value, at) =>
+          from === undefined && typeof value !== "string"
+            ? (answers?.[at] ?? "")
+            : scriptValueText(value),
+        );
+        if (!shown.length) {
+          turn.report("There are no answers to pick from, so it gives nothing");
+          turn.setVariable(variable, NOTHING);
+          return undefined;
+        }
+        return {
+          lines: listed(turn.filledIn(text), shown),
+          wrong: (typed) =>
+            pickedFrom(shown, typed) === undefined
+              ? notListed(shown.length)
+              : undefined,
+          take: (typed) =>
+            turn.setVariable(variable, given[pickedFrom(shown, typed) ?? 0]!),
+        };
+      }),
+      ask_typed: asks((turn, { variable, text = "", count, value }) => {
+        if (variable === undefined) return undefined;
+        return {
+          lines: [turn.filledIn(text)],
+          wrong: () => undefined,
+          take(typed) {
+            const said = tidied(typed, Math.round(count ?? ANSWER_LETTERS));
+            const otherwise = value === undefined ? "" : turn.value(value);
+            turn.setVariable(
+              variable,
+              said ||
+                (typeof otherwise === "string"
+                  ? turn.filledIn(otherwise)
+                  : otherwise),
+            );
+          },
+        };
+      }),
+      my_name(turn, { text = "" }) {
+        self(turn).name = tidied(turn.filledIn(text), 60);
+      },
+      my_health(turn, { health = 0 }) {
+        const body = self(turn);
+        if (body.beaten && turn.world.id !== HERO) return;
+        body.health = health;
+        body.most = turn.fresh ? health : Math.max(body.most ?? 0, health);
+        hand.stir();
+        if (health <= 0) hand.beat(turn.world.id ?? "");
+        // A hero can be brought back by its own last rule.
+        else {
+          delete body.beaten;
+          delete body.gone;
+        }
+      },
+      my_attack_damage(turn, { damage }) {
+        self(turn).damage = damage;
+      },
+      leads_to(turn, { id = "" }) {
+        const to = hand.find(id);
+        const ways = (hand.world.leads[turn.world.id ?? ""] ??= []);
+        if (to?.kind === "level" && !ways.includes(to.ref)) ways.push(to.ref);
+      },
+      play(turn, { id = "" }) {
+        const to = hand.find(id);
+        if (to?.kind !== "level") {
+          turn.report("That isn't a level, so it can't be played");
+          return;
+        }
+        hand.world.next = to.ref;
+        hand.stir();
+        turn.nextTick();
+      },
+      attack: (turn) => hand.hit(HERO, turn.world.id ?? ""),
+      give_coins(_turn, { coins = 0 }) {
+        const { world } = hand;
+        const more = Math.min(coins, MOST_COINS - world.coins);
+        if (more <= 0) return;
+        world.coins += more;
+        hand.stir();
+        out(`You get ${more} ${more === 1 ? "coin" : "coins"}.`);
+      },
+      take_coins(_turn, { coins = 0 }) {
+        const { world } = hand;
+        const fewer = Math.min(coins, world.coins);
+        if (fewer <= 0) return;
+        world.coins -= fewer;
+        hand.stir();
+        out(`You lose ${fewer} ${fewer === 1 ? "coin" : "coins"}.`);
+      },
+      give_item(turn, { text = "" }) {
+        const item = tidied(turn.filledIn(text), 60);
+        if (!item) return;
+        changeBag(hand.world, item, 1);
+        hand.stir();
+        out(`You get: ${item}.`);
+      },
+      take_item(turn, { text = "" }) {
+        const item = tidied(turn.filledIn(text), 60);
+        if (!item || !changeBag(hand.world, item, -1)) return;
+        hand.stir();
+        out(`You lose: ${item}.`);
+      },
+      set_bag_count(turn, { variable, text = "" }) {
+        if (variable !== undefined)
+          turn.setVariable(variable, countOf(hand.world, turn.filledIn(text)));
+      },
+      game_won: (turn, { text }) =>
+        end(turn, text ? turn.filledIn(text) : "You won!"),
+      game_lost: (turn, { text }) =>
+        end(turn, text ? turn.filledIn(text) : "You lost."),
+    },
+  });
+}
+
+/** What is said when one attacks another. */
+export function hitLine(
+  hand: Pick<Stagehand, "world" | "nameOf">,
+  ref: string,
+  by: string,
+): string {
+  const { health = 0, most = 0 } = bodyOf(hand.world, ref);
+  const who = called(hand.nameOf(ref));
+  if (ref === HERO)
+    return `${capital(called(hand.nameOf(by)))} hits you. Your health: ${health} of ${most}.`;
+  return health > 0
+    ? `You hit ${who}. Health left: ${health} of ${most}.`
+    : `You beat ${who}.`;
+}

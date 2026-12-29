@@ -1,0 +1,13 @@
+{
+  "about": "Files in places where they mean nothing",
+  "seconds": 1,
+  "problems": [
+    "levels/a/Level.splatscript:0 error terminal/capitals",
+    "levels/a/deep/x.splatscript:0 error terminal/too-deep",
+    "levels/a/lamp_post.splatscript:0 error terminal/same-name",
+    "levels/a/levels.splatscript:0 error terminal/taken-name",
+    "levels/a/b.splatscript:0 error terminal/same-name",
+    "Hero.splatscript:0 error terminal/capitals",
+    "levels/stray.splatscript:0 error terminal/no-level"
+  ]
+}

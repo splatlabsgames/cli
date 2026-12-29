@@ -1,0 +1,8 @@
+I lead to the {a}
+
+when the level starts
+  say "b waits"
+  wait 3 seconds
+  play the {a}
+  say "b goes on"
+end

@@ -1,10 +1,12 @@
-// Package scripts reads a script and the libraries it imports into an
-// engine. Commands that need a script share it.
+// Package scripts reads a script and the libraries it imports, or a game's
+// folder, into an engine. Commands that need one share it.
 package scripts
 
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
@@ -19,50 +21,79 @@ const TicksPerSecond = 200
 // imports one that imports one, and so on.
 const mostRounds = 100
 
-// Script is a script that was opened, with its folder.
+// Script is a script that was opened, with its folder, or a whole game.
 type Script struct {
-	folder *files.Folder
-	start  engine.Start
+	*files.Folder
+	// Start is what an engine is sent for it.
+	Start engine.Start
+	// older are the files said to be older than the game's own.
+	older map[string]bool
 }
 
-// Open reads the script at a path.
-func Open(path string, disable []string, seed int32) (*Script, error) {
+// Open reads the script at a path, or the game in the folder there.
+func Open(path string, disable []string) (*Script, error) {
+	if disable == nil {
+		disable = []string{}
+	}
+	script := &Script{
+		Start: engine.Start{
+			Libraries:      map[string]*string{},
+			Disable:        disable,
+			TicksPerSecond: TicksPerSecond,
+		},
+		older: map[string]bool{},
+	}
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		if err := script.openGame(filepath.Clean(path)); err != nil {
+			return nil, err
+		}
+		return script, nil
+	}
 	folder, name, source, err := files.OpenScript(path)
 	if err != nil {
 		return nil, err
 	}
-	if disable == nil {
-		disable = []string{}
-	}
-	return &Script{
-		folder: folder,
-		start: engine.Start{
-			Script:         engine.Script{Name: name, Source: source},
-			Libraries:      map[string]*string{},
-			Disable:        disable,
-			Seed:           seed,
-			TicksPerSecond: TicksPerSecond,
-		},
-	}, nil
+	script.Folder = folder
+	script.Start.Script = &engine.Script{Name: name, Source: source}
+	return script, nil
 }
 
-// Close lets go of the script's folder.
-func (s *Script) Close() { s.folder.Close() }
+func (s *Script) openGame(path string) error {
+	folder, err := files.OpenGame(path)
+	if err != nil {
+		return err
+	}
+	found, folders, err := folder.Scripts()
+	if err != nil {
+		folder.Close()
+		return err
+	}
+	game := &engine.Folder{Scripts: []engine.Script{}, Folders: append([]string{}, folders...)}
+	for _, script := range found {
+		game.Scripts = append(game.Scripts, engine.Script(script))
+	}
+	s.Folder = folder
+	s.Start.Folder = game
+	return nil
+}
+
+// IsGame says whether this is a game's folder, and not a script by itself.
+func (s *Script) IsGame() bool { return s.Start.Folder != nil }
 
 // Send asks an engine something about the script, and finds the libraries it
 // needs for it.
 func (s *Script) Send(ask func(engine.Start) (engine.Answer, error)) (engine.Answer, error) {
 	for round := 0; ; round++ {
-		answer, err := ask(s.start)
+		answer, err := ask(s.Start)
 		if err != nil || answer.Is != engine.Need {
 			return answer, err
 		}
 		for _, name := range answer.Libraries {
-			if s.start.Libraries[name], err = s.folder.Library(name); err != nil {
+			if s.Start.Libraries[name], err = s.Library(name); err != nil {
 				return answer, err
 			}
 			if round >= mostRounds {
-				s.start.Libraries[name] = nil
+				s.Start.Libraries[name] = nil
 			}
 		}
 	}
@@ -75,9 +106,9 @@ func (s *Script) Files(asked []engine.FileAsk) []engine.FileAnswer {
 		answer := engine.FileAnswer{Token: ask.Token}
 		var err error
 		if ask.Text != nil {
-			err = s.folder.Write(ask.Name, *ask.Text)
+			err = s.Write(ask.Name, *ask.Text)
 		} else {
-			answer.Text, err = s.folder.Read(ask.Name)
+			answer.Text, err = s.Read(ask.Name)
 		}
 		if err != nil {
 			answer.Problem = err.Error()
@@ -87,13 +118,26 @@ func (s *Script) Files(asked []engine.FileAsk) []engine.FileAnswer {
 	return answers
 }
 
+// NewOlder gives the files among these that the game reads as it wrote them,
+// though the ones it came with are newer. Each is given once.
+func (s *Script) NewOlder(asked []engine.FileAsk) []string {
+	var names []string
+	for _, ask := range asked {
+		if ask.Text == nil && !s.older[ask.Name] && s.Older(ask.Name) {
+			s.older[ask.Name] = true
+			names = append(names, ask.Name)
+		}
+	}
+	return names
+}
+
 // Real leaves out the problems with files that are there after all, and says
 // what else is wrong with the others.
 func (s *Script) Real(problems []engine.Problem) []engine.Problem {
 	var real []engine.Problem
 	for _, problem := range problems {
 		if problem.File != "" {
-			text, err := s.folder.Read(problem.File)
+			text, err := s.Read(problem.File)
 			if text != nil {
 				continue
 			}
@@ -118,6 +162,10 @@ func Fail(out *screen.Screen, err error) int {
 // Show writes problems with the file each is in.
 func (s *Script) Show(out *screen.Screen, problems []engine.Problem) {
 	for _, problem := range problems {
-		out.Problem(s.folder.Shown(problem.Script), problem)
+		if problem.Path != nil {
+			out.Problem(s.ShownPath(*problem.Path), problem)
+		} else {
+			out.Problem(s.Shown(problem.Script), problem)
+		}
 	}
 }

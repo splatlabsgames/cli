@@ -1,0 +1,7 @@
+when the level starts
+  @level = {Game}'s level
+  say "At @level"
+  repeat for @each in {Levels}
+    say "There is @each"
+  end
+end

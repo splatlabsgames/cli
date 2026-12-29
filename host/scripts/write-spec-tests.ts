@@ -75,7 +75,7 @@ for (const [file, text] of specPages(path.join(language, "spec"))) {
       ...[...libraries].map(([name, source]) => [name, `${source}\n`] as const),
     ]);
     const about = `An example on ${page}`;
-    const played = play(scripts, { about, seconds }, files);
+    const played = play(scripts, { seconds }, files);
     if (played.problems.length) continue;
     if (!isDeepStrictEqual(printed(played, "out", logs), logs)) continue;
     const wanted: SharedTest = { about, seconds, prints: [...logs] };

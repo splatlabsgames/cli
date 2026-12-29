@@ -1,0 +1,8 @@
+when the level starts
+  repeat forever
+    wait 1 second
+    if @done == yes
+      stop repeating
+    end
+  end
+end

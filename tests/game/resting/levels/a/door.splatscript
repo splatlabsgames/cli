@@ -1,0 +1,8 @@
+when I start
+  say "The door creaks."
+end
+
+when the {Hero} looks at me
+  wait 2 seconds
+  say "It's shut."
+end

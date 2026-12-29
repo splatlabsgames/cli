@@ -1,0 +1,4 @@
+when the game starts
+  say "Hi"
+  play the {first}
+end

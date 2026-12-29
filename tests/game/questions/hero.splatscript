@@ -1,0 +1,23 @@
+when I join
+  @sure = the answer to "Are you sure?" with yes, no
+  if @sure == no
+    say "Not sure"
+  end
+  @color = the answer to "Which color?" with "red", "blue"
+  say "@color"
+  @pets = "cat", "dragon", "dog"
+  @pet = the answer to "Which pet, for @color?" with @pets
+  if @pet is in @pets
+    say "@pet"
+  end
+  @name = the typed answer to "Name?"
+  say "[@name]"
+  @town = the typed answer to "Town?" with @default = "Oz"
+  say "[@town]"
+  @age = the typed answer to "Age?"
+  if @age > 40
+    say "Old"
+  end
+  @code = the typed answer to "Code?" with @letters = 3
+  say "[@code]"
+end

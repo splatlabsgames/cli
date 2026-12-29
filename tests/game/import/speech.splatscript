@@ -1,0 +1,4 @@
+learn to greet with @who
+  say "Hello, @who"
+  {Game} give 1 coin to the {Hero}
+end

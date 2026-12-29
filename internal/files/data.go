@@ -120,17 +120,9 @@ func (f *Folder) Write(name, text string) error {
 	if !allowed(name) || !strings.HasSuffix(name, ".json") {
 		return errors.New("a script can't write it")
 	}
-	saved, err := f.saved()
+	saved, err := f.makeSaved()
 	if err != nil {
 		return err
-	}
-	if saved == nil {
-		if err := f.root.Mkdir(Saved, 0o755); err != nil {
-			return reason(err)
-		}
-		if saved, err = f.saved(); err != nil {
-			return err
-		}
 	}
 	defer saved.Close()
 	_, missing, err := find(saved, name)
@@ -148,13 +140,31 @@ func (f *Folder) Write(name, text string) error {
 	if err := saved.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return reason(err)
 	}
+	return replace(saved, file, text)
+}
+
+// makeSaved opens the folder the game writes to, and makes it first when
+// there is none.
+func (f *Folder) makeSaved() (*os.Root, error) {
+	saved, err := f.saved()
+	if saved != nil || err != nil {
+		return saved, err
+	}
+	if err := f.root.Mkdir(Saved, 0o755); err != nil {
+		return nil, reason(err)
+	}
+	return f.saved()
+}
+
+// replace writes a file beside the old one, and then puts it in its place.
+func replace(root *os.Root, file, text string) error {
 	half := fmt.Sprintf(".writing-%d", os.Getpid())
-	if err := writeWhole(saved, half, text); err != nil {
-		saved.Remove(half)
+	if err := writeWhole(root, half, text); err != nil {
+		root.Remove(half)
 		return reason(err)
 	}
-	if err := saved.Rename(half, file); err != nil {
-		saved.Remove(half)
+	if err := root.Rename(half, file); err != nil {
+		root.Remove(half)
 		return reason(err)
 	}
 	return nil
@@ -173,11 +183,11 @@ func writeWhole(root *os.Root, name, text string) error {
 	return errors.Join(err, file.Sync(), file.Close())
 }
 
-// size is what all in a folder comes to, but for one file.
+// size is what a game wrote comes to, but for one file.
 func size(root *os.Root, but string) (int64, error) {
 	var all int64
 	err := fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || name == "." || name == but {
+		if err != nil || name == "." || name == but || name == keptGame {
 			return err
 		}
 		if !entry.Type().IsRegular() {

@@ -1,0 +1,294 @@
+{
+  "about": "A whole game, from the first medal to the crown",
+  "seconds": 120,
+  "seed": 3,
+  "answers": [
+    "Sam",
+    "talk",
+    "rock",
+    "rock",
+    "rock",
+    "rock",
+    "rock",
+    "talk",
+    "middle middle",
+    "top left",
+    "top right",
+    "bottom left",
+    "talk",
+    "50",
+    "75",
+    "88",
+    "94",
+    "91",
+    "92"
+  ],
+  "prints": [
+    {
+      "text": "Three champions. Three games. Three medals."
+    },
+    {
+      "text": "What's your name?"
+    },
+    {
+      "text": "A sunny village. Rosa sits by the well, cracking her knuckles."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to Rosa"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Rock, paper, scissors. First to two!"
+    },
+    {
+      "text": "Your hand?"
+    },
+    {
+      "text": "1. rock"
+    },
+    {
+      "text": "2. paper"
+    },
+    {
+      "text": "3. scissors"
+    },
+    {
+      "text": "We both picked rock. Again!"
+    },
+    {
+      "text": "Your hand?"
+    },
+    {
+      "text": "1. rock"
+    },
+    {
+      "text": "2. paper"
+    },
+    {
+      "text": "3. scissors"
+    },
+    {
+      "text": "We both picked rock. Again!"
+    },
+    {
+      "text": "Your hand?"
+    },
+    {
+      "text": "1. rock"
+    },
+    {
+      "text": "2. paper"
+    },
+    {
+      "text": "3. scissors"
+    },
+    {
+      "text": "My paper beats your rock. You 0, me 1."
+    },
+    {
+      "text": "Your hand?"
+    },
+    {
+      "text": "1. rock"
+    },
+    {
+      "text": "2. paper"
+    },
+    {
+      "text": "3. scissors"
+    },
+    {
+      "text": "Your rock beats my scissors. You 1, me 1."
+    },
+    {
+      "text": "Your hand?"
+    },
+    {
+      "text": "1. rock"
+    },
+    {
+      "text": "2. paper"
+    },
+    {
+      "text": "3. scissors"
+    },
+    {
+      "text": "Your rock beats my scissors. You 2, me 1."
+    },
+    {
+      "text": "Ha! You read me like a book. Take my medal."
+    },
+    {
+      "text": "Wins against me so far: 1"
+    },
+    {
+      "text": "Your medals: Rosa. That makes 1 of 3."
+    },
+    {
+      "text": "A dark forest. Otto has scratched a grid into a tree stump."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to Otto"
+    },
+    {
+      "text": "2. Go to the village"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Three in a row wins. You are X, and you go first."
+    },
+    {
+      "text": ". . ."
+    },
+    {
+      "text": ". . ."
+    },
+    {
+      "text": ". . ."
+    },
+    {
+      "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": ". . ."
+    },
+    {
+      "text": "O X ."
+    },
+    {
+      "text": ". . ."
+    },
+    {
+      "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": "X . ."
+    },
+    {
+      "text": "O X ."
+    },
+    {
+      "text": ". . O"
+    },
+    {
+      "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": "X O X"
+    },
+    {
+      "text": "O X ."
+    },
+    {
+      "text": ". . O"
+    },
+    {
+      "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": "X O X"
+    },
+    {
+      "text": "O X ."
+    },
+    {
+      "text": "X . O"
+    },
+    {
+      "text": "Three in a row! I never saw it coming."
+    },
+    {
+      "text": "Wins against me so far: 1"
+    },
+    {
+      "text": "Your medals: Rosa and Otto. That makes 2 of 3."
+    },
+    {
+      "text": "A cold castle. The King drums his fingers on the throne."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to King"
+    },
+    {
+      "text": "2. Go to the forest"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "I am thinking of a number from 1 to 100. You have seven guesses."
+    },
+    {
+      "text": "Guess 1 of 7:"
+    },
+    {
+      "text": "Higher."
+    },
+    {
+      "text": "Guess 2 of 7:"
+    },
+    {
+      "text": "Higher."
+    },
+    {
+      "text": "Guess 3 of 7:"
+    },
+    {
+      "text": "Higher."
+    },
+    {
+      "text": "Guess 4 of 7:"
+    },
+    {
+      "text": "Lower."
+    },
+    {
+      "text": "Guess 5 of 7:"
+    },
+    {
+      "text": "Higher."
+    },
+    {
+      "text": "Guess 6 of 7:"
+    },
+    {
+      "text": "Remarkable! You have the mind of a king."
+    },
+    {
+      "text": "Wins against me so far: 1"
+    },
+    {
+      "text": "Your medals: Rosa, Otto and King. That makes 3 of 3."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "All three medals! The crown is yours, Sam.",
+    "ended": true
+  },
+  "saved": {
+    "scores.json": "{\n  \"Rosa\": 1,\n  \"Otto\": 1,\n  \"King\": 1\n}\n"
+  }
+}

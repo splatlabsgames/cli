@@ -1,5 +1,5 @@
-// Package check is "splatscript check": what is wrong with a script, without
-// running it.
+// Package check is "splatscript check": what is wrong with a script or a
+// game, without running it.
 package check
 
 import (
@@ -8,10 +8,10 @@ import (
 	"github.com/splatlabsgames/cli/internal/scripts"
 )
 
-// Script lists the problems of the script at a path. It gives the exit code:
-// 1 when the script can't run.
-func Script(out *screen.Screen, path string, disable []string) int {
-	script, err := scripts.Open(path, disable, 0)
+// Script lists the problems of the script at a path, or of the game in the
+// folder there. It gives the exit code: 1 when it can't run.
+func Path(out *screen.Screen, path string, disable []string) int {
+	script, err := scripts.Open(path, disable)
 	if err != nil {
 		return scripts.Fail(out, err)
 	}

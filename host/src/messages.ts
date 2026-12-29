@@ -8,10 +8,19 @@
 /** One script, by the name `import` would use: "treasure", "lib/treasure". */
 export type ScriptFile = { name: string; source: string };
 
+/** A game's folder: names go from there, with "/" between folders. */
+export type Folder = {
+  scripts: readonly ScriptFile[];
+  /** Every folder in it, as a level may have no scripts. */
+  folders: readonly string[];
+};
+
 export type StartRequest = {
   do: "check" | "start";
-  /** The script to run. Its name is its file's, for the problems. */
-  script: ScriptFile;
+  /** The script to run by itself. Its name is its file's, for the problems. */
+  script?: ScriptFile;
+  /** Or the game to play. It needs no `libraries`: they are in it. */
+  folder?: Folder;
   /** The libraries found so far (Need), or null for one that isn't there. */
   libraries: Readonly<Record<string, string | null>>;
   /** The features to turn off. */
@@ -20,6 +29,12 @@ export type StartRequest = {
   seed: number;
   /** Ticks in a second. */
   ticksPerSecond: number;
+  /** In a game, show what scripts log, and the remarks about their steps. */
+  debug?: boolean;
+  /** The level to begin at, by its ID, whatever the game's script plays. */
+  level?: string;
+  /** Go on with this game (Kept), if it still can be. */
+  kept?: string;
 };
 
 export type GoOnRequest = {
@@ -30,7 +45,12 @@ export type GoOnRequest = {
   now: number;
   /** What came of the files asked for in the last answer. */
   files: readonly FileAnswer[];
+  /** What the player typed, when the last answer had an `ask`. */
+  answer?: string;
 };
+
+/** Asks for all of the game as it is now, to go on with another day. */
+export type KeepRequest = { do: "keep" };
 
 /** A file the script waits for: to read, or to write `text` to. */
 export type FileAsk = { token: string; name: string; text?: string };
@@ -44,11 +64,13 @@ export type FileAnswer = {
   problem?: string;
 };
 
-export type Request = StartRequest | GoOnRequest;
+export type Request = StartRequest | GoOnRequest | KeepRequest;
 
 export type Problem = {
-  /** The script it is in, as in ScriptFile. */
+  /** The script it is in, as in ScriptFile. "" for one that is in none. */
   script: string;
+  /** Then: the file or folder that is wrong, or "" for the game's own. */
+  path?: string;
   line: number;
   /** Where on the line, counting letters from 0. */
   start: number;
@@ -67,9 +89,10 @@ export type Problem = {
 
 /**
  * One line to show. What a script says or logs is "out". What the player of
- * scripts remarks about a step ("item 9 isn't there") is a "note".
+ * scripts remarks about a step ("item 9 isn't there") is a "note". "clear"
+ * takes away all that was shown.
  */
-export type Line = { kind: "out" | "note"; text: string };
+export type Line = { kind: "out" | "note" | "clear"; text: string };
 
 /** Libraries to find first. Then the same request is sent again with them. */
 export type Need = { is: "need"; libraries: string[] };
@@ -86,11 +109,28 @@ export type Going = {
    * asks for one, so what a script does doesn't depend on how fast they come.
    */
   files?: FileAsk[];
+  /**
+   * It waits for the player, who sees this before what they type. No time
+   * passes until the answer comes with the next request.
+   */
+  ask?: { prompt: string };
+  /** The player asked to stop. */
+  stop?: true;
   over?: Over;
 };
 /** The script is over, by `exit` or with nothing left to do. */
-export type Over = { code: number; words?: string };
+export type Over = {
+  code: number;
+  words?: string;
+  /** The game was won, lost or played out: there is nothing to go on with. */
+  ended?: true;
+};
+/** A game to go on with: text for `kept`. */
+export type Kept = { is: "kept"; text: string };
+/** The scripts aren't those the kept game was played with. */
+export type Changed = { is: "changed" };
 /** Something went wrong in here, not in the script. */
 export type Failed = { is: "failed"; why: string };
 
-export type Response = Need | Checked | Refused | Going | Failed;
+export type Response =
+  Need | Checked | Refused | Going | Kept | Changed | Failed;

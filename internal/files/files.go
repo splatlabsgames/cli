@@ -29,7 +29,7 @@ type Mistake string
 
 func (m Mistake) Error() string { return string(m) }
 
-// Folder is a script's folder: all that it can reach.
+// Folder is a script's folder, or a game's: all that it can reach.
 type Folder struct {
 	root *os.Root
 	// path is the folder as the person wrote it, to show.
@@ -45,8 +45,6 @@ func OpenScript(file string) (folder *Folder, name, source string, err error) {
 		return nil, "", "", Mistake(fmt.Sprintf("There is no file called %s.", file))
 	case err != nil:
 		return nil, "", "", fmt.Errorf("%s can't be read: %w", file, reason(err))
-	case info.IsDir():
-		return nil, "", "", Mistake(fmt.Sprintf("%s is a folder. Name one script in it for now, like %s.", file, filepath.Join(file, "hello"+Ending)))
 	case !strings.HasSuffix(file, Ending):
 		return nil, "", "", Mistake(fmt.Sprintf("%s isn't a script: its name has to end with %s.", file, Ending))
 	}

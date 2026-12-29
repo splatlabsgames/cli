@@ -1,0 +1,26 @@
+{
+  "Rosa": {
+    "hello": [
+      "Rock, paper, scissors. First to two!",
+      "My hands are faster than yours."
+    ],
+    "won": "Ha! You read me like a book. Take my medal.",
+    "lost": "Too slow! Talk to me when you want another go.",
+    "again": "You have my medal already. Otto is in the forest."
+  },
+  "Otto": {
+    "hello": "Three in a row wins. You are X, and you go first.",
+    "won": "Three in a row! I never saw it coming.",
+    "lost": [
+      "Three O's in a row. Better luck next time!",
+      "I do this all day, you know."
+    ],
+    "tie": "Nobody wins. Come back and try again.",
+    "again": "You have my medal already. The King is waiting."
+  },
+  "King": {
+    "hello": "I am thinking of a number from 1 to 100. You have seven guesses.",
+    "won": "Remarkable! You have the mind of a king.",
+    "lost": "Out of guesses! Come back when you are wiser."
+  }
+}

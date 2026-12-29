@@ -1,0 +1,39 @@
+{
+  "about": "A hero with no health left loses, after its own last rule",
+  "seconds": 60,
+  "answers": ["attack"],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 1 of 1"
+    },
+    {
+      "text": "1. Attack the dragon"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit the dragon. Health left: 99 of 100."
+    },
+    {
+      "text": "The dragon hits you. Your health: 0 of 1."
+    },
+    {
+      "text": "Ha!"
+    },
+    {
+      "text": "Tell my cat..."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "You are beaten.",
+    "ended": true
+  }
+}

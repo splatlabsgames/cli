@@ -1,0 +1,3 @@
+when the level starts
+  {Game} give a "Potion" to the {Hero}
+end

@@ -1,0 +1,4 @@
+when I start
+  @b = the typed answer to "Bob asks"
+  say "Bob heard @b"
+end

@@ -1,0 +1,47 @@
+{
+  "about": "What starts, and when",
+  "seconds": 60,
+  "answers": ["Ann"],
+  "prints": [
+    {
+      "text": "1 the game",
+      "seconds": 0
+    },
+    {
+      "text": "2 still the game",
+      "seconds": 1
+    },
+    {
+      "text": "3 the hero: who are you?",
+      "seconds": 1.01
+    },
+    {
+      "text": "4 hello, Ann",
+      "seconds": 1.015
+    },
+    {
+      "text": "5 the level",
+      "seconds": 1.025
+    },
+    {
+      "text": "6 a",
+      "seconds": 2.03
+    },
+    {
+      "text": "7 b",
+      "seconds": 2.03
+    },
+    {
+      "text": "8 the game hears that the hero is there",
+      "seconds": 2.04
+    },
+    {
+      "text": "9 and so does the level",
+      "seconds": 2.04
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

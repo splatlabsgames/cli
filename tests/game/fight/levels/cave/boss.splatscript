@@ -1,0 +1,11 @@
+my name = "the big slime"
+my health = 5
+my attack damage = 2
+
+when I get hurt
+  attack the {Hero}
+end
+
+when I am beaten
+  say "Glorp."
+end

@@ -25,8 +25,13 @@ func games(t *testing.T, scripts map[string]string) {
 }
 
 func splatscript(args ...string) (code int, stdout, stderr string) {
+	return typing("", args...)
+}
+
+// typing runs the command with these lines typed into it.
+func typing(lines string, args ...string) (code int, stdout, stderr string) {
 	var out, err bytes.Buffer
-	code = Main(args, &out, &err)
+	code = Main(args, strings.NewReader(lines), &out, &err)
 	return code, out.String(), err.String()
 }
 
@@ -98,10 +103,14 @@ func TestCommands(t *testing.T) {
 
 		{args: "dance", code: 2, has: `no command called "dance"`},
 		{args: "hello.splatscript", code: 2, has: "splatscript run hello.splatscript"},
-		{args: "run", code: 2, has: "Say which script"},
+		{args: "run", code: 2, has: "There is no game in this folder"},
+		{args: "check", code: 2, has: "There is no game in this folder"},
 		{args: "run a b", code: 2, has: "Only one script"},
 		{args: "run nothing.splatscript", code: 2, has: "no file called nothing.splatscript"},
-		{args: "run lib", code: 2, has: "is a folder"},
+		{args: "run lib", code: 2, has: "There is no game in lib."},
+		{args: "run hello.splatscript --debug", code: 2, has: "for a game's folder"},
+		{args: "check hello.splatscript --new", code: 2, has: "--new is only for run"},
+		{args: "run --level", code: 2, has: "--level needs"},
 		{args: "run notes.txt", code: 2, has: "has to end with .splatscript"},
 		{args: "run --fast hello.splatscript", code: 2, has: "no option called --fast"},
 		{args: "run hello.splatscript --disable", code: 2, has: "--disable needs"},

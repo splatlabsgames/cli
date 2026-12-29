@@ -1,0 +1,172 @@
+{
+  "about": "Two levels each have an {enemy1}, and the first is as it was left when the hero is back",
+  "seconds": 60,
+  "answers": [
+    "attack",
+    "go to the second",
+    "attack",
+    "go to the first",
+    "talk",
+    "attack"
+  ],
+  "prints": [
+    {
+      "text": "The Two Enemies"
+    },
+    {
+      "text": "The first level starts."
+    },
+    {
+      "text": "You are in the first level."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Talk to Slime"
+    },
+    {
+      "text": "2. Attack Slime"
+    },
+    {
+      "text": "3. Go to the second"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit Slime. Health left: 1 of 2."
+    },
+    {
+      "text": "Splat!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Talk to Slime"
+    },
+    {
+      "text": "2. Attack Slime"
+    },
+    {
+      "text": "3. Go to the second"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "The second level starts."
+    },
+    {
+      "text": "You are in the second level."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Attack Bat"
+    },
+    {
+      "text": "2. Go to the first"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat Bat."
+    },
+    {
+      "text": "Eek!"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Go to the first"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You are in the first level."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Talk to Slime"
+    },
+    {
+      "text": "2. Attack Slime"
+    },
+    {
+      "text": "3. Go to the second"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You hit me 1 times."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Talk to Slime"
+    },
+    {
+      "text": "2. Attack Slime"
+    },
+    {
+      "text": "3. Go to the second"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "You beat Slime."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "Both are beaten!",
+    "ended": true
+  }
+}

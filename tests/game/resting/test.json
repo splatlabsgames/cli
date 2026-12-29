@@ -1,0 +1,99 @@
+{
+  "about": "A level's waits stand still while the hero is away, and a rule goes on after its play",
+  "seconds": 60,
+  "answers": ["go to the b", "look", "2"],
+  "prints": [
+    {
+      "text": "The door creaks.",
+      "seconds": 0.015
+    },
+    {
+      "text": "",
+      "seconds": 0.025
+    },
+    {
+      "text": "1. Look at the door",
+      "seconds": 0.025
+    },
+    {
+      "text": "2. Go to the b",
+      "seconds": 0.025
+    },
+    {
+      "text": "q. Stop playing",
+      "seconds": 0.025
+    },
+    {
+      "text": "",
+      "seconds": 0.03
+    },
+    {
+      "text": "b waits",
+      "seconds": 0.035
+    },
+    {
+      "text": "",
+      "seconds": 3.05
+    },
+    {
+      "text": "1. Look at the door",
+      "seconds": 3.05
+    },
+    {
+      "text": "2. Go to the b",
+      "seconds": 3.05
+    },
+    {
+      "text": "q. Stop playing",
+      "seconds": 3.05
+    },
+    {
+      "text": "",
+      "seconds": 3.055
+    },
+    {
+      "text": "A second in a",
+      "seconds": 4.015
+    },
+    {
+      "text": "It's shut.",
+      "seconds": 5.055
+    },
+    {
+      "text": "",
+      "seconds": 5.055
+    },
+    {
+      "text": "1. Look at the door",
+      "seconds": 5.055
+    },
+    {
+      "text": "2. Go to the b",
+      "seconds": 5.055
+    },
+    {
+      "text": "q. Stop playing",
+      "seconds": 5.055
+    },
+    {
+      "text": "",
+      "seconds": 5.06
+    },
+    {
+      "text": "b goes on",
+      "seconds": 5.065
+    },
+    {
+      "text": "",
+      "seconds": 5.08
+    },
+    {
+      "text": "1. Go to the a",
+      "seconds": 5.08
+    },
+    {
+      "text": "q. Stop playing",
+      "seconds": 5.08
+    }
+  ]
+}

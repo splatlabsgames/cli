@@ -1,0 +1,5 @@
+{
+  "about": "With more than one level, a game's script has to say which is first",
+  "seconds": 1,
+  "problems": [":0 error terminal/which-level"]
+}

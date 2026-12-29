@@ -1,10 +1,11 @@
-// Package screen writes to the terminal.
+// Package screen writes to the terminal, and reads what is typed there.
 package screen
 
 import (
 	"bufio"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"unicode"
 
@@ -13,13 +14,35 @@ import (
 
 // Screen writes what a script says to stdout, and what is wrong to stderr.
 type Screen struct {
+	in       *bufio.Reader
 	out, err *bufio.Writer
-	broken   bool
+	// typedHere says that a person types, and so sees it already.
+	typedHere bool
+	// clears says that what is shown can be taken away again.
+	clears bool
+	broken bool
+	// lines has what is typed, once a line is waited for.
+	lines chan typed
 }
 
-// New is a screen that writes to these.
-func New(stdout, stderr io.Writer) *Screen {
-	return &Screen{out: bufio.NewWriter(stdout), err: bufio.NewWriter(stderr)}
+// New is a screen that reads and writes these.
+func New(stdin io.Reader, stdout, stderr io.Writer) *Screen {
+	return &Screen{
+		in:        bufio.NewReader(stdin),
+		out:       bufio.NewWriter(stdout),
+		err:       bufio.NewWriter(stderr),
+		typedHere: isTerminal(stdin),
+		clears:    isTerminal(stdout) && os.Getenv("TERM") != "dumb" && takesCommands(stdout),
+	}
+}
+
+func isTerminal(stream any) bool {
+	file, ok := stream.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := file.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 // Out writes some of the program's own words, as they are.
@@ -37,9 +60,90 @@ func (s *Screen) Error(line string) { s.Note("splatscript: " + line) }
 // Problem writes something that is wrong in a script, and where: in a form
 // that many editors and terminals make a link of.
 func (s *Screen) Problem(file string, problem engine.Problem) {
-	s.Note(fmt.Sprintf("%s:%d:%d: %s: %s", file, problem.Line, problem.Start+1, problem.Severity, problem.Message))
+	at := file
+	if problem.Line > 0 {
+		at = fmt.Sprintf("%s:%d:%d", file, problem.Line, problem.Start+1)
+	}
+	s.Note(fmt.Sprintf("%s: %s: %s", at, problem.Severity, problem.Message))
 	if problem.Suggestion != "" {
 		s.Note("  Try: " + strings.TrimSpace(problem.Suggestion))
+	}
+}
+
+// Clear takes away what is shown, in a terminal. In a file it stays.
+func (s *Screen) Clear() {
+	if s.clears {
+		s.write(s.out, "\x1b[H\x1b[2J")
+	}
+}
+
+type typed struct {
+	line string
+	ok   bool
+}
+
+// mostTyped is more than anyone types on a line. The rest of it is dropped.
+const mostTyped = 10_000
+
+// Ask shows a prompt and waits for a line. It gives false when there are no
+// more to come, or when something else comes first, on until.
+func (s *Screen) Ask(prompt string, until <-chan struct{}) (line string, ok bool) {
+	s.write(s.out, Clean(prompt))
+	s.Flush()
+	if s.lines == nil {
+		s.lines = make(chan typed)
+		go s.read()
+	}
+	var given typed
+	select {
+	case given = <-s.lines:
+	case <-until:
+	}
+	if !given.ok {
+		// The prompt is still on its line.
+		s.write(s.out, "\n")
+	} else if !s.typedHere {
+		s.write(s.out, Clean(given.line)+"\n")
+	}
+	return given.line, given.ok
+}
+
+// read hands on each line as it is asked for.
+func (s *Screen) read() {
+	for {
+		var line []byte
+		for {
+			part, more, err := s.in.ReadLine()
+			if err != nil {
+				for {
+					s.lines <- typed{}
+				}
+			}
+			line = append(line, part[:min(len(part), mostTyped-len(line))]...)
+			if !more {
+				break
+			}
+		}
+		s.lines <- typed{line: strings.ToValidUTF8(string(line), ""), ok: true}
+	}
+}
+
+// Yes asks something to answer with yes or no. ok is false when there is no
+// answer, as in Ask.
+func (s *Screen) Yes(question string, until <-chan struct{}) (yes, ok bool) {
+	s.Say(question)
+	for {
+		line, ok := s.Ask("(y/n) ", until)
+		if !ok {
+			return false, false
+		}
+		switch strings.ToLower(strings.TrimSpace(line)) {
+		case "y", "yes":
+			return true, true
+		case "n", "no":
+			return false, true
+		}
+		s.Say("Type y or n.")
 	}
 }
 

@@ -1,0 +1,23 @@
+{
+  "about": "It begins at the level that was asked for",
+  "seconds": 60,
+  "level": "Red-Cave",
+  "prints": [
+    {
+      "text": "Hi"
+    },
+    {
+      "text": "At red cave"
+    },
+    {
+      "text": "There is first"
+    },
+    {
+      "text": "There is red cave"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

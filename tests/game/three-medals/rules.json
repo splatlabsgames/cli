@@ -1,0 +1,16 @@
+{
+  "beats": { "rock": "scissors", "paper": "rock", "scissors": "paper" },
+  "board": [".", ".", ".", ".", ".", ".", ".", ".", "."],
+  "rows": { "top": 0, "middle": 3, "bottom": 6 },
+  "columns": { "left": 1, "middle": 2, "right": 3 },
+  "lines": [
+    [1, 2, 3],
+    [4, 5, 6],
+    [7, 8, 9],
+    [1, 4, 7],
+    [2, 5, 8],
+    [3, 6, 9],
+    [1, 5, 9],
+    [3, 5, 7]
+  ]
+}

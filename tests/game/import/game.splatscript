@@ -1,0 +1,5 @@
+import "speech"
+
+when the game starts
+  greet with "you"
+end

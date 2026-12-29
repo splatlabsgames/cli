@@ -4,23 +4,30 @@ What a script does in a terminal. The Go program in [`internal`](../internal) ru
 with the engine it carries, and [`host`](../host) runs them in Node. Another way to run Splat Script can be held to them too.
 
 A folder with a `test.json` in it is a test. Its script is `main.splatscript`,
-and any others are libraries it can import. Other `.json` and `.txt` files are for it
-to read. `test.json` has:
+and any others are libraries it can import. A folder without a `main.splatscript` is
+a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has:
 
 - `about`: what it is a test of.
 - `seconds`: how long it runs, if it isn't over sooner. There are 200 ticks in
   a second.
 - `disable`: parts of the language that are turned off, like `["import"]`.
 - `seed`: what its chances come from. It is 1 when it isn't there.
+- `answers`: what the player types, in order, for questions and the menu. The test
+  is over when it asks and there are none left. No time passes while it asks.
+- `level`: the level to begin a game at.
+- `debug`: whether a game shows what its scripts log.
 - `problems`: what checking it finds, in order, as the script, line and problem:
-  `"main:2 error lex.open-quote"`. With an error it doesn't run.
+  `"main:2 error lex.open-quote"`. A problem with a file or folder has its path, and
+  line 0. With an error it doesn't run.
 - `prints`: the lines it writes, in order. One with `seconds` is written at just
-  that time.
+  that time. Clearing the screen is the line `(the screen is cleared)`.
 - `notes`: the remarks about its steps, like dividing by 0. They are written the
   same way.
 - `saved`: the files it writes, by name, and what is in each at the end.
-- `over`: how it ends: its `code`, and the `words` it gave to `exit`. When it
-  isn't there, the script is still going, or never started.
+- `over`: how it ends: its `code`, and the `words` it gave to `exit`, or that a game
+  was won or lost with. `ended` is true for a game that was won, lost or played out,
+  and so can't be gone on with. When there is no `over`, the script is still going,
+  or never started.
 
 The ones in `spec` are the examples of the
 [specification](https://splatscript.com/spec/) that make sense in a terminal.

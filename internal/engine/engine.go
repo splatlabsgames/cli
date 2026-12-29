@@ -92,19 +92,26 @@ func (e *Engine) Start(script Start) (Answer, error) {
 	return e.ask(startRequest{Do: "start", Start: script})
 }
 
-// GoOn runs the script for some ticks. now is the time to tell it, and files
-// are the answers to those it asked for.
-func (e *Engine) GoOn(ticks int, now time.Time, files []FileAnswer) (Answer, error) {
+// GoOn runs the script for some ticks.
+func (e *Engine) GoOn(turn Turn) (Answer, error) {
+	files := turn.Files
 	if files == nil {
 		files = []FileAnswer{}
 	}
-	_, east := now.Zone()
+	_, east := turn.Now.Zone()
 	return e.ask(goOnRequest{
-		Do:    "go-on",
-		Ticks: ticks,
-		Now:   now.UnixMilli() + int64(east)*1000,
-		Files: files,
+		Do:     "go-on",
+		Ticks:  turn.Ticks,
+		Now:    turn.Now.UnixMilli() + int64(east)*1000,
+		Files:  files,
+		Answer: turn.Typed,
 	})
+}
+
+// Keep gives all of the game as it is now, for Start to go on with.
+func (e *Engine) Keep() (string, error) {
+	answer, err := e.ask(keepRequest{Do: "keep"})
+	return answer.Text, err
 }
 
 type startRequest struct {
@@ -113,10 +120,15 @@ type startRequest struct {
 }
 
 type goOnRequest struct {
-	Do    string       `json:"do"`
-	Ticks int          `json:"ticks"`
-	Now   int64        `json:"now"`
-	Files []FileAnswer `json:"files"`
+	Do     string       `json:"do"`
+	Ticks  int          `json:"ticks"`
+	Now    int64        `json:"now"`
+	Files  []FileAnswer `json:"files"`
+	Answer *string      `json:"answer,omitempty"`
+}
+
+type keepRequest struct {
+	Do string `json:"do"`
 }
 
 func (e *Engine) ask(request any) (Answer, error) {

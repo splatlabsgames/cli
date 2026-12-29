@@ -1,0 +1,11 @@
+when the game starts
+  say "The Two Enemies"
+  play the {first}
+end
+
+when {enemy1} is beaten
+  @beaten = @beaten + 1
+  if @beaten == 2
+    {Game} is won with "Both are beaten!"
+  end
+end

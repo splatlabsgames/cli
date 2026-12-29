@@ -1,0 +1,133 @@
+import "champions"
+
+my @board = empty list
+
+when the {Hero} talks to me
+  if "Otto" is in @medals
+    speak with "Otto", "again"
+  else
+    speak with "Otto", "hello"
+    @result = three in a row
+    speak with "Otto", @result
+    if @result == "won"
+      give a medal with "Otto"
+    end
+  end
+
+  if "Otto" is in @medals
+    play the {castle}
+  end
+end
+
+# Plays one game. Gives back "won", "lost" or "tie", for the hero.
+learn three in a row
+  @board = @rules.board
+  repeat
+    draw the board
+    hero moves
+    if (has a line with "X") == yes
+      draw the board
+      give back "won"
+    end
+    @free = free squares
+    if @free is empty
+      draw the board
+      give back "tie"
+    end
+    otto moves
+    if (has a line with "O") == yes
+      draw the board
+      give back "lost"
+    end
+  end
+end
+
+learn to draw the board
+  draw row with @board.1, @board.2, @board.3
+  draw row with @board.4, @board.5, @board.6
+  draw row with @board.7, @board.8, @board.9
+end
+
+learn to draw row with @a, @b, @c
+  say "  @a @b @c"
+end
+
+# The hero types a place, like "top left" or "middle right".
+learn hero moves
+  @rows = @rules.rows
+  @columns = @rules.columns
+  @square = 0
+  repeat until @square > 0
+    @typed = the typed answer to "Where? Say a row and a column, like: top left"
+    @parts = the words in @typed
+    @row = @parts.1
+    @column = @parts.2
+    if @row is in @rows and @column is in @columns
+      @square = @rows.@row + @columns.@column
+      if @board.@square != "."
+        say "That one is taken."
+        @square = 0
+      end
+    else
+      say "Rows are top, middle and bottom. Columns are left, middle and right."
+    end
+  end
+  @board.@square = "X"
+end
+
+# Otto wins if he can, blocks if he must, and picks any free square if not.
+learn otto moves
+  @square = last gap with "O"
+  if @square == nothing
+    @square = last gap with "X"
+  end
+  if @square == nothing
+    @square = a random one of @free
+  end
+  @board.@square = "O"
+end
+
+learn free squares
+  @found = empty list
+  repeat for @place, @mark in @board
+    if @mark == "."
+      add @place to @found
+    end
+  end
+  give back @found
+end
+
+learn has a line with @mark
+  @lines = @rules.lines
+  repeat for @line in @lines
+    if (how many with @mark, @line) == 3
+      give back yes
+    end
+  end
+  give back no
+end
+
+# The empty square in a line that has two of this mark, or nothing.
+learn last gap with @mark
+  @lines = @rules.lines
+  repeat for @line in @lines
+    if (how many with @mark, @line) == 2 and (how many with ".", @line) == 1
+      repeat for @place in @line
+        if @board.@place == "."
+          give back @place
+        end
+      end
+    end
+  end
+  give back nothing
+end
+
+learn how many with @mark, @line
+  @total = 0
+  repeat for @place in @line
+    if @board.@place == @mark
+      @total = @total + 1
+    end
+  end
+  give back @total
+end

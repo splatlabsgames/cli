@@ -1,0 +1,54 @@
+{
+  "about": "Coins and things to carry",
+  "seconds": 60,
+  "prints": [
+    {
+      "text": "You get 5 coins."
+    },
+    {
+      "text": "You get: Map."
+    },
+    {
+      "text": "You get: map."
+    },
+    {
+      "text": "You get 1 coin."
+    },
+    {
+      "text": "2 maps, 6 coins"
+    },
+    {
+      "text": "Rich"
+    },
+    {
+      "text": "No lamp"
+    },
+    {
+      "text": "You get: Lamp."
+    },
+    {
+      "text": "You lose: Map."
+    },
+    {
+      "text": "You lose 6 coins."
+    },
+    {
+      "text": "You get 7 coins."
+    },
+    {
+      "text": "You get: Lamp."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Coins: 7   Bag: Map, Lamp (2)"
+    },
+    {
+      "text": "1. Look at the cat"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

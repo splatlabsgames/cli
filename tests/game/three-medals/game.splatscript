@@ -1,0 +1,24 @@
+when the game starts
+  @dialog = the json of "dialog.json"
+  @rules = the json of "rules.json"
+  if @dialog == nothing or @rules == nothing
+    exit "This game needs dialog.json and rules.json.", 1
+  end
+
+  @scores = the json of "scores.json"
+  if @scores == nothing
+    @scores = empty record
+  end
+
+  @medals = empty list
+  say "Three champions. Three games. Three medals."
+  play the {village}
+end
+
+when "medal"
+  @count = the number of @medals
+  say "Your medals: @medals. That makes @count of 3."
+  if @count == 3
+    {Game} is won with "All three medals! The crown is yours, @name."
+  end
+end

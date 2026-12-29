@@ -1,0 +1,4 @@
+when I join
+  @name = the typed answer to "3 the hero: who are you?"
+  say "4 hello, @name"
+end

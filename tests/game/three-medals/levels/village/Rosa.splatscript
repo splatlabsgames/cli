@@ -1,0 +1,42 @@
+import "champions"
+
+my @mine = 0
+my @yours = 0
+
+when the {Hero} talks to me
+  if "Rosa" is in @medals
+    speak with "Rosa", "again"
+  else
+    speak with "Rosa", "hello"
+    throw hands
+    if @yours == 2
+      speak with "Rosa", "won"
+      give a medal with "Rosa"
+    else
+      speak with "Rosa", "lost"
+    end
+  end
+
+  if "Rosa" is in @medals
+    play the {forest}
+  end
+end
+
+learn to throw hands
+  @mine = 0
+  @yours = 0
+  @beats = @rules.beats
+  repeat until @mine == 2 or @yours == 2
+    @pick = the answer to "Your hand?" with "rock", "paper", "scissors"
+    @hand = a random one of "rock", "paper", "scissors"
+    if @pick == @hand
+      say "We both picked @hand. Again!"
+    else if @beats.@pick == @hand
+      @yours = @yours + 1
+      say "Your @pick beats my @hand. You @yours, me @mine."
+    else
+      @mine = @mine + 1
+      say "My @hand beats your @pick. You @yours, me @mine."
+    end
+  end
+end

@@ -1,0 +1,9 @@
+when the game starts
+  say "Tick"
+  clear the screen
+end
+
+after 2 seconds
+  say "Tock"
+  exit "Done", 3
+end

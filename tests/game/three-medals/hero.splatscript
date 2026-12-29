@@ -1,0 +1,6 @@
+when I join
+  @name = the typed answer to "What's your name?"
+  if @name == ""
+    @name = "Traveler"
+  end
+end

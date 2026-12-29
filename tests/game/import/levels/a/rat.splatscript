@@ -1,0 +1,7 @@
+import "lib/fight"
+import "speech"
+
+when I start
+  greet with "from the rat"
+  strike
+end

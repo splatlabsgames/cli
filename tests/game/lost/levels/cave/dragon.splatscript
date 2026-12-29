@@ -1,0 +1,6 @@
+my health = 100
+
+when I get hurt
+  attack the {Hero}
+  say "Ha!"
+end

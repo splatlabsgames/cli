@@ -11,6 +11,7 @@ import (
 
 	"github.com/splatlabsgames/cli/internal/check"
 	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/run"
 	"github.com/splatlabsgames/cli/internal/screen"
 )
@@ -27,23 +28,29 @@ const (
 
 const help = `splatscript runs games written in Splat Script.
 
-  splatscript run hello.splatscript     Runs a script
-  splatscript check hello.splatscript   Lists its problems, and runs nothing
+  splatscript run my-game               Plays the game in a folder
+  splatscript run hello.splatscript     Runs one script
+  splatscript check my-game             Lists the problems, and runs nothing
   splatscript help                      Shows this
   splatscript version                   Shows which version this is
+
+Without a name, run and check use the game in the folder you are in.
 
 Options for run and check:
   --disable files,exit    Turns parts of the language off. A script that uses
                           one doesn't start. They are import, files and exit
 Options for run:
   --seed 7                Picks the same chances each time
+  --new                   Begins again, without what the game kept and wrote
+  --debug                 Shows what a game's scripts log
+  --level second          Begins at that level, to try it out
 
 Learn the language at https://splatscript.com
 `
 
 // Main runs the command that args name, and gives its exit code.
-func Main(args []string, stdout, stderr io.Writer) int {
-	out := screen.New(stdout, stderr)
+func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	out := screen.New(stdin, stdout, stderr)
 	defer out.Flush()
 	wrong := func(format string, given ...any) int {
 		out.Error(fmt.Sprintf(format, given...))
@@ -67,25 +74,35 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		if strings.HasSuffix(asked.command, ".splatscript") {
 			return wrong("To run a script, write: splatscript run %s", asked.command)
 		}
+		if files.IsGame(asked.command) {
+			return wrong("To play a game, write: splatscript run %s", asked.command)
+		}
 		return wrong("There is no command called %q. Write \"splatscript help\" to see them all.", asked.command)
 	}
-	if len(asked.paths) == 0 {
-		return wrong("Say which script to %s, like: splatscript %s hello.splatscript", asked.command, asked.command)
-	}
 	if len(asked.paths) > 1 {
-		return wrong("Only one script can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
+		return wrong("Only one script or folder can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
+	}
+	path := "."
+	if len(asked.paths) == 1 {
+		path = asked.paths[0]
 	}
 	if asked.command == "check" {
-		if asked.seed != nil {
-			return wrong("--seed is only for run.")
+		if asked.onlyRun != "" {
+			return wrong("%s is only for run.", asked.onlyRun)
 		}
-		return check.Script(out, asked.paths[0], asked.disable)
+		return check.Path(out, path, asked.disable)
 	}
 	seed := rand.Int32()
 	if asked.seed != nil {
 		seed = *asked.seed
 	}
-	return run.Script(out, asked.paths[0], run.Options{Disable: asked.disable, Seed: seed})
+	return run.Path(out, path, run.Options{
+		Disable: asked.disable,
+		Seed:    seed,
+		New:     asked.begin,
+		Debug:   asked.debug,
+		Level:   asked.level,
+	})
 }
 
 type request struct {
@@ -93,7 +110,11 @@ type request struct {
 	paths         []string
 	disable       []string
 	seed          *int32
+	begin, debug  bool
+	level         string
 	help, version bool
+	// onlyRun is an option that was given and is only for run.
+	onlyRun string
 }
 
 // parse reads the words of the command line. Options can go anywhere. After
@@ -130,6 +151,19 @@ func parse(args []string) (request, error) {
 			asked.help = true
 		case "-v", "--version":
 			asked.version = true
+		case "--new":
+			asked.begin, asked.onlyRun = true, name
+		case "--debug":
+			asked.debug, asked.onlyRun = true, name
+		case "--level":
+			level, err := next("the name of a level")
+			if err != nil {
+				return asked, err
+			}
+			if level == "" {
+				return asked, fmt.Errorf("--level needs the name of a level after it.")
+			}
+			asked.level, asked.onlyRun = level, name
 		case "--disable":
 			list, err := next("the name of what to turn off")
 			if err != nil {
@@ -153,7 +187,7 @@ func parse(args []string) (request, error) {
 				return asked, fmt.Errorf("--seed needs a whole number from 0 to 2147483647, not %q.", text)
 			}
 			small := int32(seed)
-			asked.seed = &small
+			asked.seed, asked.onlyRun = &small, name
 		default:
 			return asked, fmt.Errorf("There is no option called %s. Write \"splatscript help\" to see them all.", name)
 		}

@@ -1,0 +1,23 @@
+{
+  "about": "Two scripts that ask at once are answered one after the other",
+  "seconds": 60,
+  "answers": ["one", "two"],
+  "prints": [
+    {
+      "text": "Ann asks"
+    },
+    {
+      "text": "Ann heard one"
+    },
+    {
+      "text": "Bob asks"
+    },
+    {
+      "text": "Bob heard two"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

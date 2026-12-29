@@ -30,6 +30,12 @@ export type SharedTest = {
   seconds: number;
   disable?: string[];
   seed?: number;
+  /** What the player types, in order. The test is over when it runs out. */
+  answers?: string[];
+  /** The level to begin at. */
+  level?: string;
+  /** With what the scripts of a game log. */
+  debug?: boolean;
   /** Each problem, as "main:2 error lex.open-quote". */
   problems?: string[];
   /** What it writes. */
@@ -85,26 +91,60 @@ export function readShared(name: string): {
   };
 }
 
-const problemLine = ({ script, line, severity, code }: Problem) =>
-  `${script}:${line} ${severity} ${code}`;
+const problemLine = ({ script, path, line, severity, code }: Problem) =>
+  `${path ?? script}:${line} ${severity} ${code}`;
 
-/** Checks and runs the script "main", a tick at a time. */
+/** The folders these scripts are in, and the ones those are in. */
+const foldersOf = (scripts: Scripts) => [
+  ...new Set(
+    [...scripts.keys()].flatMap((name) => {
+      const parts = name.split("/").slice(0, -1);
+      return parts.map((_, at) => parts.slice(0, at + 1).join("/"));
+    }),
+  ),
+];
+
+/** The request to check or start the script "main", or a game with none. */
+export const requestFor = (
+  scripts: Scripts,
+  {
+    disable = [],
+    seed = 1,
+    level,
+    debug,
+  }: Pick<SharedTest, "disable" | "seed" | "level" | "debug">,
+): Omit<StartRequest, "do"> => ({
+  ...(scripts.has("main")
+    ? { script: { name: "main", source: scripts.get("main")! } }
+    : {
+        folder: {
+          scripts: [...scripts].map(([name, source]) => ({ name, source })),
+          folders: foldersOf(scripts),
+        },
+      }),
+  libraries: {},
+  disable,
+  seed,
+  ticksPerSecond: TICKS_PER_SECOND,
+  ...(level === undefined ? {} : { level }),
+  ...(debug === undefined ? {} : { debug }),
+});
+
+/** Checks and runs a test's script or game, a tick at a time. */
 export function play(
   scripts: Scripts,
-  { seconds, disable = [], seed = 1 }: SharedTest,
+  wanted: Omit<SharedTest, "about">,
   files: Scripts = new Map(),
 ): Played {
+  const { seconds, answers = [] } = wanted;
   const host = createHost();
   const libraries: Record<string, string | null> = {};
   const ask = (what: StartRequest["do"]) => {
     for (;;) {
       const answer = host.ask({
+        ...requestFor(scripts, wanted),
         do: what,
-        script: { name: "main", source: scripts.get("main")! },
         libraries,
-        disable,
-        seed,
-        ticksPerSecond: TICKS_PER_SECOND,
       });
       if (answer.is !== "need") return answer;
       for (const name of answer.libraries)
@@ -122,11 +162,24 @@ export function play(
   };
   let came: FileAnswer[] = [];
   if (ask("start").is === "refused") return played;
+  let typed: string | undefined;
+  let answered = 0;
   for (let tick = 0; tick < seconds * TICKS_PER_SECOND; tick += 1) {
-    const answer = host.ask({ do: "go-on", ticks: 1, now: 0, files: came });
+    const answer = host.ask({
+      do: "go-on",
+      ticks: 1,
+      now: 0,
+      files: came,
+      ...(typed === undefined ? {} : { answer: typed }),
+    });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
     for (const line of answer.lines)
-      played.lines.push({ ...line, seconds: tick / TICKS_PER_SECOND });
+      played.lines.push({
+        ...(line.kind === "clear"
+          ? { kind: "out", text: "(the screen is cleared)" }
+          : line),
+        seconds: tick / TICKS_PER_SECOND,
+      });
     came = (answer.files ?? []).map(({ token, name, text }) => {
       if (text !== undefined) played.saved[name] = text;
       return {
@@ -138,6 +191,9 @@ export function play(
       };
     });
     if (answer.over) return { ...played, over: answer.over };
+    typed = undefined;
+    if (answer.stop || (answer.ask && answered === answers.length)) break;
+    if (answer.ask) typed = answers[answered++];
   }
   return played;
 }

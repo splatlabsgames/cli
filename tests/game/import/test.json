@@ -1,0 +1,25 @@
+{
+  "about": "Scripts share a library, which can use any script's words",
+  "seconds": 60,
+  "prints": [
+    {
+      "text": "Hello, you"
+    },
+    {
+      "text": "You get 1 coin."
+    },
+    {
+      "text": "Hello, from the rat"
+    },
+    {
+      "text": "You get 1 coin."
+    },
+    {
+      "text": "The rat hits you. Your health: 9 of 10."
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

@@ -1,0 +1,7 @@
+when the {Hero} talks to me
+  say "Hello!"
+end
+
+when the {Hero} looks at me
+  say "She waves."
+end
