@@ -1,9 +1,7 @@
-when I start
-  log "before"
-  leave with 3
-  log "after"
-end
+my @riddles = the lines of "riddles.txt"
 
-learn to leave with @code
-  exit "Goodbye!", @code
+when I start
+  @count = the number of @riddles
+  log "@count riddles"
+  log "(@riddles.1)"
 end

@@ -1,0 +1,9 @@
+when I start
+  log "before"
+  leave with 3
+  log "after"
+end
+
+learn to leave with @code
+  exit "Goodbye!", @code
+end

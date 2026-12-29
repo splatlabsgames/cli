@@ -3,11 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "before"
+      "text": "2 riddles"
+    },
+    {
+      "text": "What has hands but can't clap?"
     }
   ],
   "over": {
-    "words": "Goodbye!",
-    "code": 3
+    "code": 0
   }
 }
