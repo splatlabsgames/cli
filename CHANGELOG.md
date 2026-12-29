@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.4.0 (2026-12-29)
+
 - Families. A script in a new `families` folder, like `families/goblins.splatscript`, is
   shared by every thing that says `my family = {goblins}` at the top of its own script:
   its settings, rules, functions and `my @variables`. The thing's own script wins, and
