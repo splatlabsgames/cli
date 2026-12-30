@@ -1,12 +1,16 @@
-learn to pair with @first, @second
-  local @line = @first
-  @line = "(@line), (@second)"
-  give back @line
-end
-
 when I start
-  @line = 1
-  @names = pair with "Ann", "Bo"
-  log "@names"
-  log "\@line is still @line"
+  if @count == 0
+    log "nothing is 0"
+  end
+  @name = "Ann"
+  if @name == "ANN "
+    log "capitals don't matter"
+  end
+  @three = "3.0"
+  if @three == 3
+    log "\"3.0\" is 3"
+  end
+  if @count == no
+    log "nothing is not no"
+  end
 end

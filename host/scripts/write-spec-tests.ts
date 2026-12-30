@@ -1,8 +1,8 @@
 /**
- * Writes the specification's examples to tests/spec, from the clone of
- * github.com/splatlabsgames/splat-script that is named:
+ * Writes the specification's examples to tests/spec, from the pages that come
+ * with the version of the language in package.json:
  *
- *   pnpm spec:tests ../splat-script
+ *   pnpm spec:tests
  *
  * Its pages were written for a village, with people and doors, at 20 ticks a
  * second. An example fits when it reads as cleanly in a terminal, and writes
@@ -10,43 +10,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import {
-  play,
-  printed,
-  SHARED,
-  type Printed,
-  type SharedTest,
-} from "../test/support/shared";
+  SPEC_FOLDER,
+  specPages,
+  specScripts,
+} from "@splatlabsgames/splat-script/spec";
 
-/** What the language's own tests read its pages with. */
-type SpecReader = {
-  specPages(folder: string): Map<string, string>;
-  specScripts(
-    file: string,
-    page: string,
-  ): {
-    scripts: readonly { who: string; source: string }[];
-    libraries: ReadonlyMap<string, string>;
-    files: ReadonlyMap<string, string>;
-    logs?: readonly Printed[];
-    seconds: number;
-  }[];
-};
-
-const clone = process.argv[2];
-if (!clone) {
-  console.error(
-    "Name a clone of splat-script: pnpm spec:tests ../splat-script",
-  );
-  process.exit(2);
-}
-const language = path.resolve(clone, "packages/splat-script");
-const { specPages, specScripts } = (await import(
-  pathToFileURL(path.join(language, "test/support/spec.ts")).href
-)) as SpecReader;
+import { play, printed, SHARED, type SharedTest } from "../test/support/shared";
 
 const folder = path.join(SHARED, "spec");
 fs.rmSync(folder, { recursive: true, force: true });
@@ -59,7 +31,7 @@ function write(file: string, text: string) {
 
 let examples = 0;
 let fit = 0;
-for (const [file, text] of specPages(path.join(language, "spec"))) {
+for (const [file, text] of specPages(SPEC_FOLDER)) {
   const page = file.replace(".md", "");
   let number = 0;
   for (const { scripts: cast, libraries, files, logs, seconds } of specScripts(

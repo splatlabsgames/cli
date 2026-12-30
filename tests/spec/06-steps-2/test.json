@@ -11,7 +11,7 @@
   ],
   "notes": [
     {
-      "text": "yes can't go in a list, so nothing was added to @l"
+      "text": "@l holds numbers, and yes is yes or no, so nothing was added"
     },
     {
       "text": "@l.7 wasn't changed: there's no place 7 in a list of 2 values"

@@ -1,6 +1,5 @@
 when I start
-  @l = empty list
-  add 1 to @l
+  @l = [1]
   add 2 to @l
   add 2 to @l
   add yes to @l

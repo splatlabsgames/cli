@@ -3,13 +3,10 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "nothing is 0"
+      "text": "no"
     },
     {
-      "text": "capitals don't matter"
-    },
-    {
-      "text": "\"3.0\" is 3"
+      "text": "yes"
     }
   ],
   "over": {

@@ -56,7 +56,11 @@ with `0.`, any release may change how it works.
 - In a game with a `window.splatscript`, that script is the window's and no longer a
   library to import, and nothing else in the game can be called `window`.
 
-- It runs Splat Script 0.10.0, which has the window's words.
+- It runs Splat Script 0.10.0, which has the window's words. A list is written in
+  square brackets, `@pets = ["cat", "dog"]`, and can hold yes and no, other lists and
+  records. A whole record is written in two curly brackets,
+  `@baker = {{ name: "Alice", age: 23 }}`. Both can go on over several lines. A list
+  written with bare commas, `@pets = "cat", "dog"`, still runs.
 
 - On Linux, a game with a window needs WebKitGTK. The Linux program no longer runs on a
   system without glibc, like Alpine.

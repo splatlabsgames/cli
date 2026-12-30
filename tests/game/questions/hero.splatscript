@@ -5,7 +5,7 @@ when I join
   end
   @color = the answer to "Which color?" with "red", "blue"
   say "@color"
-  @pets = "cat", "dragon", "dog"
+  @pets = ["cat", "dragon", "dog"]
   @pet = the answer to "Which pet, for @color?" with @pets
   if @pet is in @pets
     say "@pet"

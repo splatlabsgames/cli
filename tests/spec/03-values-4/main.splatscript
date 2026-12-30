@@ -1,9 +1,12 @@
 when I start
-  @ann.name = "Ann"
-  @bo.name = "Bo"
-  @people = @ann, @bo
-  @people.2.name = "Bob"
-  repeat for @person in @people
-    log "(@person.name)"
+  @prices.Bread = 3
+  @prices.Cake = 8
+  repeat for @what, @price in @prices
+    log "@what costs @price"
   end
+  if "cake" is in @prices
+    log "There is cake"
+  end
+  @names = the names in @prices
+  log "@names"
 end

@@ -1,12 +1,12 @@
 when I start
-  @prices.Bread = 3
-  @prices.Cake = 8
-  repeat for @what, @price in @prices
-    log "@what costs @price"
-  end
-  if "cake" is in @prices
-    log "There is cake"
-  end
-  @names = the names in @prices
-  log "@names"
+  @baker = {{ name: "Alice", age: 23, met: no }}
+  log "(@baker.name) is (@baker.age)"
+  @room = {{
+    name: "Cellar",
+    exits: ["up", "down"],
+    "Mill door": {{ locked: yes, key: "brass" }},
+  }}
+  log "(@room.exits)"
+  @door = @room."Mill door"
+  log "(@door.key)"
 end

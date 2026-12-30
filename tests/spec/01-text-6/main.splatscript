@@ -1,5 +1,9 @@
+learn to pair with @first, @second
+  give back [@first, @second]
+end
+
 when I start
-  wait half a second
-  wait a second
-  log "Go"
+  @names = pair with "Ann",
+    "Bo"
+  log "@names"
 end

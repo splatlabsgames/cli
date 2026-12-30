@@ -2,7 +2,7 @@ when I start
   repeat for @n from 5 to 1 by 2
     log "@n"
   end
-  @months = "Jan", "Feb", "Mar"
+  @months = ["Jan", "Feb", "Mar"]
   repeat for @n, @month in @months
     log "@n @month"
     if @month == "Feb"

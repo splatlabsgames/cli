@@ -1,7 +1,10 @@
 when I start
-  @months = "Jan", "Feb", "Mar"
+  @months = ["Jan", "Feb", "Mar"]
   log "@months"
   @size = the number of @months
   @second = item 2 of @months
   log "@size months, and the 2nd is @second"
+  @grid = [[1, 0], [0, 1]]
+  log "@grid"
+  log "(@grid.2.2)"
 end

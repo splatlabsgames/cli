@@ -3,16 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "Bread costs 3"
+      "text": "Alice is 23"
     },
     {
-      "text": "Cake costs 8"
+      "text": "up and down"
     },
     {
-      "text": "There is cake"
-    },
-    {
-      "text": "Bread and Cake"
+      "text": "brass"
     }
   ],
   "over": {

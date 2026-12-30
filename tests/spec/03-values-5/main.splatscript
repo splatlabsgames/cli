@@ -1,8 +1,7 @@
 when I start
-  @people.Baker.met = no
-  @baker = @people.Baker
-  @baker.met = yes
-  log "(@people.Baker.met)"
-  @people.Baker = @baker
-  log "(@people.Baker.met)"
+  @people = [{{ name: "Ann" }}, {{ name: "Bo" }}]
+  @people.2.name = "Bob"
+  repeat for @person in @people
+    log "(@person.name)"
+  end
 end

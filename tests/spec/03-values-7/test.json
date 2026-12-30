@@ -3,10 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "Ann, Bo"
+      "text": "nothing is 0"
     },
     {
-      "text": "@line is still 1"
+      "text": "capitals don't matter"
+    },
+    {
+      "text": "\"3.0\" is 3"
     }
   ],
   "over": {

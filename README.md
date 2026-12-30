@@ -568,6 +568,17 @@ a file that the game has its own copy of there, `run` tells you.
 `splat check` warns of a file that isn't there, or that is written with other
 capitals.
 
+A JSON file's `true` and `false` are `yes` and `no` in a script, and its `null` is
+`nothing`. So a script checks `@game.done == yes`, never `== true`. A script can also
+write a list and a record itself, in the same shape as the file:
+
+```splatscript
+when I start
+  @game = {{ done: no, pets: ["cat", "dog"] }}
+  write the json of @game to "game.json"
+end
+```
+
 ## What a script can't do
 
 - It can't read any other kind of file, apart from the `.splatscript` files it

@@ -601,7 +601,7 @@ so the new words get their colors.
 ### This command
 
 A new version of the language is taken in as CONTRIBUTING says: raise the
-version in `package.json`, run `pnpm spec:tests ../splat-script`, then
+version in `package.json`, run `pnpm spec:tests`, then
 `pnpm check`. The README gets `splat test` and the words for testing, and the
 CHANGELOG says what is new.
 

@@ -96,8 +96,8 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
 ## A new version of the language
 
 Raise `@splatlabsgames/splat-script` in `package.json`, which has the exact
-version that is built in. Then run `pnpm spec:tests ../splat-script` with a clone
-of that version, and `pnpm check`. If the language has a new part that can be
+version that is built in. Then run `pnpm spec:tests`, which writes the examples
+from the specification that comes with that version, and `pnpm check`. If the language has a new part that can be
 turned off, add it to `Features` in `internal/engine/messages.go`.
 
 ## Releasing

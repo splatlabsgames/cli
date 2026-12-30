@@ -1,6 +1,14 @@
 when I start
-  @letters = "A",
+  @letters = [
+    "A", # the first
     "B",
-    "C"
+
+    "C",
+  ]
+  @room = {{
+    name: "Cellar",
+    end: 5,
+  }}
   log "@letters"
+  log "(@room.name)"
 end

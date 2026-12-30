@@ -3,7 +3,7 @@ my name = "Riddle Woods"
 my color = "gray"
 I lead to the {brushwick}
 I lead to the {frosty dash}
-my @order = "well", "lamp", "flower"
+my @order = ["well", "lamp", "flower"]
 my @next = 1
 
 when any {Heroes} enters

@@ -68,5 +68,6 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
 
 The ones in `spec` are the examples of the
 [specification](https://splatscript.com/spec/) that make sense in a terminal.
-Don't change them here: `pnpm spec:tests ../splat-script` writes them, from a
-clone of [splat-script](https://github.com/splatlabsgames/splat-script).
+Don't change them here: `pnpm spec:tests` writes them, from the pages that come
+with the [language](https://github.com/splatlabsgames/splat-script) in
+`package.json`.
