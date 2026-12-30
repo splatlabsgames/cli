@@ -14,7 +14,8 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
 - `disable`: parts of the language that are turned off, like `["import"]`.
 - `seed`: what its chances come from. It is 1 when it isn't there.
 - `answers`: what the player types, in order, for questions and the menu. The test
-  is over when it asks and there are none left. No time passes while it asks.
+  is over when it asks and there are none left. No time passes while it asks, but
+  for `thinks`.
 - `level`: the level to begin a game at.
 - `debug`: whether a game shows what its scripts log.
 - `problems`: what checking it finds, in order, as the script, line and problem:
@@ -26,6 +27,21 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
 - `notes`: the remarks about its steps, like dividing by 0. They are written the
   same way.
 - `saved`: the files it writes, by name, and what is in each at the end.
+- `window`: how a game's window is laid out: its `columns`, `rows`, `tile` and
+  `perspective`, and the `width` and `height` it opens at. When there is no `window`,
+  the game has none.
+- `frames`: what the window shows, each time that changes: its `background`, a color
+  as CSS writes it, its `title` and its `icon`, the name of a file.
+- `places`: where the scripts ask for the window to be, each time one does: any of
+  `x`, `y`, `width`, `height` and `state`.
+- `happens`: what happens to the game's window, and when. No window is opened in a
+  test, so this stands in for one. Each has `at`, in seconds, and one of: `opened`, the
+  window is on the screen now; `window`, where it says it is now, with the same parts
+  as a place; and `closing`, the player closes it. A window that has opened is closed
+  when the game stops, however it does: it is over, the player stops, or the answers
+  run out. Then the test goes on until the window's rule for that is done.
+- `thinks`: how long the player takes to type each answer, in seconds. Only the
+  window's script has that time. It is 0 when it isn't there.
 - `over`: how it ends: its `code`, and the `words` it gave to `exit`, or that a game
   was won or lost with. `ended` is true for a game that was won, lost or played out,
   and so can't be gone on with. When there is no `over`, the script is still going,

@@ -23,8 +23,8 @@ import {
 
 import { ALL_COLORS, COLOR_HOOKS } from "./colors";
 
-/** Whose a script can be. */
-export type Kind = "script" | "game" | "hero" | "level" | "thing";
+/** Whose a script can be. The window's is only in a game that has one. */
+export type Kind = "script" | "game" | "hero" | "level" | "thing" | "window";
 
 export const ownerOf = (kind: Kind): ScriptOwner => ({ traits: { kind } });
 /** A library's functions may be used by any script, so it can say it all. */
@@ -41,15 +41,17 @@ const FIGHTERS = only("hero", "thing");
 const LINE = { min: 1, max: 1000 };
 export const ANSWER_LETTERS = 1000;
 
+/** The rule a script by itself and a thing start with, and a window too. */
+const whenStart = (...kind: Kind[]): WordDef => ({
+  id: "when_start",
+  kind: "event",
+  patterns: ["when I start"],
+  example: "when I start",
+  help: "As the script starts.",
+  ...only("script", "thing", ...kind),
+});
+
 const STARTS: readonly WordDef[] = [
-  {
-    id: "when_start",
-    kind: "event",
-    patterns: ["when I start"],
-    example: "when I start",
-    help: "As the script starts.",
-    ...only("script", "thing"),
-  },
   {
     id: "game_starts",
     kind: "event",
@@ -493,114 +495,153 @@ function readHas({ tokens, owner }: CheckHookLine) {
 
 const CHECK_HOOKS: CheckHooks = { check: readHas };
 
-export const TERMINAL = defineVocabulary({
-  name: "terminal",
-  ownerTraits: [
-    {
-      key: "kind",
-      values: {
-        script: { name: "scripts run by themselves", one: "a script" },
-        game: { name: "the game script", one: "the game script" },
-        hero: {
-          name: "the hero script",
-          one: "the hero script",
-          thing: "thing",
-        },
-        level: { name: "level scripts", one: "a level script", thing: "level" },
-        thing: {
-          name: "things in a level",
-          one: "a thing in a level",
-          thing: "thing",
+/**
+ * The terminal's words. With `windowed`, one more script is the window's: the
+ * window's own words are the language's, which adds them for a game that
+ * says whose they are and has the "window" feature on (reading.ts).
+ */
+const vocabulary = (windowed: boolean) =>
+  defineVocabulary({
+    name: "terminal",
+    ownerTraits: [
+      {
+        key: "kind",
+        values: {
+          script: { name: "scripts run by themselves", one: "a script" },
+          game: { name: "the game script", one: "the game script" },
+          hero: {
+            name: "the hero script",
+            one: "the hero script",
+            thing: "thing",
+          },
+          level: {
+            name: "level scripts",
+            one: "a level script",
+            thing: "level",
+          },
+          thing: {
+            name: "things in a level",
+            one: "a thing in a level",
+            thing: "thing",
+          },
+          ...(windowed
+            ? {
+                window: {
+                  name: "the window script",
+                  one: "the window script",
+                },
+              }
+            : {}),
         },
       },
+    ],
+    thingKinds: [
+      { id: "level", name: ["a level", "levels"], listed: true },
+      { id: "game", name: ["the game", "games"] },
+    ],
+    entities: [
+      {
+        id: "Hero",
+        word: "hero",
+        plainWord: "hero",
+        they: true,
+        one: true,
+        type: { pointer: "thing" },
+      },
+      { id: "Heroes", also: ["Heros"], group: true, type: { list: "thing" } },
+      { id: "Game", type: { pointer: "game" } },
+      { id: "Levels", group: true, type: { list: "level" } },
+    ],
+    argKinds: {
+      coins: {
+        type: "number",
+        unit: ["coin", "coins"],
+        limits: { min: 0, max: 999_999 },
+        whole: true,
+        needs: "how many coins",
+        example: "5 coins",
+      },
+      health: {
+        type: "number",
+        limits: { min: 0, max: 999_999 },
+        needs: "how much health",
+      },
+      damage: {
+        type: "number",
+        limits: { min: 0, max: 999_999 },
+        needs: "how much health it takes",
+      },
     },
-  ],
-  thingKinds: [
-    { id: "level", name: ["a level", "levels"], listed: true },
-    { id: "game", name: ["the game", "games"] },
-  ],
-  entities: [
-    {
-      id: "Hero",
-      word: "hero",
-      plainWord: "hero",
-      they: true,
-      one: true,
-      type: { pointer: "thing" },
+    properties: [
+      { key: "health", words: ["health"], setByStep: true },
+      { key: "coins", words: ["coins"] },
+      { key: "level", words: ["level"], of: { entity: "Game" } },
+    ],
+    checks: [
+      {
+        id: "has",
+        example: "if the {Hero} has at least 3 coins",
+        help: "Whether the hero has this many coins, or something in the bag.",
+        ...IN_GAME,
+      },
+      {
+        id: "locked",
+        example: "if the {cellar} is locked",
+        help: "Whether the level with this ID is locked.",
+        patterns: ["{id} is locked"],
+        opposite: ["{id} is unlocked"],
+        ...IN_GAME,
+      },
+      {
+        id: "hidden",
+        example: "if the {barrel} is hidden",
+        help: "Whether the thing with this ID is hidden. A thing can ask “if I am hidden”.",
+        patterns: ["{id} is hidden", "I am hidden"],
+        ...IN_GAME,
+      },
+    ],
+    checkThingWords: ["locked", "unlocked", "hidden"],
+    words: [
+      windowed ? whenStart("window") : whenStart(),
+      ...STARTS,
+      ...HAPPENS,
+      ...TALKS,
+      ...SETTINGS,
+      ...DOES,
+    ],
+    // Its script is the window's, and any of the game's can name {Window}.
+    ...(windowed
+      ? {
+          window: {
+            owner: { kind: ["window"] },
+            others: { kind: ["game", "hero", "level", "thing"] },
+          },
+        }
+      : {}),
+    everyRule: [{ traits: { kind: ["game", "hero", "level"] } }],
+    examples: {
+      check: "the {Hero} has at least 3 coins",
+      group: "{Levels}",
+      rule: "when I start",
+      step: 'say "Hello!"',
     },
-    { id: "Heroes", also: ["Heros"], group: true, type: { list: "thing" } },
-    { id: "Game", type: { pointer: "game" } },
-    { id: "Levels", group: true, type: { list: "level" } },
-  ],
-  argKinds: {
-    coins: {
-      type: "number",
-      unit: ["coin", "coins"],
-      limits: { min: 0, max: 999_999 },
-      whole: true,
-      needs: "how many coins",
-      example: "5 coins",
+    colors: {
+      checks: ["has", "beaten", "locked", "unlocked", "hidden"],
+      checkFunctions: ["number of"],
+      valueOptions: ["in", "bag"],
     },
-    health: {
-      type: "number",
-      limits: { min: 0, max: 999_999 },
-      needs: "how much health",
+    messages: {
+      "terminal/no-color": '"${written}" isn\'t a color here. Use ${colors}.',
+      "terminal/color-quotes": 'A color goes in quotes, like "${color}".',
+      "terminal/bag-count":
+        "Count what is in the hero's bag like this: ${example}",
+      "terminal/has":
+        'Ask what the hero has like this: the {Hero} has at least 3 coins, or the {Hero} has "Map".',
     },
-    damage: {
-      type: "number",
-      limits: { min: 0, max: 999_999 },
-      needs: "how much health it takes",
-    },
-  },
-  properties: [
-    { key: "health", words: ["health"], setByStep: true },
-    { key: "coins", words: ["coins"] },
-    { key: "level", words: ["level"], of: { entity: "Game" } },
-  ],
-  checks: [
-    {
-      id: "has",
-      example: "if the {Hero} has at least 3 coins",
-      help: "Whether the hero has this many coins, or something in the bag.",
-      ...IN_GAME,
-    },
-    {
-      id: "locked",
-      example: "if the {cellar} is locked",
-      help: "Whether the level with this ID is locked.",
-      patterns: ["{id} is locked"],
-      opposite: ["{id} is unlocked"],
-      ...IN_GAME,
-    },
-    {
-      id: "hidden",
-      example: "if the {barrel} is hidden",
-      help: "Whether the thing with this ID is hidden. A thing can ask “if I am hidden”.",
-      patterns: ["{id} is hidden", "I am hidden"],
-      ...IN_GAME,
-    },
-  ],
-  checkThingWords: ["locked", "unlocked", "hidden"],
-  words: [...STARTS, ...HAPPENS, ...TALKS, ...SETTINGS, ...DOES],
-  everyRule: [{ traits: { kind: ["game", "hero", "level"] } }],
-  examples: {
-    check: "the {Hero} has at least 3 coins",
-    group: "{Levels}",
-    rule: "when I start",
-    step: 'say "Hello!"',
-  },
-  colors: {
-    checks: ["has", "beaten", "locked", "unlocked", "hidden"],
-    checkFunctions: ["number of"],
-    valueOptions: ["in", "bag"],
-  },
-  messages: {
-    "terminal/no-color": '"${written}" isn\'t a color here. Use ${colors}.',
-    "terminal/color-quotes": 'A color goes in quotes, like "${color}".',
-    "terminal/bag-count":
-      "Count what is in the hero's bag like this: ${example}",
-    "terminal/has":
-      'Ask what the hero has like this: the {Hero} has at least 3 coins, or the {Hero} has "Map".',
-  },
-  hooks: { lines: LINE_HOOKS, checks: CHECK_HOOKS, phrases: COLOR_HOOKS },
-});
+    hooks: { lines: LINE_HOOKS, checks: CHECK_HOOKS, phrases: COLOR_HOOKS },
+  });
+
+/** What a script can say in a terminal. */
+export const TERMINAL = vocabulary(false);
+/** And in a game with a window.splatscript, where the window is one more. */
+export const WINDOWED = vocabulary(true);

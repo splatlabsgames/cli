@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+/>
+<style>
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+<canvas id="screen"></canvas>
+<script>
+  "use strict";
+  // The game's window. It draws what the splat command tells it to, which is
+  // only ever data: no words of a script are run in here. It asks for
+  // nothing from a network, and the line at the top sees to that.
+  const canvas = document.getElementById("screen");
+  const pen = canvas.getContext("2d");
+
+  // A background is a color as CSS writes it: a name, or a code like
+  // "#ff0000". The command has checked it, and this is checked again here.
+  const COLOR = /^(?:[a-z]+|#[0-9a-f]{3,8})$/;
+  // What shows until a script sets one.
+  const BARE = "#1f222a";
+  // Around the grid, where the window isn't its shape.
+  const BARS = "#000";
+
+  let mode;
+  let frame = { background: "" };
+  // With --debug: the edges of the cells.
+  let cells = false;
+
+  function draw() {
+    const dots = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(window.innerWidth * dots));
+    const height = Math.max(1, Math.round(window.innerHeight * dots));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    pen.fillStyle = BARS;
+    pen.fillRect(0, 0, width, height);
+    if (!mode) return;
+    // The grid is made to fit the window, and keeps its shape.
+    const across = mode.columns * mode.tile;
+    const down = mode.rows * mode.tile;
+    const scale = Math.min(width / across, height / down);
+    const left = Math.round((width - across * scale) / 2);
+    const top = Math.round((height - down * scale) / 2);
+    const cell = mode.tile * scale;
+    const background = String(frame.background);
+    pen.fillStyle = BARE;
+    pen.fillRect(left, top, across * scale, down * scale);
+    if (COLOR.test(background)) {
+      // (A color the web view doesn't know leaves the pen as it was.)
+      pen.fillStyle = background;
+      pen.fillRect(left, top, across * scale, down * scale);
+    }
+    if (!cells) return;
+    pen.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    pen.lineWidth = 1;
+    pen.beginPath();
+    for (let column = 0; column <= mode.columns; column += 1) {
+      const x = Math.round(left + column * cell) + 0.5;
+      pen.moveTo(x, top);
+      pen.lineTo(x, top + down * scale);
+    }
+    for (let row = 0; row <= mode.rows; row += 1) {
+      const y = Math.round(top + row * cell) + 0.5;
+      pen.moveTo(left, y);
+      pen.lineTo(left + across * scale, y);
+    }
+    pen.stroke();
+  }
+
+  // What the command calls.
+  window.splat = {
+    start(laidOut, debug) {
+      mode = laidOut;
+      cells = debug === true;
+      draw();
+    },
+    show(now) {
+      frame = now;
+      draw();
+    },
+  };
+  // The command made pageReady and pageSized. It is told how big the window
+  // is inside its edges, which only the page knows on every system.
+  const sized = () => window.pageSized(window.innerWidth, window.innerHeight);
+  window.addEventListener("resize", () => {
+    draw();
+    sized();
+  });
+  draw();
+  window.pageReady();
+  sized();
+</script>

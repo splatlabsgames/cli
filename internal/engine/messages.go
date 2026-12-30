@@ -49,6 +49,16 @@ type Turn struct {
 	Files []FileAnswer
 	// Typed is what the player did, when it asked.
 	Typed *string
+	// Window is where the game's window is now, when that changed.
+	Window *Place
+	// Opened says that the game's window is on the screen now: once, as it
+	// opens.
+	Opened bool
+	// Closing says that the game's window is closed: by the player, or as
+	// the game is stopped or over. Every turn from the first that says so
+	// says so, and none has anything Typed. The answer is Closed once the
+	// window's rule for it is over.
+	Closing bool
 }
 
 // Problem is something wrong in a script, or in a game's folder.
@@ -108,6 +118,45 @@ type Over struct {
 	Ended bool `json:"ended"`
 }
 
+// Mode is the graphics mode of a game with a window: how its screen is laid
+// out, for the whole game.
+type Mode struct {
+	// The screen is a grid of cells, this many across and down.
+	Columns int `json:"columns"`
+	Rows    int `json:"rows"`
+	// Tile is how big one cell is, in dots, before the window is made to fit.
+	Tile int `json:"tile"`
+	// Perspective is where the viewer is: "top-down" or "side".
+	Perspective string `json:"perspective"`
+	// The window opens this big, in dots of the screen.
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+// Frame is what the window shows now.
+type Frame struct {
+	// Background is the color behind everything, as CSS writes it: a name or
+	// a code like "#ff0000". "" until a script sets one.
+	Background string `json:"background"`
+	// Title is what the top of the window says. "": the game folder's name.
+	Title string `json:"title"`
+	// Icon is the file of the window's small picture, a PNG in the game's
+	// folder. "": the one the system gives it.
+	Icon string `json:"icon"`
+}
+
+// Place is where the window is and how: all of it, or only the parts that
+// are known or asked for. The numbers are dots of the screen. X and Y are of
+// the window's top left corner, and Width and Height of what it shows.
+type Place struct {
+	X      *int `json:"x,omitempty"`
+	Y      *int `json:"y,omitempty"`
+	Width  *int `json:"width,omitempty"`
+	Height *int `json:"height,omitempty"`
+	// State is "normal", "minimized" or "maximized".
+	State string `json:"state,omitempty"`
+}
+
 // Ask is a wait for the player, who sees Prompt before what they type.
 type Ask struct {
 	Prompt string `json:"prompt"`
@@ -141,6 +190,15 @@ type Answer struct {
 	Ask   *Ask      `json:"ask"`
 	Stop  bool      `json:"stop"`
 	Over  *Over     `json:"over"`
+	// Window is the mode of the game's window, in the answer to Start: nil for
+	// a game with none. Frame is what it shows from now on, when that changed.
+	Window *Mode  `json:"window"`
+	Frame  *Frame `json:"frame"`
+	// Place is where a script asked for the window to be, just now.
+	Place *Place `json:"place"`
+	// Closed, in an answer to a Closing turn: the window's rule for being
+	// closed is over, or has had all the time it gets, or there is none.
+	Closed bool `json:"closed"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.

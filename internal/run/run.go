@@ -1,14 +1,16 @@
 // Package run is "splat run": it plays a script or a game in the
-// terminal.
+// terminal, and in a window too when the game has one.
 package run
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/screen"
 	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/cli/internal/window"
 )
 
 const (
@@ -25,6 +28,9 @@ const (
 	// A computer that can't keep up falls this far behind at most. Then the
 	// script goes slower, and doesn't rush to catch up.
 	mostBehind = time.Second / 4
+	// How long the program stays for a window's rule for being closed. The
+	// rule has more of the game's time than this, which isn't waited out.
+	mostClosing = 3 * time.Second
 )
 
 // interrupted is the exit code when Ctrl+C stops the command, as for others.
@@ -41,6 +47,8 @@ type Options struct {
 	Debug bool
 	// Level is the one to begin at. "" leaves it to the game.
 	Level string
+	// NoWindow plays a game that has a window without opening it.
+	NoWindow bool
 }
 
 type player struct {
@@ -51,6 +59,28 @@ type player struct {
 	options Options
 	// stop is over when Ctrl+C is pressed, or the terminal is closed.
 	stop context.Context
+	// done is over when the player stops: as stop is, or when they close the
+	// game's window.
+	done <-chan struct{}
+	// mode is how the game's window is laid out. Nil: it has none.
+	mode *engine.Mode
+	// window is the game's, while it is open, with the title and the icon it
+	// has now.
+	window *window.Window
+	titled string
+	icon   string
+	// shut: the player closed the window, which is to leave the game and not
+	// to stop in the middle of it.
+	shut atomic.Bool
+	// opened: the window was on the screen, and its script was told so.
+	opened bool
+	// files are what came of the files the game last asked for, which it
+	// hasn't been told yet.
+	files []engine.FileAnswer
+	// kept is the game as it stopped, from before its window was closed.
+	kept *string
+	// said: how the game ended has been written.
+	said bool
 }
 
 // Path runs the script at a path, or the game in the folder there, until it
@@ -76,7 +106,7 @@ func Path(out *screen.Screen, path string, options Options) int {
 	defer end()
 	// The second Ctrl+C ends the program at once.
 	context.AfterFunc(stop, end)
-	p := &player{out: out, host: host, script: script, path: path, options: options, stop: stop}
+	p := &player{out: out, host: host, script: script, path: path, options: options, stop: stop, done: stop.Done()}
 	return p.run()
 }
 
@@ -84,7 +114,7 @@ func (p *player) run() int {
 	if code, ready := p.begin(); !ready {
 		return code
 	}
-	over, err := p.play()
+	over, err := p.playing()
 	if err != nil {
 		return scripts.Fail(p.out, err)
 	}
@@ -92,20 +122,25 @@ func (p *player) run() int {
 		return p.stopped()
 	}
 	if over.Ended && p.keeps() {
-		if err := p.script.Forget(); err != nil {
-			p.out.Note(fmt.Sprintf("The game you stopped before couldn't be removed: %v.", err))
-		}
+		p.forget()
 	}
-	if over.Words != nil {
-		if over.Code == 0 {
-			p.out.Say(*over.Words)
-		} else {
-			p.out.Note(*over.Words)
-		}
-	}
+	p.ending(over)
 	// A terminal has no codes under 0: -1 is 255 on Linux and a Mac, so it is
 	// on Windows too.
 	return over.Code & 0xff
+}
+
+// ending writes the words a game or a script ended with, once.
+func (p *player) ending(over *engine.Over) {
+	if over == nil || over.Words == nil || p.said {
+		return
+	}
+	p.said = true
+	if over.Code == 0 {
+		p.out.Say(*over.Words)
+	} else {
+		p.out.Note(*over.Words)
+	}
 }
 
 // keeps says whether this game can be gone on with another day. One that
@@ -136,10 +171,12 @@ func (p *player) begin() (code int, ready bool) {
 	p.script.Start.Kept = kept
 	answer, err := p.script.Send(p.host.Start)
 	p.script.Start.Kept = nil
+	p.mode = answer.Window
 	if err != nil || answer.Is != engine.Going {
 		if yes, ok := p.yes("You stopped in the middle of this game, but it has been changed since and can't go on from there. Begin again?"); !ok || !yes {
 			return p.nothing(ok), false
 		}
+		p.forget()
 		return p.start()
 	}
 	yes, ok := p.yes("You stopped in the middle of this game. Go on from there?")
@@ -147,9 +184,19 @@ func (p *player) begin() (code int, ready bool) {
 		return p.nothing(ok), false
 	}
 	if !yes {
+		p.forget()
 		return p.start()
 	}
 	return 0, true
+}
+
+// forget removes the game that was stopped before, as soon as the player
+// says to begin again: however this game stops, that one isn't asked of
+// twice.
+func (p *player) forget() {
+	if err := p.script.Forget(); err != nil {
+		p.out.Note(fmt.Sprintf("The game you stopped before couldn't be removed: %v.", err))
+	}
 }
 
 // start reads the scripts, and shows what is wrong when they can't run.
@@ -159,6 +206,7 @@ func (p *player) start() (code int, ready bool) {
 		return scripts.Fail(p.out, err), false
 	}
 	if answer.Is != engine.Refused {
+		p.mode = answer.Window
 		return 0, true
 	}
 	p.script.Show(p.out, answer.Problems)
@@ -222,10 +270,20 @@ func (p *player) nothing(ok bool) int {
 
 // stopped keeps the game when the player stops in the middle, and says how
 // to go on. It gives the exit code.
+//
+// A player who closes the game's window has left the game, and it isn't
+// kept: neither is one that was kept before, so the next time begins again
+// with nothing asked.
 func (p *player) stopped() int {
 	code := 0
 	if p.stop.Err() != nil {
 		code = interrupted
+	}
+	if p.shut.Load() && code == 0 {
+		if p.keeps() {
+			p.forget()
+		}
+		return 0
 	}
 	if !p.script.IsGame() {
 		if code == 0 && !p.out.Flush() {
@@ -240,7 +298,13 @@ func (p *player) stopped() int {
 	if !p.keeps() {
 		return code
 	}
-	game, err := p.host.Keep()
+	var game string
+	var err error
+	if p.kept != nil {
+		game = *p.kept
+	} else {
+		game, err = p.host.Keep()
+	}
 	if err == nil {
 		err = p.script.Keep(game)
 	}
@@ -264,13 +328,171 @@ func quoted(path string) string {
 	return path
 }
 
+// playing plays the script or the game: one with a window in its window, which
+// is open for as long as it is played. Closing the window leaves the game.
+// However the game stops, its window is closed, and the window's script has
+// its rule for that before anything else is done.
+func (p *player) playing() (*engine.Over, error) {
+	if p.mode == nil || p.options.NoWindow {
+		return p.play()
+	}
+	opened, err := window.Open(p.script.Class(), p.title(), *p.mode, p.options.Debug)
+	if err != nil {
+		return nil, errors.New(window.Why(err))
+	}
+	p.window, p.titled, p.icon = opened, p.title(), noIconYet
+	done, ended := make(chan struct{}), make(chan struct{})
+	go func() {
+		select {
+		case <-p.stop.Done():
+		case <-opened.Closed():
+			// The window is closed here too once the game is over or
+			// stopped, and then it wasn't the player.
+			select {
+			case <-ended:
+			default:
+				p.shut.Store(true)
+			}
+		}
+		close(done)
+	}()
+	p.done = done
+	var over *engine.Over
+	played := make(chan struct{})
+	// The window has this goroutine, which is the program's first, so the
+	// game is played on another.
+	go func() {
+		defer close(played)
+		over, err = p.play()
+		close(ended)
+		opened.Close()
+		if err == nil {
+			p.closing(over)
+		}
+	}()
+	opened.Run()
+	<-played
+	p.window = nil
+	return over, err
+}
+
+// closing gives the window's script its rule for the window being closed,
+// once it is: the player closed it, or the game was stopped or is over. The
+// window is gone, so nothing is shown in it and nothing is asked.
+//
+// A game that can be gone on with is kept as it was before, so the rule runs
+// each time the window is closed and changes nothing of the game that is
+// kept. The rule has the game's time and not the clock's: what it waits for
+// comes at once.
+func (p *player) closing(over *engine.Over) {
+	// A window that never came onto the screen wasn't opened for its script,
+	// and so isn't closed for it.
+	if !p.opened {
+		return
+	}
+	if over == nil && p.keeps() {
+		if game, err := p.host.Keep(); err == nil {
+			p.kept = &game
+		}
+	}
+	p.ending(over)
+	turn := engine.Turn{Files: p.files}
+	for until := time.Now().Add(mostClosing); time.Now().Before(until); {
+		turn.Ticks, turn.Now, turn.Closing = scripts.TicksPerSecond, time.Now(), true
+		answer, err := p.host.GoOn(turn)
+		if err != nil {
+			return
+		}
+		p.show(answer.Lines)
+		turn = engine.Turn{Files: p.script.Files(answer.Files)}
+		if !p.out.Flush() || answer.Closed {
+			return
+		}
+	}
+}
+
+// frame has the window show what it shows now, with its title and its icon.
+func (p *player) frame(frame engine.Frame) {
+	p.window.Show(frame)
+	title := frame.Title
+	if title == "" {
+		title = p.title()
+	}
+	if title != p.titled {
+		p.titled = title
+		p.window.Name(title)
+	}
+	if frame.Icon == p.icon {
+		return
+	}
+	p.icon = frame.Icon
+	shown := frame.Icon
+	if shown != "" {
+		picture, err := p.script.Picture(shown)
+		if err == nil {
+			err = p.window.Icon(picture)
+		}
+		if err != nil {
+			p.out.Note(fmt.Sprintf("The window's icon can't be %q: %v.", shown, err))
+			shown = ""
+		}
+	}
+	// Some desktops only show an icon that a launcher file names. A game
+	// with no icon has no launcher file, so one from before goes.
+	if err := p.script.Launcher(title, shown); err != nil {
+		p.out.Note(fmt.Sprintf("The desktop can't be told of the window's icon: %v.", err))
+	}
+}
+
+// noIconYet is the icon of a window that no script has said anything of yet.
+// No file is called this.
+const noIconYet = "\x00"
+
+// title is what the game's window is called until a script says: its
+// folder's name.
+func (p *player) title() string {
+	if whole, err := filepath.Abs(p.path); err == nil {
+		return filepath.Base(whole)
+	}
+	return filepath.Base(p.path)
+}
+
+// stopping says whether the player has stopped.
+func (p *player) stopping() bool {
+	select {
+	case <-p.done:
+		return true
+	default:
+		return false
+	}
+}
+
 // play gives the script its time as it passes, shows what it says, and
 // brings it what the player types. It ends without an Over when the player
 // stops, or when nobody is reading any more.
+//
+// While the player is asked something, no time passes for the scripts. A
+// game's window is still there to be moved and looked at, so with one the
+// game is gone on with all the while: that time is the window's script's.
 func (p *player) play() (*engine.Over, error) {
 	started, ran := time.Now(), 0
 	var turn engine.Turn
-	for p.stop.Err() == nil {
+	// asking: the player is asked something, and the window goes on.
+	asking := false
+	// (When it ends before the answer comes, by the window's script.)
+	defer p.out.Unask()
+	for !p.stopping() {
+		if asking {
+			line, ok, came := p.out.Answer(between, p.done)
+			if came && !ok {
+				return nil, nil
+			}
+			if came {
+				asking, turn.Typed = false, &line
+				// No time passed for the scripts while they waited.
+				started, ran = time.Now(), 0
+			}
+		}
 		now := time.Now()
 		if behind := now.Sub(started) - time.Duration(ran)*aTick; behind > mostBehind {
 			started = started.Add(behind - mostBehind)
@@ -279,22 +501,44 @@ func (p *player) play() (*engine.Over, error) {
 		due := int(now.Sub(started)/aTick) + 1 - ran
 		if due > 0 {
 			turn.Ticks, turn.Now = due, now
+			if p.window != nil {
+				// Where the player has the window now, for scripts to read.
+				turn.Window = p.window.Where()
+				if !p.opened && p.window.IsOpen() {
+					p.opened, turn.Opened = true, true
+				}
+			}
 			answer, err := p.host.GoOn(turn)
 			if err != nil {
 				return nil, err
 			}
 			ran += answer.Ticks
 			p.show(answer.Lines)
+			if p.window != nil {
+				if answer.Frame != nil {
+					p.frame(*answer.Frame)
+				}
+				if answer.Place != nil {
+					p.window.Put(*answer.Place)
+				}
+			}
 			// Also when it is over: it may have just written one.
-			turn = engine.Turn{Files: p.script.Files(answer.Files)}
+			p.files = p.script.Files(answer.Files)
+			turn = engine.Turn{Files: p.files}
 			for _, name := range p.script.NewOlder(answer.Files) {
 				p.out.Note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
 			}
 			if !p.out.Flush() || answer.Over != nil || answer.Stop {
 				return answer.Over, nil
 			}
-			if answer.Ask != nil {
-				line, ok := p.out.Ask(answer.Ask.Prompt, p.stop.Done())
+			switch {
+			case answer.Ask == nil || asking:
+			case p.window != nil:
+				p.out.Prompt(answer.Ask.Prompt)
+				asking = true
+				continue
+			default:
+				line, ok := p.out.Ask(answer.Ask.Prompt, p.done)
 				if !ok {
 					return nil, nil
 				}
@@ -307,9 +551,13 @@ func (p *player) play() (*engine.Over, error) {
 				continue
 			}
 		}
+		// (Waiting for an answer is the wait.)
+		if asking {
+			continue
+		}
 		select {
 		case <-time.After(between):
-		case <-p.stop.Done():
+		case <-p.done:
 		}
 	}
 	return nil, nil

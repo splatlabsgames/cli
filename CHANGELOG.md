@@ -5,6 +5,53 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- A game can have a window. With a `window.splatscript` in its folder, `splat run` opens
+  a window beside the terminal, which the player can move and drag to any size. The
+  script sets how its screen is laid out: `my columns`, `my rows`, `my tile size` and
+  `my perspective` at the top, and `my background`, which can change while the game is
+  played. It is a color as CSS writes one: a name like `"green"`, or a code like
+  `"#FF0000"`. Other scripts name the window `{Window}`, and change its background with
+  `{Window} background = "blue"`. So far the window shows its background and
+  nothing else. Closing it leaves the game without keeping it, and `--no-window` plays
+  without opening it.
+
+- A window's scripts give it a title and an icon, `my title = "Adventure Game"` and
+  `my icon = "icons/game_icon.png"`, and say how big it is, where it is and how:
+  `my width`, `my height`, `my x`, `my y`, and `my state`, which is `"normal"`,
+  `"minimized"` or `"maximized"`. They can be read as well as set, and change when the
+  player moves the window. Other scripts write `{Window}` for `my`. Under Wayland on
+  Linux, a window's place isn't a program's to set, so `my x` and `my y` do nothing
+  there. On Linux the icon is at the top of the window, left of its title, which `splat`
+  draws itself there. A desktop shows the icon in its dock through a launcher file, so
+  `splat` writes one for the game in `~/.local/share/applications`, and leaves it there
+  for the next time.
+
+- The window's script has a rule for what happens to the window: `when I open`,
+  `when I close`, `when I minimize`, `when I maximize` and `when I resize`. Each starts
+  whoever did it, the player or a script. `when I close` starts however the window is
+  closed: with its close button, with `q`, with Ctrl+C, and when the game is over. It has
+  5 seconds of the game's time, and the game is kept as it was before it. `when I open`
+  starts each time the game is run, also when a kept game is gone on with.
+
+- The window's script doesn't wait for the player. While the menu or a question waits for
+  an answer, its rules still start and its timers still run, and what it says is written
+  above the prompt. The other scripts rest until the answer comes, as before.
+
+- The window's words are Splat Script's own now, from `@splatlabsgames/splat-script`, and
+  are in its specification. The problems `check` finds with them have the language's
+  codes, like `window.no-color` and `window.at-top`.
+
+- In a game with a `window.splatscript`, that script is the window's and no longer a
+  library to import, and nothing else in the game can be called `window`.
+
+- It runs Splat Script 0.10.0, which has the window's words. It also has what 0.9.0
+  added: words over several lines between `"""` marks, `the timestamp` and `the minute`,
+  and functions for dates and times, like `format date` and `add time`. A number can now
+  be as big as 9000000000.
+
+- On Linux, a game with a window needs WebKitGTK. The Linux program no longer runs on a
+  system without glibc, like Alpine.
+
 - `splat format` lays scripts out the standard way, as the Format button in Splat Labs
   does: the indents, the spaces between words, and the blank lines. Without a name it
   formats every script in the folder you are in and the folders in it.
@@ -12,6 +59,10 @@ with `0.`, any release may change how it works.
   named. Only the lines move, so a script with mistakes in it is formatted too.
   `--check` changes nothing: it says which scripts aren't formatted, and ends with code 1
   when there are any.
+
+- Saying no to going on with a game removes the kept game there and then. Before, it
+  stayed until the new game was stopped or won, so a program that was stopped with no
+  warning asked about it again.
 
 ## 0.4.1 (2026-12-30)
 

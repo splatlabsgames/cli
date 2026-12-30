@@ -1,6 +1,15 @@
 when I start
-  @letters = "A",
-    "B",
-    "C"
-  log "@letters"
+  @sign = """
+    Keep out.
+      That means "you".
+    # This is no comment.
+    """
+  @line_break = """
+
+
+    """
+  @lines = split @sign, @line_break
+  @flat = join @lines, " | "
+  log "@flat"
+  log """She said "hi"."""
 end

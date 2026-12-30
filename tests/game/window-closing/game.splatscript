@@ -1,0 +1,4 @@
+when the game starts
+  wait 1 second
+  {Game} is won with "Done."
+end

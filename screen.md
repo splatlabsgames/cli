@@ -1,7 +1,7 @@
 # A window for games: the plan so far
 
-A plan, as of 2026-12-29. Nothing here is built. It says what was decided, what
-is only proposed, what was tried, and what is still open.
+A plan, as of 2026-12-30. It says what was decided, what is only proposed, what
+was tried, and what is still open. The first piece is built: see "What is built".
 
 ## The aim
 
@@ -24,6 +24,122 @@ its own thing, so the window doesn't have to draw the way Splat Labs does.
 Every script here is an example. What the words are, and what they mean, belongs
 in [splat-script](https://github.com/splatlabsgames/splat-script), as for the
 rest of the language.
+
+## What is built
+
+As of 2026-12-30, on Linux only:
+
+- **A game with a `window.splatscript` opens a window** beside the terminal,
+  through Glaze. The terminal still shows what scripts say, and has the menu.
+- **The window's script sets the mode:** `my columns`, `my rows`,
+  `my tile size` and `my perspective`. They are read from the top of the script
+  before the game starts, so each is written out, and none is in a rule. Left
+  out, they are 16, 12, 32 and `"top-down"`.
+- **The window shows its background and nothing else.** The grid fits the window
+  and keeps its shape, with bars beside it. `--debug` shows the edges of the
+  cells.
+- **Scripts name it `{Window}`:** `{Window} columns`, `{Window} rows`, and
+  `{Window} background = "blue"` to change its background. Its words are only in
+  a game
+  that has the file, so an old game with a thing called `window` plays as ever.
+- **The window's words are the language's.** They are in
+  `@splatlabsgames/splat-script`, behind its `window` feature, and in its
+  specification. The command only says whose script the window's is, turns the
+  feature on for a game with the file, and does what each setting asks.
+- **The window's script has rules for what happens to it:** `when I open`,
+  `when I close`, `when I minimize`, `when I maximize` and `when I resize`. The
+  command tells the host when the window is open, where it is once it has
+  stopped changing, and that it is closed. The host starts the rules. A script
+  that changes the window starts them at once, as it is read back as it was
+  asked.
+- **`when I close` runs however the window is closed:** the close button, `q`,
+  Ctrl+C, and the game being over. The game is kept first, as it was. Then the
+  host goes on for up to 5 seconds of the game's time, which the command
+  doesn't wait out, until the rule is done.
+- **The window's script doesn't wait for the player.** While the terminal
+  waits for an answer, the command still goes on with the game, and the host
+  gives that time to the window's script alone: the others rest. What it says
+  is written above the prompt.
+- **The window's scripts give it a title, an icon, a size, a place and a
+  state:** `my title`, `my icon`, `my width`, `my height`, `my x`, `my y` and
+  `my state`, which is `"normal"`, `"minimized"` or `"maximized"`. Other scripts
+  write `{Window}` for `my`. All of them can be set at any time and read back.
+  What is read is where the window is now, so it follows the player's dragging:
+  the window is asked five times a second.
+- **Closing the window leaves the game**, and it isn't kept: the next `run`
+  begins again with nothing asked. A game kept before and gone on with is
+  removed too. `q` and Ctrl+C still keep the game, and Ctrl+C closes the
+  window.
+- **`--no-window` plays without opening it.** The tests need that, and so does
+  a computer with no display. Without it, such a computer is told what a window
+  needs.
+- **The host says what the window shows** in its answers: the mode once, and a
+  frame each time what is shown changes. The tests in `tests` can say both.
+  A place a script asks for is sent once, when it asks, so a script never pulls
+  the window back from where the player dragged it. The command tells the host
+  where the window is when that changes.
+
+What came out otherwise than planned:
+
+- **`my tile size = 32`, with one number.** The language can't read `32x32`
+  in a setting, so a cell is square until splat-script has that form.
+- **`show` does nothing, and there is no `hide`.** Glaze can't hide a window
+  that is open. The window shows from the start.
+- **`background`, not `ground`.** **Decided:** it is a color as CSS writes
+  one, a name or a code like `"#FF0000"`, and another script sets it with
+  `{Window} background = "blue"`. One that isn't a color is a problem that
+  `check` tells. Until a script sets one, the window shows a dark floor.
+- **A size and a place are in dots of the screen, not in cells.** **Decided:**
+  `my width` and `my height` are of what the window shows, inside its edges, and
+  `my x` and `my y` are of its top left corner, edges and all, from the top left
+  of the screen. A width and a height written out at the top of the script are
+  the size the window opens at. The grid still fits the window and keeps its
+  shape.
+- **An icon is a PNG file in the game's folder**, 1 MB at most, and is made
+  smaller when it is big. An icon from an addon waits for addons.
+- **Glaze has no word for a window's place, state or icon**, so the command asks
+  the system's own window: GTK and X11 on Linux, user32 on Windows, AppKit on a
+  Mac. Under Wayland no program can place its window or read where it is, so
+  `my x` and `my y` do nothing there, and `my x` reads as nothing. A Mac has no
+  icon for a window: the icon is the one in the Dock.
+- **On Linux the top of a game's window is the command's own:** a GTK header
+  bar with the icon at its left, the title, and the desktop's buttons. GNOME
+  draws no icon at the top of any window, so only the window can. It has the
+  class GTK gives the top it makes itself, and looks like the other windows'.
+  This is with GTK 4 only, and on every desktop: one that would have drawn the
+  icon itself gets GTK's top as well. GTK counts the top in a window's height,
+  so the command adds it to the height a script asks for.
+- **Coming back from minimized asks with the time it is now.** GNOME won't put
+  a window over the one the player is using for a request older than what the
+  player last did.
+- **On Linux the dock's icon is shown through a launcher file.** GNOME's dock
+  shows no icon that a window gives itself, which was tried with GNOME 46: it
+  shows a gear. It finds a `.desktop` file by the window's class and shows the icon
+  that names, and Wayland has no other way. So each game's window has a class
+  of its own, `splat-` and a number made from the game's folder, and the
+  command writes `~/.local/share/applications/<class>.desktop` when the game
+  has an icon, and removes it when the game has none. The file stays between
+  plays, as GNOME takes some seconds to see a new one: the first time, the dock
+  shows a gear and then the icon. The icon is still put on the window itself
+  under X11, for the desktops that read it there. A launcher file whose game's
+  folder is moved or deleted is left behind: nothing removes it yet.
+- **The web view keeps nothing on the disk.** It would keep cookies and a cache
+  in folders called after the window's class, one more for every game.
+- **Only Linux with X11, GTK 4 and GNOME has been tried.** The Windows and Mac
+  code builds and has never run. Neither has the GTK 3 code, nor anything under
+  Wayland or another desktop.
+- **WebKit writes a line or two of its own in the terminal:** one about a
+  signal as the window opens, and a warning as it closes.
+- **The program is about 1.7 MB bigger.**
+- **`TestNoNetwork` fails, and is left as it was.** It says the program has no
+  `net/http`, `crypto/tls` or `os/exec` in it, so that running a game has no way
+  onto the network. Glaze brings all three: the first two for a helper that
+  isn't used here, and the third to look for a sandbox on Linux. See "Still
+  open".
+
+Not built: pictures and addons, the keyboard and the mouse, the camera, and
+all that a perspective changes. The window has never been run on a Mac or on
+Windows, though the program builds for all six systems with cgo off.
 
 ## The window is a webview
 
@@ -92,7 +208,7 @@ It might read like this:
 ```splatscript
 my perspective = "top-down"
 my tile size = 32x32
-my ground = "grass"
+my background = "green"
 my columns = 32
 my rows = 24
 
@@ -106,7 +222,15 @@ As understood so far:
 - **`columns` and `rows`**: the screen is a grid of cells, this many across and
   down.
 - **`tile size`**: how big one cell is.
-- **`ground`**: what a cell shows when nothing is drawn in it.
+- **`background`**: the color behind everything. It is written as CSS writes a
+  color: a name like `"green"`, or a code like `"#FF0000"`. (It was `ground` in
+  an earlier plan, and could name a picture.)
+- **`title` and `icon`**: what the window is called, and its small picture:
+  `my title = "Adventure Game"`, `my icon = "icons/game_icon.png"`.
+- **`width`, `height`, `x`, `y` and `state`**: how big the window is, where it
+  is on the screen, and whether it is `"normal"`, `"minimized"` or
+  `"maximized"`. These are the window's and not the mode's: they are in dots of
+  the screen, and the player changes them too.
 - **`perspective`**: where the viewer is. It decides what a row means, what is
   drawn in front of what, and what the camera does by itself (see Perspective
   below).
@@ -134,8 +258,8 @@ window is one more that scripts can name.
   grid is made bigger or smaller to fit, and keeps its shape. Splat Labs does
   otherwise (see Perspective below), so this one is open again.
 - **The mode is set once.** Columns, rows, tile size and perspective stay as
-  they are for the whole game. Only `ground` may change, so a level can have
-  another floor.
+  they are for the whole game. Only `background` may change, so a level can have
+  another color.
 - **Two perspectives to begin with:** from the side, and top-down. An earlier
   plan had top-down alone, taking each perspective for its own work. Splat Labs'
   code shows the two are rules over one grid (see Perspective below).
@@ -470,10 +594,13 @@ rules belong mostly in game, level and hero scripts.
    in splat-script: also new forms like `32x32` and `{Window} columns`. A new
    part that can be turned off goes in `Features` in
    `internal/engine/messages.go`.
-8. **Windows and Mac.** Run the window there before building on it.
-9. **The window file's name.** Its settings describe a screen more than a
-   window: "my ground" reads oddly for a window. `screen.splatscript` may fit
-   better, though `internal/screen` is the terminal's package already.
+8. **Windows and Mac.** Run the window there before building on it, and its
+   title, icon, size, place and state, which have only run on Linux. On
+   Windows, see whether a width in dots means the same when the screen is
+   scaled.
+9. **The window file's name.** Its settings describe a screen as much as a
+   window. `screen.splatscript` may fit better, though `internal/screen` is the
+   terminal's package already.
 10. **Pictures that aren't one cell.** An addon has its own size, and a boss may
     want four cells. And whether a thing can be between two cells as it moves. A
     slanted view needs pictures taller than a cell, pinned at their feet.
@@ -489,7 +616,14 @@ rules belong mostly in game, level and hero scripts.
 15. **How much of the Platformer's camera comes for free.** Looking ahead and
     gliding are what make a view from the side feel right. They are also the
     most work of anything here.
-16. **Keys and the mouse, the rest.** What the column and row are when the
+16. **The test that keeps the network out.** `TestNoNetwork` in
+    `internal/cli` fails with Glaze in the program. Three ways on: have the
+    test allow those packages only where Glaze's own code brings them, so
+    nothing of ours can; keep a copy of Glaze without its helper; or run the
+    window as a program of its own, so the one that plays scripts stays as it
+    was. The first is the least work. It also turns a promise the build kept
+    into one that reading the code keeps.
+17. **Keys and the mouse, the rest.** What the column and row are when the
     mouse is over a bar beside the grid. How a key held with Shift is named
     (`Shift+g` or `G`), and the full list of key names. Whether a script can
     read the window's size in pixels, which it needs to make sense of x and y in

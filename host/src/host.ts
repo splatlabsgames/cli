@@ -39,7 +39,12 @@ export function createHost(): Host {
           const started = startGame(read, request);
           if (!started) return { is: "changed" };
           game = started;
-          return { is: "going", lines: [], ticks: 0 };
+          return {
+            is: "going",
+            lines: [],
+            ticks: 0,
+            ...(read.window ? { window: read.window } : {}),
+          };
         }
         case "go-on":
           return game
@@ -89,7 +94,7 @@ const findLevel = (plan: Read["plan"], level: string) =>
 
 /** Undefined when the kept game can't be gone on with. */
 function startGame(
-  { splat, plan, script, sources }: Read,
+  { splat, plan, script, sources, window }: Read,
   { seed, ticksPerSecond, debug = false, level, kept }: StartRequest,
 ): Game | undefined {
   const options = {
@@ -98,6 +103,7 @@ function startGame(
     ticksPerSecond,
     debug,
     ...(level === undefined ? {} : { level: findLevel(plan, level) }),
+    ...(window ? { window } : {}),
   };
   if (!plan) return playScript(splat, script!, options);
   if (kept === undefined) return playFolder(splat, plan, options);

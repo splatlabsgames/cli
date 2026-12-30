@@ -1,0 +1,3 @@
+when the {Hero} talks to me
+  say "Hello."
+end

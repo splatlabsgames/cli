@@ -1,0 +1,4 @@
+when the {Hero} talks to me
+  @wide = {Window} width
+  say "It is @wide wide."
+end

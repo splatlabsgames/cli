@@ -1,8 +1,15 @@
 when I start
-  @a = "hello" then reverse then upper case
-  @b = 7 / 2 then rounded
-  @c = "good morning" then capitalize
-  log "@a"
-  log "@b"
-  log "@c"
+  @party = make date 2026, 12, 25, 15, 4
+  @when = date parts @party
+  log "(@when.day)/(@when.month)/(@when.year)"
+  @shown = format date @party, "dddd D MMMM YYYY [at] HH:mm"
+  log "@shown"
+  @today = read date "2026-12-22 09:00"
+  @days = time between @today, @party, "days"
+  log "@days days to go"
+  @after = add time @party, 1, "months"
+  @shown = format date @after
+  log "@shown"
+  @took = format duration 125.37, 1
+  log "@took"
 end

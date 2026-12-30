@@ -42,6 +42,7 @@ Without a name, `run` and `check` use the game in the folder you are in, and
 my-game/
   game.splatscript              {Game}: what happens first
   hero.splatscript              {Hero}: the player
+  window.splatscript            {Window}: the game's window, if it has one
   treasure.splatscript          import "treasure"
   dialog.json
   families/
@@ -196,11 +197,157 @@ A thing is in one family, and a family isn't in a family. Once a thing is beaten
 `a random one of` and `repeat` leave it out. `check` says so when a thing names a family
 that has no script.
 
+### A window
+
+A game with a `window.splatscript` has a window of its own, beside the terminal. The
+player can move it and drag it to any size. A game without that file has none, and
+plays as ever.
+
+```splatscript
+my columns = 20
+my rows = 12
+my tile size = 32
+my perspective = "top-down"
+my background = "green"
+
+when I start
+  say "The window has opened."
+end
+```
+
+The window's screen is a grid of cells: `my columns` across and `my rows` down, each
+`my tile size` dots big. The grid is made bigger or smaller to fit the window, and
+keeps its shape. `my perspective` is where the viewer is, `"top-down"` or `"side"`.
+These four are read before the game starts, so they are written out at the top of the
+script, and stay as they are. A script that leaves them out gets 16 columns, 12 rows,
+tiles of 32 and `"top-down"`.
+
+`my background` is the color behind everything the window shows. It is written as CSS
+writes a color: a name, like `"green"` or `"light blue"`, or a code, like `"#FF0000"`.
+It can change while the game is played, and another script changes it with
+`{Window} background = "#FF0000"`.
+
+The window's script can also say what the window is called, which picture it has, and
+where it is:
+
+```splatscript
+my title = "Adventure Game"
+my icon = "icons/game_icon.png"
+my width = 800
+my height = 480
+my x = 100
+my y = 50
+my state = "maximized"
+```
+
+| Setting                 | What it is                                                          |
+| ----------------------- | ------------------------------------------------------------------- |
+| `my title`              | What the top of the window says. Until it is set, the folder's name |
+| `my icon`               | The window's small picture: a PNG file in the game's folder         |
+| `my width`, `my height` | How big the window is inside its edges, in dots of the screen       |
+| `my x`, `my y`          | How far its top left corner is from the screen's, in dots           |
+| `my state`              | `"normal"`, `"minimized"` or `"maximized"`                          |
+
+All of these can change while the game is played, and can be read: `@wide = my width`.
+Another script writes `{Window}` for `my`: `{Window} title = "Level 2"`,
+`{Window} width = {Window} width / 2`. What a script reads is where the window is now,
+so when the player drags it, `my x` and `my width` change too. `my x` is nothing until
+the system says where the window is.
+
+Not every system does all of it. Under Wayland on Linux a program can't say where its
+window goes or read where it is, so `my x` and `my y` do nothing there. On a Mac the icon
+is the one in the Dock.
+
+On Linux the icon shows at the top of the window, left of its title, and in the dock and
+where you switch between windows. A desktop like Ubuntu's draws no icon at the top of a
+window, so `splat` draws the top of a game's window itself, to look like the others. For
+the dock, the desktop finds the icon through a launcher file, so `splat` writes one for
+the game in your home folder:
+`~/.local/share/applications/splat-….desktop`. It stays there for the next time the game
+is played, and it can be deleted. The first time a game with an icon is played, the
+desktop takes a few seconds to show the icon.
+
+So far the window shows its background and nothing else. Pictures, the keyboard and the
+mouse are still to come.
+
+The window's script starts before the game's, with `when I start`. Other scripts name
+it `{Window}`: `{Window} columns` and `{Window} rows` are its numbers, which don't
+change. In a game with a window, nothing else can be called `window`.
+
+The window's script also has a rule for each thing that happens to the window:
+
+```splatscript
+when I open
+  say "Hello!"
+end
+
+when I resize
+  @wide = my width
+  @tall = my height
+  say "Now I am @wide by @tall."
+end
+
+when I minimize
+  say "Put away."
+end
+
+when I maximize
+  say "As big as the screen."
+end
+
+when I close
+  say "Goodbye!"
+end
+```
+
+| Rule              | Starts when                                                     |
+| ----------------- | --------------------------------------------------------------- |
+| `when I open`     | The window comes onto the screen, each time the game is run     |
+| `when I resize`   | The window gets wider, narrower, taller or shorter              |
+| `when I minimize` | The window is put away                                          |
+| `when I maximize` | The window is made as big as the screen. It is resized then too |
+| `when I close`    | The window is closed                                            |
+
+- A rule starts whoever did it: the player, with the mouse, or a script, with
+  `{Window} width = 640` or `{Window} state = "minimized"`.
+- `when I resize` starts once the window has stopped changing, with its new size. Moving
+  the window starts no rule, and neither does going back to `"normal"`.
+- `when I open` starts again when a kept game is gone on with. `when I start` doesn't.
+- `when I close` starts however the window is closed: with its close button, with `q`,
+  with Ctrl+C, and when the game is won, lost or played out. The window is gone by then.
+  The rule has 5 seconds of the game's time, which pass at once: `wait 2 seconds` in it
+  doesn't hold the terminal up. Nothing can be asked of the player in it. What it changes
+  in the game isn't kept for the next time, and a file it writes with `save` is.
+  It doesn't start after `exit`, which ends everything at once.
+- The window's script doesn't wait for the player. While the menu or a question waits for
+  an answer, time stands still for every other script, and goes on for the window's: its
+  rules start when the window is dragged, and its timers run. The other scripts rest
+  then, so what it tells them to do in that time isn't done.
+- With `--no-window` no window opens or closes, so `when I open` and `when I close`
+  don't start. The others start when a script changes the window.
+
+All of the window's words are Splat Script's own, and the
+[specification](https://splatscript.com/spec/) has them in its chapter on windows.
+
+Closing the window leaves the game. It isn't kept, so the next `run` begins again.
+`--debug` shows the edges of the cells. `--no-window` plays the game without opening the
+window, for a computer with no display.
+
+On Linux the window needs WebKitGTK, which Ubuntu has as `libwebkit2gtk-4.1-0`.
+Windows and a Mac come with what it needs.
+
 ### Stopping and going on
 
 `q` in the menu stops, and so does Ctrl+C anywhere. The game is kept as it is, and
 the next `run` offers to go on from there. That works only while its scripts stay
-the same. After a change, it offers to begin again.
+the same. After a change, it offers to begin again. Saying no to going on removes the
+kept game there and then.
+
+Closing a game's window is different: that leaves the game, and nothing is kept. A game
+kept before, and gone on with, is removed too.
+
+In a game with a window, the window is closed first, and its `when I close` rule runs
+before the game is kept. The game is kept as it was before the rule.
 
 ### Options
 
@@ -210,6 +357,7 @@ the same. After a change, it offers to begin again.
 - `--level second` begins at that level, to try it out. The game and the hero still
   start first. It neither uses nor changes the kept game.
 - `--seed 7` gives the same chances each time.
+- `--no-window` plays a game that has a window without opening it.
 - `--disable import,files,exit` turns parts of the language off.
 
 ## One script

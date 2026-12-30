@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/splatlabsgames/cli/internal/engine"
@@ -25,6 +26,10 @@ type Screen struct {
 	broken bool
 	// lines has what is typed, once a line is waited for.
 	lines chan typed
+	// asking says that prompt is on the last line, where an answer is waited
+	// for (Prompt). What is written until it comes goes above it.
+	asking bool
+	prompt string
 }
 
 // New is a screen that reads and writes these.
@@ -93,24 +98,65 @@ const mostTyped = 10_000
 // Ask shows a prompt and waits for a line. It gives false when there are no
 // more to come, or when something else comes first, on until.
 func (s *Screen) Ask(prompt string, until <-chan struct{}) (line string, ok bool) {
-	s.write(s.out, Clean(prompt))
+	s.Prompt(prompt)
+	line, ok, _ = s.Answer(-1, until)
+	return line, ok
+}
+
+// Prompt shows a prompt and starts to wait for a line, which Answer gives.
+// What is written before the line comes goes above the prompt, which stays
+// the last thing on the screen.
+func (s *Screen) Prompt(prompt string) {
+	s.prompt = Clean(prompt)
+	s.put(s.out, s.prompt)
+	s.asking = true
 	s.Flush()
 	if s.lines == nil {
 		s.lines = make(chan typed)
 		go s.read()
 	}
+}
+
+// Answer waits for the line that Prompt asked for, for no longer than wait,
+// or for as long as it takes when wait is under 0. came is false when the
+// time ran out: then it can be called again. ok is false when there are no
+// more lines to come, or when something else comes first, on until.
+func (s *Screen) Answer(wait time.Duration, until <-chan struct{}) (line string, ok, came bool) {
+	var late <-chan time.Time
+	if wait >= 0 {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+		late = timer.C
+	}
 	var given typed
 	select {
 	case given = <-s.lines:
 	case <-until:
+	case <-late:
+		return "", false, false
 	}
+	s.asking = false
 	if !given.ok {
 		// The prompt is still on its line.
 		s.write(s.out, "\n")
 	} else if !s.typedHere {
 		s.write(s.out, Clean(given.line)+"\n")
 	}
-	return given.line, given.ok
+	return given.line, given.ok, true
+}
+
+// Unask takes the prompt away again, when no answer is waited for after all.
+// What is typed next is still there for the next Ask.
+func (s *Screen) Unask() {
+	if !s.asking {
+		return
+	}
+	s.asking = false
+	if s.clears {
+		s.put(s.out, "\r\x1b[2K")
+	} else {
+		s.put(s.out, "\n")
+	}
 }
 
 // read hands on each line as it is asked for.
@@ -161,8 +207,26 @@ func (s *Screen) Flush() bool {
 	return !s.broken
 }
 
-// write keeps the two in order, for a terminal that shows both.
+// write writes some text. While an answer is waited for, it goes above the
+// prompt: in a terminal the prompt's line is taken away and written again
+// under it, with nothing of what was typed so far, which the terminal still
+// has. Anywhere else the prompt stays where it was written.
 func (s *Screen) write(to *bufio.Writer, text string) {
+	if !s.asking {
+		s.put(to, text)
+		return
+	}
+	if s.clears {
+		s.put(s.out, "\r\x1b[2K")
+	} else {
+		s.put(s.out, "\n")
+	}
+	s.put(to, text)
+	s.put(s.out, s.prompt)
+}
+
+// put keeps the two in order, for a terminal that shows both.
+func (s *Screen) put(to *bufio.Writer, text string) {
 	if to == s.err {
 		s.out.Flush()
 	} else if s.err.Buffered() > 0 {

@@ -1,0 +1,12 @@
+when the {Hero} talks to me
+  say "I paint the background."
+  {Window} background = "#FF0000"
+  wait 1 second
+
+  @color = "Light Blue"
+  {Window} background = "@color"
+  wait 1 second
+
+  @color = "stripes"
+  {Window} background = "@color"
+end

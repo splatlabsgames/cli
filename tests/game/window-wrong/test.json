@@ -1,0 +1,23 @@
+{
+  "about": "The window's grid is written out at the top of its script, and only the window has its words and its rules",
+  "seconds": 1,
+  "problems": [
+    "levels/yard/window.splatscript:0 error terminal/taken-name",
+    "window:1 error window.no-perspective",
+    "window:2 error window.written-out",
+    "window:3 warning amount.a-lot",
+    "window:5 error window.no-color",
+    "window:8 error window.at-top",
+    "window:10 error window.no-state",
+    "window:11 error window.icon-png",
+    "window:12 warning amount.too-few",
+    "window:13 error entity.wrong-owner",
+    "levels/yard/gnome:2 error word.wrong-owner",
+    "levels/yard/gnome:3 error word.wrong-owner",
+    "levels/yard/gnome:7 error window.no-state",
+    "levels/yard/gnome:8 warning amount.a-lot",
+    "levels/yard/gnome:9 error word.wrong-owner",
+    "levels/yard/gnome:10 error tell.unknown-like",
+    "levels/yard/gnome:13 error word.wrong-owner"
+  ]
+}

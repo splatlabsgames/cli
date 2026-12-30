@@ -1,0 +1,73 @@
+{
+  "about": "A window's scripts give it a title, an icon, a size, a place and a state, and read them back",
+  "seconds": 60,
+  "answers": ["1"],
+  "window": {
+    "columns": 16,
+    "rows": 12,
+    "tile": 32,
+    "perspective": "top-down",
+    "width": 800,
+    "height": 480
+  },
+  "frames": [
+    {
+      "background": "",
+      "title": "Adventure Game",
+      "icon": "icons/game_icon.png"
+    },
+    {
+      "background": "",
+      "title": "Talked",
+      "icon": "icons/game_icon.png"
+    }
+  ],
+  "places": [
+    {
+      "width": 800,
+      "height": 480,
+      "x": 100,
+      "y": 50
+    },
+    {
+      "state": "maximized",
+      "width": 400,
+      "x": -40
+    }
+  ],
+  "prints": [
+    {
+      "text": "800 by 480 at 100, 50, and normal."
+    },
+    {
+      "text": "Adventure Game, with icons/game_icon.png."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "400 wide at -40, and maximized. Mine is ."
+    },
+    {
+      "text": "Still maximized."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

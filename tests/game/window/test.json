@@ -1,0 +1,68 @@
+{
+  "about": "A game with a window.splatscript has a window, which its scripts can name",
+  "seconds": 60,
+  "answers": ["1"],
+  "window": {
+    "columns": 20,
+    "rows": 10,
+    "tile": 24,
+    "perspective": "side",
+    "width": 800,
+    "height": 480
+  },
+  "frames": [
+    {
+      "background": "green",
+      "title": "Adventure Game",
+      "icon": "icons/game_icon.png"
+    },
+    {
+      "background": "#ff0000",
+      "title": "Adventure Game",
+      "icon": "icons/game_icon.png"
+    },
+    {
+      "background": "lightblue",
+      "title": "Adventure Game",
+      "icon": "icons/game_icon.png"
+    }
+  ],
+  "places": [
+    {
+      "width": 800,
+      "height": 480
+    }
+  ],
+  "prints": [
+    {
+      "text": "The window is ready."
+    },
+    {
+      "text": "Half the columns is 10."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "I paint the background."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

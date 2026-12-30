@@ -1,0 +1,16 @@
+when the {Hero} talks to me
+  {Window} title = "Talked"
+  {Window} state = "maximized"
+  {Window} width = {Window} width / 2
+  {Window} x = -40
+  @wide = {Window} width
+  @left = {Window} x
+  @how = {Window} state
+  @mine = my width
+  say "@wide wide at @left, and @how. Mine is @mine."
+  @odd = "sideways"
+  {Window} state = "@odd"
+  {Window} icon = "@odd"
+  @how = {Window} state
+  say "Still @how."
+end

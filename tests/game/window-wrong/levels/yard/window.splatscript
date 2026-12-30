@@ -1,0 +1,3 @@
+when the {Hero} looks at me
+  say "It is raining."
+end

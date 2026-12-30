@@ -81,6 +81,37 @@ func TestAskStops(t *testing.T) {
 	}
 }
 
+// What is written while an answer is waited for goes above the prompt, which
+// is written again under it.
+func TestPrompt(t *testing.T) {
+	reads, writes := io.Pipe()
+	defer writes.Close()
+	var out strings.Builder
+	screen := New(reads, &out, &out)
+	never := make(chan struct{})
+	screen.Prompt("> ")
+	if _, _, came := screen.Answer(0, never); came {
+		t.Fatal("an answer came before one was typed")
+	}
+	screen.Say("The window is open.")
+	screen.Note("A remark.")
+	go io.WriteString(writes, "yes\n")
+	line, ok, came := screen.Answer(-1, never)
+	if line != "yes" || !ok || !came {
+		t.Fatalf("got %q, %v, %v", line, ok, came)
+	}
+	screen.Say("Then this.")
+	screen.Prompt("> ")
+	screen.Unask()
+	screen.Unask()
+	screen.Say("And no prompt.")
+	screen.Flush()
+	want := "> \nThe window is open.\n> \nA remark.\n> yes\nThen this.\n> \nAnd no prompt.\n"
+	if got := out.String(); got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
 func TestYes(t *testing.T) {
 	screen := New(strings.NewReader("what\n Yes \nN\n"), io.Discard, io.Discard)
 	if yes, ok := screen.Yes("Really?", nil); !yes || !ok {

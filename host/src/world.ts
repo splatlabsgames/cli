@@ -3,14 +3,27 @@
  * level is being played. All of it is plain values, so it can be kept as
  * JSON and gone on with.
  */
-import { scriptIdKey } from "@splatlabsgames/splat-script";
+import {
+  SCRIPT_WINDOW_EVENTS,
+  scriptIdKey,
+} from "@splatlabsgames/splat-script";
 
 import type { Color } from "./colors";
+import type { Place } from "./messages";
+
+/**
+ * What can happen to a game's window: it opens, it is closed, it is put
+ * away, it is made as big as the screen, or its size changes. Each is the
+ * rule of the language's that starts for it.
+ */
+export type WindowEvent =
+  (typeof SCRIPT_WINDOW_EVENTS)[keyof typeof SCRIPT_WINDOW_EVENTS];
 
 /** Something that happened to one of them, for its script's next turn. */
 export type Happening =
   | { is: "talked_to" | "looked_at" | "hurt" | "beaten" | "hero_enters" }
-  | { is: "thing_beaten"; who: string };
+  | { is: "thing_beaten"; who: string }
+  | { is: WindowEvent };
 
 export type Body = {
   /** What `my name = …` says. */
@@ -62,10 +75,40 @@ export type World = {
   happened: Record<string, Happening[]>;
   /** How it ended, with the words for it. */
   ending?: string;
+  /** What the window's script has set, in a game with a window. */
+  window?: {
+    background?: string;
+    title?: string;
+    icon?: string;
+    /** Where scripts have put it, and how. The player may have moved it since. */
+    place?: Place;
+  };
 };
+
+/**
+ * What happens to a window that was `before` and is now as `now` says, where
+ * it says: the rules that start for it. Nothing starts for a window that is
+ * moved, or goes back to normal, or whose size wasn't known before.
+ */
+export function windowEvents(before: Place, now: Place): WindowEvent[] {
+  const events: WindowEvent[] = [];
+  if (now.state !== undefined && now.state !== (before.state ?? "normal")) {
+    if (now.state === "minimized") events.push(SCRIPT_WINDOW_EVENTS.minimize);
+    if (now.state === "maximized") events.push(SCRIPT_WINDOW_EVENTS.maximize);
+  }
+  const resized = (["width", "height"] as const).some(
+    (side) =>
+      now[side] !== undefined &&
+      before[side] !== undefined &&
+      now[side] !== before[side],
+  );
+  if (resized) events.push(SCRIPT_WINDOW_EVENTS.resize);
+  return events;
+}
 
 export const HERO = "Hero";
 export const GAME = "Game";
+export const WINDOW = "Window";
 /** The health a hero has whose script doesn't say. */
 const HERO_HEALTH = 10;
 

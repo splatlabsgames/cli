@@ -48,6 +48,7 @@ Options for run:
   --new                   Begins again, without what the game kept and wrote
   --debug                 Shows what a game's scripts log
   --level second          Begins at that level, to try it out
+  --no-window             Plays a game that has a window without opening it
 Options for format:
   --check                 Changes nothing: says which scripts aren't formatted
 
@@ -117,11 +118,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		seed = *asked.seed
 	}
 	return run.Path(out, path, run.Options{
-		Disable: asked.disable,
-		Seed:    seed,
-		New:     asked.begin,
-		Debug:   asked.debug,
-		Level:   asked.level,
+		Disable:  asked.disable,
+		Seed:     seed,
+		New:      asked.begin,
+		Debug:    asked.debug,
+		Level:    asked.level,
+		NoWindow: asked.noWindow,
 	})
 }
 
@@ -131,6 +133,8 @@ type request struct {
 	disable      []string
 	seed         *int32
 	begin, debug bool
+	// noWindow plays a game that has a window without opening it.
+	noWindow bool
 	// check is format's: say what it would change, and change nothing.
 	check         bool
 	level         string
@@ -179,6 +183,8 @@ func parse(args []string) (request, error) {
 			asked.begin, asked.onlyRun = true, name
 		case "--debug":
 			asked.debug, asked.onlyRun = true, name
+		case "--no-window":
+			asked.noWindow, asked.onlyRun = true, name
 		case "--level":
 			level, err := next("the name of a level")
 			if err != nil {

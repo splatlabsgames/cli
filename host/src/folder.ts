@@ -1,6 +1,6 @@
 /**
  * What the files in a game's folder mean: which is the game's script, the
- * hero's, a level's or a thing's, and what the rest are for. It goes by
+ * hero's, the window's, a level's or a thing's, and what the rest are for. It goes by
  * their names alone, so anything that can list a folder can use it.
  */
 import { cleanScriptId, scriptIdKey } from "@splatlabsgames/splat-script";
@@ -36,6 +36,8 @@ export type Level = Member & { things: Member[] };
 export type Plan = {
   game: Member;
   hero: Member;
+  /** The game's window, when it has a window.splatscript: it has none without. */
+  window?: Member;
   /** By name. */
   levels: Level[];
   /** By name. */
@@ -48,12 +50,15 @@ export type Plan = {
 
 const GAME = "game";
 const HERO = "hero";
+const WINDOW = "window";
 const LEVELS = "levels";
 const LEVEL = "level";
 const FAMILIES = "families";
 
 /** IDs that mean something already, in every script. */
 const TAKEN = new Set(["game", "hero", "heroes", "heros", "levels", "me"]);
+/** And one more in a game with a window. */
+const WINDOWED = new Set([...TAKEN, WINDOW]);
 
 /** A file's name as an ID: a "-" or "_" is a space. */
 const idOf = (name: string) => cleanScriptId(name.replace(/[-_]/g, " "));
@@ -85,6 +90,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     });
   const ending = ".splatscript";
   const files = new Map(scripts.map(({ name, source }) => [name, source]));
+  const reserved = files.has(WINDOW) ? WINDOWED : TAKEN;
 
   /** Takes an ID for what is at a path, or says why it can't have it. */
   const named = (
@@ -95,7 +101,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     const id = idOf(name);
     const key = scriptIdKey(id);
     const other = taken.get(key);
-    if (TAKEN.has(key) || key.startsWith("trigger") || !key)
+    if (reserved.has(key) || key.startsWith("trigger") || !key)
       wrong(
         path,
         "taken-name",
@@ -212,7 +218,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
 
   const libraries = new Map<string, string>();
   for (const { name, source } of scripts) {
-    if (name === GAME || name === HERO) continue;
+    if (name === GAME || name === HERO || name === WINDOW) continue;
     const [first, ...rest] = name.split("/");
     if (first === FAMILIES && rest.length) continue;
     if (first === LEVELS && rest.length) {
@@ -225,7 +231,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
       continue;
     }
     const small = name.toLowerCase();
-    if (small === GAME || small === HERO)
+    if (small === GAME || small === HERO || small === WINDOW)
       wrong(
         name + ending,
         "capitals",
@@ -243,7 +249,11 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
         : `There is no game here. A game has a ${GAME}${ending}, or a level like ${LEVELS}/first.`,
     );
 
-  const lone = (kind: "game" | "hero", name: string, id: string): Member => ({
+  const lone = (
+    kind: "game" | "hero" | "window",
+    name: string,
+    id: string,
+  ): Member => ({
     kind,
     ref: id,
     id,
@@ -253,6 +263,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
   return {
     game: lone("game", GAME, "Game"),
     hero: lone("hero", HERO, "Hero"),
+    ...(files.has(WINDOW) ? { window: lone("window", WINDOW, "Window") } : {}),
     levels,
     families,
     libraries,
@@ -260,8 +271,12 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
   };
 }
 
-/** Everyone in a game: the game, the hero, and each level with its things. */
-export const membersOf = ({ game, hero, levels }: Plan): Member[] => [
+/**
+ * Everyone in a game: the window if it has one, the game, the hero, and each
+ * level with its things.
+ */
+export const membersOf = ({ game, hero, window, levels }: Plan): Member[] => [
+  ...(window ? [window] : []),
   game,
   hero,
   ...levels.flatMap((level) => [level, ...level.things]),

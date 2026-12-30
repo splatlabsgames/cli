@@ -1,10 +1,9 @@
 {
   "about": "An example on 01-text",
-  "seconds": 4,
+  "seconds": 3,
   "prints": [
     {
-      "seconds": 1.5,
-      "text": "Go"
+      "text": "A, B and C"
     }
   ],
   "over": {

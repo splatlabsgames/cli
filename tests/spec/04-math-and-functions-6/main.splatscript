@@ -1,7 +1,8 @@
-import "treasure"
-
-when I start
-  @coins = reward with 10
-  log "You found @coins coins!"
+learn the filter shout with @words
+  give back "(@words)!!!"
 end
 
+when I start
+  @cry = "Fire" then shout
+  log "@cry"
+end

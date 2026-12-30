@@ -1,0 +1,7 @@
+import "treasure"
+
+when I start
+  @coins = reward with 10
+  log "You found @coins coins!"
+end
+

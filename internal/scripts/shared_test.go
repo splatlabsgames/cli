@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -39,6 +40,20 @@ type sharedTest struct {
 	Notes    []printed         `json:"notes"`
 	Over     *engine.Over      `json:"over"`
 	Saved    map[string]string `json:"saved"`
+	Window   *engine.Mode      `json:"window"`
+	Frames   []engine.Frame    `json:"frames"`
+	Places   []engine.Place    `json:"places"`
+	Happens  []happens         `json:"happens"`
+	Thinks   float64           `json:"thinks"`
+}
+
+// happens is something that happens to a game's window, at so many seconds:
+// it has opened, it says where it is now, or the player closes it.
+type happens struct {
+	At      float64       `json:"at"`
+	Opened  bool          `json:"opened"`
+	Window  *engine.Place `json:"window"`
+	Closing bool          `json:"closing"`
 }
 
 func TestShared(t *testing.T) {
@@ -128,13 +143,37 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !reflect.DeepEqual(started.Window, wanted.Window) {
+		t.Errorf("window\n got %+v\nwant %+v", started.Window, wanted.Window)
+	}
 	got := map[string][]string{}
+	var frames []engine.Frame
+	var places []engine.Place
 	var over *engine.Over
 	if started.Is != engine.Refused {
 		var turn engine.Turn
 		answers := wanted.Answers
 		ticks := int(wanted.Seconds * TicksPerSecond)
-		for tick := 0; tick < ticks && over == nil; tick++ {
+		// thinking is the ticks until the player has typed an answer, while
+		// one is asked: under 0 when none is.
+		thinking := -1
+		// The window is open, and then closed: as the program does it.
+		open, closing := false, false
+		for tick := 0; tick < ticks; tick++ {
+			for _, now := range wanted.Happens {
+				if int(math.Round(now.At*TicksPerSecond)) != tick {
+					continue
+				}
+				if now.Window != nil {
+					turn.Window = now.Window
+				}
+				turn.Opened = turn.Opened || now.Opened
+				open = open || now.Opened
+				closing = closing || open && now.Closing
+			}
+			if closing {
+				turn = engine.Turn{Files: turn.Files, Closing: true}
+			}
 			turn.Ticks, turn.Now = 1, time.Unix(0, 0)
 			answer, err := host.GoOn(turn)
 			if err != nil {
@@ -153,13 +192,42 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 				}
 				got[line.Kind] = append(got[line.Kind], at+line.Text)
 			}
-			turn = engine.Turn{Files: script.Files(answer.Files)}
-			over = answer.Over
-			if answer.Stop || answer.Ask != nil && len(answers) == 0 {
-				break
+			if answer.Frame != nil {
+				frames = append(frames, *answer.Frame)
 			}
-			if answer.Ask != nil {
-				turn.Typed, answers = &answers[0], answers[1:]
+			if answer.Place != nil {
+				places = append(places, *answer.Place)
+			}
+			turn = engine.Turn{Files: script.Files(answer.Files)}
+			if closing {
+				if answer.Closed {
+					break
+				}
+				continue
+			}
+			over = answer.Over
+			stops := over != nil || answer.Stop
+			if !stops && answer.Ask != nil {
+				if thinking < 0 {
+					thinking = int(math.Round(wanted.Thinks * TicksPerSecond))
+				}
+				if thinking > 0 {
+					thinking--
+					continue
+				}
+				thinking = -1
+				if len(answers) == 0 {
+					stops = true
+				} else {
+					turn.Typed, answers = &answers[0], answers[1:]
+				}
+			}
+			// A window that is open is closed when the game stops, however
+			// it does.
+			if stops && open {
+				closing = true
+			} else if stops {
+				break
 			}
 		}
 	}
@@ -178,6 +246,15 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	}
 	if !reflect.DeepEqual(over, wanted.Over) {
 		t.Errorf("over\n got %+v\nwant %+v", over, wanted.Over)
+	}
+	if !reflect.DeepEqual(frames, wanted.Frames) {
+		t.Errorf("frames\n got %+v\nwant %+v", frames, wanted.Frames)
+	}
+	// (A place is compared as it is written: its numbers are pointed to.)
+	gotPlaces, _ := json.Marshal(places)
+	wantPlaces, _ := json.Marshal(wanted.Places)
+	if len(places)+len(wanted.Places) > 0 && string(gotPlaces) != string(wantPlaces) {
+		t.Errorf("places\n got %s\nwant %s", gotPlaces, wantPlaces)
 	}
 }
 

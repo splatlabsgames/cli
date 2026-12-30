@@ -1,0 +1,147 @@
+{
+  "about": "The window's script has a rule for when it opens, is resized, minimized, maximized and closed, also while the player is asked something",
+  "seconds": 60,
+  "answers": ["1"],
+  "thinks": 1,
+  "happens": [
+    {
+      "at": 0,
+      "window": {
+        "x": 10,
+        "y": 10,
+        "width": 500,
+        "height": 380
+      }
+    },
+    {
+      "at": 0.5,
+      "opened": true
+    },
+    {
+      "at": 0.6,
+      "window": {
+        "width": 700,
+        "height": 500
+      }
+    },
+    {
+      "at": 0.7,
+      "window": {
+        "x": 50,
+        "y": 60
+      }
+    },
+    {
+      "at": 0.8,
+      "window": {
+        "state": "maximized",
+        "width": 1920,
+        "height": 1000
+      }
+    },
+    {
+      "at": 0.9,
+      "window": {
+        "state": "normal",
+        "width": 700,
+        "height": 500
+      }
+    },
+    {
+      "at": 1.5,
+      "window": {
+        "state": "minimized"
+      }
+    },
+    {
+      "at": 1.6,
+      "closing": true
+    }
+  ],
+  "window": {
+    "columns": 16,
+    "rows": 12,
+    "tile": 32,
+    "perspective": "top-down",
+    "width": 512,
+    "height": 384
+  },
+  "frames": [
+    {
+      "background": "",
+      "title": "",
+      "icon": ""
+    }
+  ],
+  "places": [
+    {
+      "width": 640,
+      "state": "minimized",
+      "x": 5
+    }
+  ],
+  "prints": [
+    {
+      "text": "Started.",
+      "seconds": 0
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": "Open.",
+      "seconds": 0.5
+    },
+    {
+      "text": "Resized to 700 by 500.",
+      "seconds": 0.6
+    },
+    {
+      "text": "Maximized.",
+      "seconds": 0.8
+    },
+    {
+      "text": "Resized to 1920 by 1000.",
+      "seconds": 0.8
+    },
+    {
+      "text": "Resized to 700 by 500.",
+      "seconds": 0.9
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Wider."
+    },
+    {
+      "text": "Resized to 640 by 500."
+    },
+    {
+      "text": "Minimized."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": "Closing.",
+      "seconds": 1.6
+    },
+    {
+      "text": "Closed.",
+      "seconds": 2.6
+    }
+  ]
+}

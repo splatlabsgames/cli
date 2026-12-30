@@ -1,0 +1,6 @@
+when the {Hero} talks to me
+  {Window} width = 640
+  say "Wider."
+  {Window} state = "minimized"
+  {Window} x = 5
+end

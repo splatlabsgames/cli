@@ -1,0 +1,46 @@
+{
+  "about": "A window whose script sets nothing is laid out the usual way",
+  "seconds": 60,
+  "answers": ["1"],
+  "window": {
+    "columns": 16,
+    "rows": 12,
+    "tile": 32,
+    "perspective": "top-down",
+    "width": 512,
+    "height": 384
+  },
+  "frames": [
+    {
+      "background": "",
+      "title": "",
+      "icon": ""
+    }
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Hello."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

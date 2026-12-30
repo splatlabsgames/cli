@@ -1,0 +1,40 @@
+{
+  "about": "A window is closed when the game is over, and its rule for that gets 5 seconds",
+  "seconds": 60,
+  "happens": [
+    {
+      "at": 0,
+      "opened": true
+    }
+  ],
+  "window": {
+    "columns": 16,
+    "rows": 12,
+    "tile": 32,
+    "perspective": "top-down",
+    "width": 512,
+    "height": 384
+  },
+  "frames": [
+    {
+      "background": "",
+      "title": "",
+      "icon": ""
+    }
+  ],
+  "prints": [
+    {
+      "text": "Open.",
+      "seconds": 0
+    },
+    {
+      "text": "Bye.",
+      "seconds": 1.005
+    }
+  ],
+  "over": {
+    "code": 0,
+    "words": "Done.",
+    "ended": true
+  }
+}

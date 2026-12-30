@@ -1,0 +1,55 @@
+{
+  "about": "A game with no window.splatscript has no window, and a thing in it can be called window",
+  "seconds": 60,
+  "answers": ["2", "1"],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the cat"
+    },
+    {
+      "text": "2. Look at the window"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It is raining."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the cat"
+    },
+    {
+      "text": "2. Look at the window"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Meow."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the cat"
+    },
+    {
+      "text": "2. Look at the window"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

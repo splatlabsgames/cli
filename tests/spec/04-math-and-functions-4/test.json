@@ -3,10 +3,13 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "Hello, Ann!"
+      "text": "OLLEH"
     },
     {
-      "text": "42"
+      "text": "4"
+    },
+    {
+      "text": "Good Morning"
     }
   ],
   "over": {

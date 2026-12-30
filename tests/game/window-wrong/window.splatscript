@@ -1,0 +1,14 @@
+my perspective = "sideways"
+my columns = @wide
+my rows = 300
+my tile size = 32
+my background = "pinkish"
+
+when I start
+  my rows = 5
+  my background = "blue"
+  my state = "sideways"
+  my icon = "icons/game.jpg"
+  my width = 5
+  {Window} height = 300
+end

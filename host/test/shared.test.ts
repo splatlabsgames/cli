@@ -12,10 +12,14 @@ for (const name of names) {
   test(`${name}: ${wanted.about}`, () => {
     const played = play(scripts, wanted, files);
     const { problems = [], prints = [], notes = [], over, saved = {} } = wanted;
+    const { window, frames = [], places = [] } = wanted;
     assert.deepEqual(played.problems, problems);
     assert.deepEqual(printed(played, "out", prints), prints);
     assert.deepEqual(printed(played, "note", notes), notes);
     assert.deepEqual(played.over, over);
     assert.deepEqual(played.saved, saved);
+    assert.deepEqual(played.window, window);
+    assert.deepEqual(played.frames, frames);
+    assert.deepEqual(played.places, places);
   });
 }

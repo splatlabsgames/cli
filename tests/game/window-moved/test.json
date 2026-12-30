@@ -1,0 +1,61 @@
+{
+  "about": "Scripts read where the player has the window",
+  "seconds": 60,
+  "answers": ["1"],
+  "happens": [
+    {
+      "at": 0,
+      "window": {
+        "x": 30,
+        "y": 40,
+        "width": 700,
+        "height": 500,
+        "state": "maximized"
+      }
+    }
+  ],
+  "window": {
+    "columns": 16,
+    "rows": 12,
+    "tile": 32,
+    "perspective": "top-down",
+    "width": 512,
+    "height": 384
+  },
+  "frames": [
+    {
+      "background": "",
+      "title": "",
+      "icon": ""
+    }
+  ],
+  "prints": [
+    {
+      "text": "700 by 500 at 30, 40, and maximized."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "It is 700 wide."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

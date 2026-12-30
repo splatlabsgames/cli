@@ -100,11 +100,14 @@ func (e *Engine) GoOn(turn Turn) (Answer, error) {
 	}
 	_, east := turn.Now.Zone()
 	return e.ask(goOnRequest{
-		Do:     "go-on",
-		Ticks:  turn.Ticks,
-		Now:    turn.Now.UnixMilli() + int64(east)*1000,
-		Files:  files,
-		Answer: turn.Typed,
+		Do:      "go-on",
+		Ticks:   turn.Ticks,
+		Now:     turn.Now.UnixMilli() + int64(east)*1000,
+		Files:   files,
+		Answer:  turn.Typed,
+		Window:  turn.Window,
+		Opened:  turn.Opened,
+		Closing: turn.Closing,
 	})
 }
 
@@ -130,11 +133,14 @@ type startRequest struct {
 }
 
 type goOnRequest struct {
-	Do     string       `json:"do"`
-	Ticks  int          `json:"ticks"`
-	Now    int64        `json:"now"`
-	Files  []FileAnswer `json:"files"`
-	Answer *string      `json:"answer,omitempty"`
+	Do      string       `json:"do"`
+	Ticks   int          `json:"ticks"`
+	Now     int64        `json:"now"`
+	Files   []FileAnswer `json:"files"`
+	Answer  *string      `json:"answer,omitempty"`
+	Window  *Place       `json:"window,omitempty"`
+	Opened  bool         `json:"opened,omitempty"`
+	Closing bool         `json:"closing,omitempty"`
 }
 
 type keepRequest struct {

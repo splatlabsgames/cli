@@ -1,0 +1,8 @@
+when I start
+  @wide = my width
+  @tall = my height
+  @left = my x
+  @top = my y
+  @how = my state
+  say "@wide by @tall at @left, @top, and @how."
+end

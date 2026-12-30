@@ -3,7 +3,10 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "A, B and C"
+      "text": "Keep out. |   That means \"you\". | # This is no comment."
+    },
+    {
+      "text": "She said \"hi\"."
     }
   ],
   "over": {

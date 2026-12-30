@@ -1,0 +1,9 @@
+when I open
+  say "Open."
+end
+
+when I close
+  say "Bye."
+  wait 10 seconds
+  say "Too late."
+end

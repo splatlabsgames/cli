@@ -7,6 +7,7 @@ import {
   NOTHING,
   scriptPointer,
   scriptValueText,
+  type ScriptWindowSettings,
   type SplatScript,
 } from "@splatlabsgames/splat-script";
 import {
@@ -19,7 +20,7 @@ import {
 
 import { type Color, colorIn, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";
-import type { Line } from "./messages";
+import type { Line, Mode, Place } from "./messages";
 import { listed, notListed, pickedFrom, tidied } from "./questions";
 import { ANSWER_LETTERS, type HasCheck } from "./vocabulary";
 import {
@@ -30,12 +31,18 @@ import {
   countOf,
   type Happening,
   HERO,
+  WINDOW,
+  windowEvents,
   type World,
 } from "./world";
 
 export type Words = {
-  args: { coins?: number; health?: number; damage?: number };
-  kind: "thing" | "level" | "game";
+  args: {
+    coins?: number;
+    health?: number;
+    damage?: number;
+  };
+  kind: "thing" | "level" | "game" | "window";
 };
 
 /** Something the player is asked. */
@@ -49,9 +56,17 @@ export type Question = {
 
 export type Stagehand = {
   world: World;
+  /** How the game's window is laid out. Absent: it has none. */
+  mode: Mode | undefined;
+  /** Where the window is, as far as is known, and how. */
+  placed: Place;
+  /** Where scripts have put it since the last answer, for whoever has it. */
+  moves: Place;
   show(line: Line): void;
   /** Says that something changed, so a rule may start next tick. */
   stir(): void;
+  /** Something happened to one of them: its script hears of it next turn. */
+  tell(ref: string, happening: Happening): void;
   /** What the player is asked now: the first question of a tick. */
   question: Question | undefined;
   /** What was typed for the question with this key. */
@@ -107,7 +122,7 @@ export function createWords(
   ) => lineOf(inColor(turn.filledIn(text), color));
   const pointerTo = ({ kind, ref, id }: Member) =>
     scriptPointer<Words["kind"]>(
-      kind === "level" || kind === "game" ? kind : "thing",
+      kind === "level" || kind === "game" || kind === "window" ? kind : "thing",
       ref,
       id,
     );
@@ -169,16 +184,70 @@ export function createWords(
     turn.nextTick();
   };
 
+  /**
+   * A game with a window says what its settings do. The words are the
+   * language's, which has checked what each is given.
+   */
+  const { mode } = hand;
+  /** Where the window is and how, as far as is known: else as it opened. */
+  const known = (): Place => ({
+    ...(mode ? { width: mode.width, height: mode.height } : {}),
+    state: "normal",
+    ...hand.placed,
+  });
+  /** Puts the window somewhere, or changes how it is. */
+  const put = (place: Place) => {
+    // Its rules start as for a window that the player changed.
+    for (const is of windowEvents(known(), place)) hand.tell(WINDOW, { is });
+    const { window = {} } = hand.world;
+    hand.world.window = window;
+    window.place = { ...window.place, ...place };
+    // Read back as it was asked, until the window itself says otherwise.
+    Object.assign(hand.placed, place);
+    Object.assign(hand.moves, place);
+    hand.stir();
+  };
+  const window: ScriptPlayerOptions<Words>["window"] = mode && {
+    is: (id) => id === WINDOW,
+    read(_turn, what) {
+      switch (what) {
+        case "columns":
+        case "rows":
+          return mode[what];
+        case "title":
+        case "icon":
+        case "background":
+          return hand.world.window?.[what];
+        default:
+          // Where the window is now, which the player may have changed.
+          return known()[what];
+      }
+    },
+    set(_turn, setting, value) {
+      const set: Partial<ScriptWindowSettings> = { [setting]: value };
+      const { title, icon, background, ...place } = set;
+      const shows = { title, icon, background };
+      for (const key of ["title", "icon", "background"] as const)
+        if (shows[key] !== undefined)
+          (hand.world.window ??= {})[key] = shows[key];
+      if (Object.keys(place).length) put(place);
+      else hand.stir();
+    },
+    // (It shows from the start, and nothing hides it yet: `show` does nothing.)
+  };
+
   const starts = {
     script: "when_start",
     game: "game_starts",
     hero: "hero_join",
     level: "level_starts",
     thing: "when_start",
+    window: "when_start",
   } as const;
 
   return createScriptPlayer<Words>(splat, {
     ...options,
+    ...(window ? { window } : {}),
     starts(turn) {
       if (!turn.fresh) return;
       for (const event of new Set(Object.values(starts))) turn.fire(event);

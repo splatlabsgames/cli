@@ -1,0 +1,27 @@
+when I start
+  say "Started."
+end
+
+when I open
+  say "Open."
+end
+
+when I resize
+  @wide = my width
+  @tall = my height
+  say "Resized to @wide by @tall."
+end
+
+when I minimize
+  say "Minimized."
+end
+
+when I maximize
+  say "Maximized."
+end
+
+when I close
+  say "Closing."
+  wait 1 second
+  say "Closed."
+end

@@ -1,5 +1,6 @@
 when I start
-  wait half a second
-  wait a second
-  log "Go"
+  @letters = "A",
+    "B",
+    "C"
+  log "@letters"
 end

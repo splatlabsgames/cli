@@ -25,6 +25,7 @@ import {
   scriptTriggerIndex,
   type ScriptTypeIndex,
   scriptVariableSets,
+  scriptWindowOpening,
   variableOfScriptId,
   type SplatScript,
 } from "@splatlabsgames/splat-script";
@@ -36,8 +37,8 @@ import {
   type Plan,
   planFolder,
 } from "./folder";
-import type { Need, Problem, ScriptFile, StartRequest } from "./messages";
-import { ANYONE, KINDS_FOR, ownerOf, TERMINAL } from "./vocabulary";
+import type { Mode, Need, Problem, ScriptFile, StartRequest } from "./messages";
+import { ANYONE, KINDS_FOR, ownerOf, TERMINAL, WINDOWED } from "./vocabulary";
 
 export type Read = {
   splat: SplatScript;
@@ -45,15 +46,24 @@ export type Read = {
   /** What to play: a game's folder, or a script by itself. */
   plan?: Plan;
   script?: ScriptFile;
+  /** How the game's window is laid out, when it has one. */
+  window?: Mode;
   sources(name: string): string | undefined;
 };
 
 export const isError = ({ severity }: Problem) => severity === "error";
 
-export const languageFor = (disable: readonly string[]): SplatScript =>
-  createSplatScript(TERMINAL, {
-    features: SCRIPT_FEATURES.filter(
-      (feature: ScriptFeature) => !disable.includes(feature),
+/**
+ * `windowed`: with the language's words for a window, for a game that has
+ * one. That is the game's folder's to say, and nothing turns it off.
+ */
+export const languageFor = (
+  disable: readonly string[],
+  windowed = false,
+): SplatScript =>
+  createSplatScript(windowed ? WINDOWED : TERMINAL, {
+    features: SCRIPT_FEATURES.filter((feature: ScriptFeature) =>
+      feature === "window" ? windowed : !disable.includes(feature),
     ),
   });
 
@@ -120,8 +130,8 @@ export function readScript(
 
 /** Reads all of a game's scripts, each as the one whose it is. */
 export function readFolder({ folder, disable }: StartRequest): Read {
-  const splat = languageFor(disable);
   const plan = planFolder(folder!);
+  const splat = languageFor(disable, plan.window !== undefined);
   const sources = (name: string) => plan.libraries.get(name);
   joinFamilies(splat, plan);
   const members = membersOf(plan).filter(({ file }) => file !== undefined);
@@ -196,9 +206,17 @@ export function readFolder({ folder, disable }: StartRequest): Read {
       ...wrongFamily(name, source, parsed, contexts[at]!.ids, !!family),
     ].sort((one, other) => one.line - other.line);
   });
+  const { window } = plan;
   return {
     splat,
     plan,
+    ...(window?.file === undefined
+      ? {}
+      : {
+          window: readMode(
+            splat.parse(window.source, { owner: ownerOf("window") }),
+          ),
+        }),
     sources,
     problems: [
       ...plan.problems,
@@ -264,7 +282,7 @@ function familyScopes(
 /** Whom a script can name: every level, and the things where it runs. */
 function idsFor(
   splat: SplatScript,
-  { game, hero, levels, families }: Plan,
+  { game, hero, window, levels, families }: Plan,
   from: Member | undefined,
 ): ScriptIds {
   const ids = new Map<string, ScriptIdEntry>();
@@ -313,6 +331,7 @@ function idsFor(
   };
   add(game, "the game");
   add(hero, "the hero");
+  if (window) add(window, "the window");
   for (const level of levels) add(level, "a level", true);
   // Told as one: "all {goblins} wave".
   for (const { id } of families)
@@ -331,6 +350,58 @@ function idsFor(
     for (const thing of level.things) add(thing, `the {${level.id}}`);
   }
   return ids;
+}
+
+/** The mode of a window whose script doesn't say. */
+const USUAL_MODE: Omit<Mode, "width" | "height"> = {
+  columns: 16,
+  rows: 12,
+  tile: 32,
+  perspective: "top-down",
+};
+
+/** The biggest a window opens, and the smallest, in dots. */
+const MOST = { width: 1280, height: 800 };
+const LEAST = { width: 160, height: 120 };
+
+/**
+ * How big a window opens for a grid: as the grid is, or smaller in the same
+ * shape when that is more than most screens have.
+ */
+function opensAt(columns: number, rows: number, tile: number) {
+  let [width, height] = [columns * tile, rows * tile];
+  if (width > MOST.width)
+    [width, height] = [MOST.width, (height * MOST.width) / width];
+  if (height > MOST.height)
+    [width, height] = [(width * MOST.height) / height, MOST.height];
+  return {
+    width: Math.max(Math.floor(width), LEAST.width),
+    height: Math.max(Math.floor(height), LEAST.height),
+  };
+}
+
+/**
+ * How the window's script lays the screen out: what the top of it writes
+ * out, which the language reads before the game starts, and the usual for
+ * the rest. What is wrong with how it says so is the language's to tell.
+ */
+function readMode(parsed: ParsedScript): Mode {
+  const { columns, rows, tileSize, perspective, width, height } =
+    scriptWindowOpening(parsed);
+  const mode = {
+    columns: columns ?? USUAL_MODE.columns,
+    rows: rows ?? USUAL_MODE.rows,
+    tile: tileSize ?? USUAL_MODE.tile,
+    perspective: perspective ?? USUAL_MODE.perspective,
+  };
+  // A size written out at the top is the size the window opens, so that it
+  // doesn't open at one size and jump to another.
+  const opens = opensAt(mode.columns, mode.rows, mode.tile);
+  return {
+    ...mode,
+    width: width ?? opens.width,
+    height: height ?? opens.height,
+  };
 }
 
 /** A game whose script never says which level comes first, or next. */

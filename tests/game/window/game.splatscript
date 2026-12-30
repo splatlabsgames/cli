@@ -1,0 +1,4 @@
+when the game starts
+  @half = {Window} columns / 2
+  say "Half the columns is @half."
+end

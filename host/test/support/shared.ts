@@ -9,7 +9,10 @@ import { fileURLToPath } from "node:url";
 import { createHost } from "../../src/host";
 import type {
   FileAnswer,
+  Frame,
+  Place,
   Line,
+  Mode,
   Over,
   Problem,
   StartRequest,
@@ -48,6 +51,34 @@ export type SharedTest = {
   over?: Over;
   /** The files it wrote, by name. */
   saved?: Record<string, string>;
+  /** How a game's window is laid out. Absent: it has none. */
+  window?: Mode;
+  /** What the window shows, each time that changes. */
+  frames?: Frame[];
+  /** Where the scripts ask for the window to be, each time one does. */
+  places?: Place[];
+  /**
+   * What happens to the game's window, and when. No window is opened in a
+   * test, so this stands in for one.
+   */
+  happens?: Happens[];
+  /**
+   * How long the player takes to type each answer, in seconds. Only the
+   * window's script has that time.
+   */
+  thinks?: number;
+};
+
+/**
+ * Something that happens to the window `at` so many seconds: it has
+ * `opened`, it says it is at a new place (`window`), or the player closes
+ * it (`closing`).
+ */
+export type Happens = {
+  at: number;
+  opened?: true;
+  window?: Place;
+  closing?: true;
 };
 
 /** The scripts of a test, or its other files, by name. */
@@ -58,6 +89,9 @@ export type Played = {
   lines: (Line & { seconds: number })[];
   over?: Over;
   saved: Record<string, string>;
+  window?: Mode;
+  frames: Frame[];
+  places: Place[];
 };
 
 /** The folders in tests/ that hold a test. */
@@ -185,20 +219,47 @@ export function play(
       .map(problemLine),
     lines: [],
     saved: {},
+    frames: [],
+    places: [],
   };
   let came: FileAnswer[] = [];
-  if (ask("start").is === "refused") return played;
+  const started = ask("start");
+  if (started.is === "refused") return played;
+  if (started.is === "going" && started.window) played.window = started.window;
   let typed: string | undefined;
   let answered = 0;
+  /** The ticks until the player has typed an answer, while one is asked. */
+  let thinking: number | undefined;
+  /** The window is open, and then closed: as the program does it. */
+  let open = false;
+  let closing = false;
+  let over: Over | undefined;
+  const happens = (tick: number) =>
+    (wanted.happens ?? []).filter(
+      ({ at }) => Math.round(at * TICKS_PER_SECOND) === tick,
+    );
   for (let tick = 0; tick < seconds * TICKS_PER_SECOND; tick += 1) {
+    const now = happens(tick);
+    const moved = now.flatMap(({ window }) => (window ? [window] : [])).at(-1);
+    const opened = now.some(({ opened }) => opened);
+    open ||= opened;
+    closing ||= open && now.some(({ closing }) => closing);
     const answer = host.ask({
       do: "go-on",
       ticks: 1,
       now: 0,
       files: came,
-      ...(typed === undefined ? {} : { answer: typed }),
+      ...(closing
+        ? { closing }
+        : {
+            ...(typed === undefined ? {} : { answer: typed }),
+            ...(moved ? { window: moved } : {}),
+            ...(opened ? { opened } : {}),
+          }),
     });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
+    if (answer.frame) played.frames.push(answer.frame);
+    if (answer.place) played.places.push(answer.place);
     for (const line of answer.lines)
       played.lines.push({
         ...asWritten(line),
@@ -214,12 +275,28 @@ export function play(
             : null,
       };
     });
-    if (answer.over) return { ...played, over: answer.over };
+    if (closing) {
+      if (answer.closed) break;
+      continue;
+    }
     typed = undefined;
-    if (answer.stop || (answer.ask && answered === answers.length)) break;
-    if (answer.ask) typed = answers[answered++];
+    over = answer.over;
+    let stops = over !== undefined || answer.stop === true;
+    if (!stops && answer.ask) {
+      thinking ??= Math.round((wanted.thinks ?? 0) * TICKS_PER_SECOND);
+      if (thinking > 0) {
+        thinking -= 1;
+        continue;
+      }
+      thinking = undefined;
+      if (answered === answers.length) stops = true;
+      else typed = answers[answered++];
+    }
+    // A window that is open is closed when the game stops, however it does.
+    if (stops && open) closing = true;
+    else if (stops) break;
   }
-  return played;
+  return over ? { ...played, over } : played;
 }
 
 /** What was written, with the time only where `wanted` has one. */

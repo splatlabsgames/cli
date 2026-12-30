@@ -1,0 +1,18 @@
+my title = "Adventure Game"
+my icon = "icons/game_icon.png"
+my width = 800
+my height = 480
+my x = 100
+my y = 50
+
+when I start
+  @wide = my width
+  @tall = my height
+  @left = my x
+  @top = my y
+  @how = my state
+  say "@wide by @tall at @left, @top, and @how."
+  @name = my title
+  @picture = my icon
+  say "@name, with @picture."
+end

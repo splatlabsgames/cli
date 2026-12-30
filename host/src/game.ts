@@ -3,7 +3,11 @@
  * in. It goes tick by tick until there is something for the player to
  * answer or pick, or it is over.
  */
-import { type SplatScript, scriptIdKey } from "@splatlabsgames/splat-script";
+import {
+  SCRIPT_WINDOW_EVENTS,
+  scriptIdKey,
+  type SplatScript,
+} from "@splatlabsgames/splat-script";
 import {
   hashText,
   SCRIPT_COMPILER_VERSION,
@@ -16,10 +20,13 @@ import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
   FileAnswer,
   FileAsk,
+  Frame,
   Going,
   GoOnRequest,
   Line,
+  Mode,
   Over,
+  Place,
 } from "./messages";
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
 import { type Kind, ownerOf } from "./vocabulary";
@@ -31,6 +38,8 @@ import {
   type Happening,
   HERO,
   newWorld,
+  WINDOW,
+  windowEvents,
   type World,
 } from "./world";
 
@@ -40,6 +49,8 @@ const LONGEST_CALL = 50;
 const SEEDS = 0x7fff_ffff;
 /** What a kept game looks like: raised when that changes. */
 const KEPT = 1;
+/** How long the window's rule for being closed can run, in the game's time. */
+const CLOSING_SECONDS = 5;
 
 export type GameOptions = {
   sources(name: string): string | undefined;
@@ -49,6 +60,8 @@ export type GameOptions = {
   debug: boolean;
   /** The level to begin at, whatever the game's script plays. */
   level?: string;
+  /** How the game's window is laid out, when it has one. */
+  window?: Mode;
 };
 
 export type Game = {
@@ -141,6 +154,15 @@ function play(
   /** What the player picks from, while the menu is shown. */
   let menu: Choice[] | undefined;
   let over: Over | undefined;
+  /** What the window was last said to show, as text. */
+  let shown: string | undefined;
+  /** The window is on the screen: what happens to it from now starts rules. */
+  let open = false;
+  /**
+   * The ticks the window's rule for being closed has left. Undefined: the
+   * window isn't closed.
+   */
+  let closing: number | undefined;
 
   const members = plan ? membersOf(plan) : [];
   const byRef = new Map(members.map((one) => [scriptIdKey(one.ref), one]));
@@ -155,15 +177,21 @@ function play(
 
   const hand: Stagehand = {
     world,
+    mode: options.window,
+    // A game that is gone on with has its window where its scripts put it.
+    placed: { ...world.window?.place },
+    moves: { ...world.window?.place },
     levels,
     question: undefined,
     answer: undefined,
     show: (line) => {
-      if (world.ending === undefined) lines.push(line);
+      // (A window that is closed after the game ended can still say goodbye.)
+      if (world.ending === undefined || closing !== undefined) lines.push(line);
     },
     stir: () => {
       stirred = true;
     },
+    tell: (ref, happening) => tell(ref, happening),
     find: (id) =>
       byRef.get(scriptIdKey(id)) ??
       byRef.get(scriptIdKey(`${world.level}/${id}`)),
@@ -275,6 +303,8 @@ function play(
     !plan
       ? []
       : [
+          // The window is there before the game's own script starts.
+          ...(plan.window ? [plan.window] : []),
           plan.game,
           ...(world.phase === "game" ? [] : [plan.hero]),
           ...world.been.flatMap(startedIn),
@@ -313,8 +343,20 @@ function play(
   /** Everyone whose script runs now, by ref. */
   function here(): string[] {
     const at = beenTo(world.level);
-    return [GAME, HERO, ...(at ? startedIn(at).map(({ ref }) => ref) : [])];
+    return [
+      ...(plan?.window ? [WINDOW] : []),
+      GAME,
+      HERO,
+      ...(at ? startedIn(at).map(({ ref }) => ref) : []),
+    ];
   }
+
+  /** What the window shows now. */
+  const frame = (): Frame => ({
+    background: world.window?.background ?? "",
+    title: world.window?.title ?? "",
+    icon: world.window?.icon ?? "",
+  });
 
   function tell(ref: string, happening: Happening): void {
     (world.happened[ref] ??= []).push(happening);
@@ -509,14 +551,115 @@ function play(
 
   const waiting = () => menu !== undefined || hand.question !== undefined;
 
+  /**
+   * Some ticks for the window's script alone, while the player is asked
+   * something. A window is there to be moved and looked at all the while,
+   * so its script doesn't wait for the answer as the others do: they rest,
+   * and hear nothing it tells them in that time. It gives how many ticks
+   * it got through.
+   */
+  function aside(most: number): number {
+    if (!plan?.window || over) return 0;
+    const others = here().filter((ref) => ref !== WINDOW && !left(ref));
+    for (const ref of others) stage.rest(ref);
+    // What the window's own script asks waits its turn, as it is asked
+    // each tick until its answer comes.
+    const asked = hand.question;
+    const until = Date.now() + LONGEST_CALL;
+    let ticks = 0;
+    while (ticks < most && !over) {
+      stage.step();
+      ticks += 1;
+      hand.question = asked;
+      if (stage.ended) over = stage.ended;
+      if (asks.length || Date.now() > until) break;
+    }
+    for (const ref of others) stage.wake(ref);
+    return ticks;
+  }
+
+  /** The window says where it is and how: its rules start for what changed. */
+  function moved(place: Place): void {
+    const { window: mode } = options;
+    // Until it has opened, this is only how it opens.
+    if (open && mode) {
+      const before = { width: mode.width, height: mode.height, ...hand.placed };
+      for (const is of windowEvents(before, place)) tell(WINDOW, { is });
+    }
+    Object.assign(hand.placed, place);
+  }
+
+  /** Whether the window's rule for being closed is still to start, or runs. */
+  function closes(): boolean {
+    const window = plan?.window;
+    if (!window) return false;
+    const is = SCRIPT_WINDOW_EVENTS.close;
+    if (world.happened[WINDOW]?.some((each) => each.is === is)) return true;
+    const { rules } = player.program(window.source, ownerOf("window"));
+    const state = stage.state(WINDOW);
+    return [
+      state?.run,
+      ...(state?.tracks ?? []).map((track) => track.run),
+    ].some((run) => run !== undefined && rules[run.rule]?.event === is);
+  }
+
+  /**
+   * The window is closed. Its script hears of it, and the game goes on until
+   * the rule for that is over or has had its time. Nothing is asked of the
+   * player, and nothing is over: the game is as it was for whoever keeps it.
+   */
+  function close(request: GoOnRequest): Going {
+    const window = plan?.window;
+    if (closing === undefined) {
+      const is = SCRIPT_WINDOW_EVENTS.close;
+      const listens =
+        window !== undefined &&
+        !stage.ended &&
+        player.program(window.source, ownerOf("window")).listens.has(is);
+      closing = listens ? CLOSING_SECONDS * options.ticksPerSecond : 0;
+      if (listens) tell(WINDOW, { is });
+    }
+    const until = Date.now() + LONGEST_CALL;
+    let ticks = 0;
+    while (closing > 0 && ticks < request.ticks) {
+      stage.step();
+      ticks += 1;
+      closing -= 1;
+      // What it asks is asked each tick, and nobody answers.
+      hand.question = undefined;
+      if (stage.ended || !closes()) closing = 0;
+      if (asks.length || Date.now() > until) break;
+    }
+    const going: Going = {
+      is: "going",
+      lines,
+      ticks,
+      ...(asks.length ? { files: asks } : {}),
+      ...(closing === 0 ? { closed: true } : {}),
+    };
+    lines = [];
+    asks = [];
+    hand.moves = {};
+    return going;
+  }
+
   return {
     goOn(request) {
       now = request.now;
       for (const answer of request.files) files.set(answer.token, answer);
+      if (request.closing || closing !== undefined) return close(request);
+      if (request.window) moved(request.window);
+      if (request.opened && plan?.window && !open) {
+        open = true;
+        tell(WINDOW, { is: SCRIPT_WINDOW_EVENTS.open });
+      }
       const stop =
         waiting() && request.answer !== undefined && take(request.answer);
       const until = Date.now() + LONGEST_CALL;
-      let ticks = 0;
+      // Asked to go on while the player is still asked something: only the
+      // window has that time.
+      let ticks =
+        waiting() && request.answer === undefined ? aside(request.ticks) : 0;
       while (ticks < request.ticks && !over && !waiting()) {
         stirred = false;
         stage.step();
@@ -530,10 +673,15 @@ function play(
           over ??= { code: 0, words: world.ending, ended: true };
         if (asks.length || Date.now() > until) break;
       }
+      const showing = options.window && JSON.stringify(frame());
+      const changed = showing !== shown;
+      shown = showing;
       const going: Going = {
         is: "going",
         lines,
         ticks,
+        ...(changed && showing !== undefined ? { frame: frame() } : {}),
+        ...(Object.keys(hand.moves).length ? { place: hand.moves } : {}),
         ...(asks.length ? { files: asks } : {}),
         ...(waiting() && !over && !stop ? { ask: PROMPT } : {}),
         ...(stop ? { stop } : {}),
@@ -541,6 +689,7 @@ function play(
       };
       lines = [];
       asks = [];
+      hand.moves = {};
       return going;
     },
     keep: () =>

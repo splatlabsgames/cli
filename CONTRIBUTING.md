@@ -2,7 +2,7 @@
 
 ## Setup
 
-You need [Go](https://go.dev) 1.25 or newer and Node 22.12 or newer.
+You need [Go](https://go.dev) 1.27.5 or newer and Node 22.12 or newer.
 `corepack enable` gets you the right pnpm.
 
 ```bash
@@ -46,6 +46,36 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   names. Go only finds and reads them.
 - **A change to what a kept game looks like** needs a higher `KEPT` in
   `host/src/game.ts`. Then a game kept before it isn't gone on with.
+- **One package knows that a game's window is a web view:** `internal/window`. Its
+  page, `page.html`, only draws. It is sent what to show as JSON, runs no words of a
+  script, and asks nothing of a network. `screen.md` has the plan for the rest.
+- **A web view can be asked for a window's title and size, and no more.** Where a
+  window is, whether it is minimized or maximized, and its icon are asked of the
+  system's own window, in `internal/window/native_linux.go`, `native_windows.go` and
+  `native_darwin.go`. They have no tests: try a change to one on that system, with a
+  game like `tests/game/window-place`.
+- **On Linux a game's window has a top of its own**, with its title, its buttons and
+  its icon: a GTK header bar, in `native_linux.go`. GNOME draws no icon at the top of a
+  window, so the window has to. It is put there before the window first shows, and GTK
+  counts it in the window's height, which `above` takes off again.
+- **On Linux a game's icon in the dock needs a launcher file.** GNOME shows no icon that a window
+  gives itself, and Wayland lets a window give none. Both find a `.desktop` file by the
+  window's class and show the icon it names. So each game's window has a class of its
+  own, from its folder, and `Launcher` in `internal/files` writes
+  `~/.local/share/applications/<class>.desktop` when a game has an icon, and removes it
+  when it has none. It is the one file `splat` writes outside a game's folder.
+- **The window's words aren't here.** They are the language's, behind its `window`
+  feature. `host/src/vocabulary.ts` says whose script the window's is, and
+  `host/src/words.ts` does what a setting asks. What happens to a window is told to the
+  host in a turn (`opened`, `window`, `closing`), which starts the rules.
+- **While the terminal waits for an answer, a game with a window is still gone on
+  with**, and the host gives that time to the window's script alone. So `play` in
+  `internal/run/run.go` shows the prompt and doesn't stop for the answer, and
+  `internal/screen` writes above a prompt that is waiting.
+- **A window is opened on the program's first goroutine**, which `cmd/splat` keeps on
+  the thread it started on. The game is played on another while a window is open.
+- **A test that plays a game with a window uses `--no-window`**, or it would open one
+  on the computer it runs on.
 - **All that a script writes goes through `screen.Clean`**, which takes out what
   could do more to a terminal than be read.
 - **What a script does is tested in [`tests`](tests/README.md)**, which both

@@ -33,6 +33,27 @@ end
 	})
 }
 
+// A game with a window plays in the terminal when it is told to open none.
+// (Without --no-window, the test would open one on the computer it runs on.)
+func TestNoWindow(t *testing.T) {
+	games(t, map[string]string{
+		"pond/window.splatscript":            "my columns = 8\nmy background = \"blue\"\nmy title = \"Pond\"\nmy width = 400\nmy x = 10\n\nwhen I start\n  show\n  say \"{Window} columns\"\nend\n",
+		"pond/levels/bank/level.splatscript": "when the level starts\n  say \"The bank.\"\nend\n",
+		"alone.splatscript":                  start(`say "Hi"`),
+	})
+	code, out, err := splat("run", "pond", "--no-window")
+	if code != 0 || out != "{Window} columns\nThe bank.\n" || err != "" {
+		t.Errorf("code %d, %q and %q", code, out, err)
+	}
+	if code, _, err := splat("check", "pond", "--no-window"); code != 2 || !strings.Contains(err, "--no-window is only for run.") {
+		t.Errorf("code %d, %q", code, err)
+	}
+	// A script by itself has no window to leave out, and runs as ever.
+	if code, out, _ := splat("run", "alone.splatscript", "--no-window"); code != 0 || out != "Hi\n" {
+		t.Errorf("code %d, %q", code, out)
+	}
+}
+
 const (
 	menu   = "\n1. Talk to the frog\nq. Stop playing\n> "
 	kept   = "Your place in the game is kept. To go on, write: splat run pond\n"
@@ -161,6 +182,42 @@ func TestNewerFile(t *testing.T) {
 	if !strings.Contains(out, "Croak 2") || strings.Count(err, `"count.json" was changed after`) != 1 {
 		t.Errorf("got %q and %q", out, err)
 	}
+}
+
+// To say no to going on removes the game that was stopped, there and then:
+// a program that is then stopped with no warning leaves nothing to ask of.
+func TestNotGoingOn(t *testing.T) {
+	program := filepath.Join(t.TempDir(), "splat")
+	if out, err := exec.Command("go", "build", "-o", program, "../../cmd/splat").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	pond(t)
+	play(t, []step{{args: "run pond", typed: "1\nq\n", out: begins + menu + "1\n\nCroak 1\n" + menu + "q\n" + kept}})
+	there(t, "pond/.save/.game", true)
+	command := exec.Command(program, "run", "pond")
+	typed, err := command.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := command.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := command.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := typed.Write([]byte("n\n")); err != nil {
+		t.Fatal(err)
+	}
+	shown, err := bufio.NewReader(out).ReadString('>')
+	if err != nil || !strings.HasPrefix(shown, goOn) {
+		t.Fatalf("got %q, %v", shown, err)
+	}
+	there(t, "pond/.save/.game", false)
+	command.Process.Kill()
+	command.Wait()
+	there(t, "pond/.save/.game", false)
+	play(t, []step{{args: "run pond", typed: "q\n", out: begins + menu + "q\n" + kept}})
 }
 
 // Ctrl+C, on the program itself.

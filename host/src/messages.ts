@@ -45,6 +45,17 @@ export type GoOnRequest = {
   now: number;
   /** What came of the files asked for in the last answer. */
   files: readonly FileAnswer[];
+  /** Where the game's window is now, when that has changed: all that is known. */
+  window?: Place;
+  /** The game's window is on the screen now. Said once, as it opens. */
+  opened?: true;
+  /**
+   * The game's window is closed: by the player, or as the game is stopped
+   * or over. From the first request that says so, each one says so, and
+   * only the window's rule for it is waited for: the answer has `closed`
+   * once that is done. No `answer` comes any more.
+   */
+  closing?: true;
   /** What the player typed, when the last answer had an `ask`. */
   answer?: string;
 };
@@ -110,6 +121,49 @@ export type Part = {
   color?: string;
 };
 
+/**
+ * The graphics mode of a game with a window: how its screen is laid out, for
+ * the whole game. It is what the top of window.splatscript says.
+ */
+export type Mode = {
+  /** The screen is a grid of cells, this many across and down. */
+  columns: number;
+  rows: number;
+  /** How big one cell is, in dots, before the window is made to fit. */
+  tile: number;
+  /** Where the viewer is. */
+  perspective: "top-down" | "side";
+  /** How big the window opens, in dots: as its grid is, if that fits a screen. */
+  width: number;
+  height: number;
+};
+
+/**
+ * Where a window is on the screen and how big, in dots, and whether it is put
+ * away or as big as the screen. Each part is there only when it is known, or
+ * is asked for.
+ */
+export type Place = {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  state?: "normal" | "minimized" | "maximized";
+};
+
+/** What the window shows now. */
+export type Frame = {
+  /**
+   * The color behind everything, as CSS writes it: "lightblue", "#ff0000".
+   * "" until a script sets one.
+   */
+  background: string;
+  /** What the window is called. "": the name of the game's folder. */
+  title: string;
+  /** The PNG file in the game's folder that is its icon. "": it has none. */
+  icon: string;
+};
+
 /** Libraries to find first. Then the same request is sent again with them. */
 export type Need = { is: "need"; libraries: string[] };
 export type Checked = { is: "checked"; problems: Problem[] };
@@ -133,6 +187,17 @@ export type Going = {
   /** The player asked to stop. */
   stop?: true;
   over?: Over;
+  /** In the answer to "start": the game has a window, laid out like this. */
+  window?: Mode;
+  /** What the window shows from now on, when that has changed. */
+  frame?: Frame;
+  /** Where scripts have put the window since the last answer, and how. */
+  place?: Place;
+  /**
+   * In an answer to `closing`: the window's rule for being closed is over,
+   * or has had all the time it gets, or there is none.
+   */
+  closed?: true;
 };
 /** The script is over, by `exit` or with nothing left to do. */
 export type Over = {

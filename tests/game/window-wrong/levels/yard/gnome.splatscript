@@ -1,0 +1,15 @@
+when the {Hero} talks to me
+  show
+  my columns = 3
+end
+
+when the {Hero} looks at me
+  {Window} state = "tiny"
+  {Window} x = 99999
+  my width = 300
+  {Window} columns = 5
+end
+
+when I open
+  say "Not mine."
+end
