@@ -1,0 +1,20 @@
+{
+  "about": "Words between \"\"\" marks go over several lines, and are said with their line breaks",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "Welcome, Rosa.\n  It is \"cold\" down here.\n# This is no comment."
+    },
+    {
+      "text": "She said \"hi\"."
+    }
+  ],
+  "cries": [
+    {
+      "text": "Two lines\nto stderr."
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

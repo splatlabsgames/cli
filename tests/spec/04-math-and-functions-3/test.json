@@ -3,13 +3,19 @@
   "seconds": 3,
   "prints": [
     {
-      "text": "OLLEH"
+      "text": "25/12/2026"
     },
     {
-      "text": "4"
+      "text": "Friday 25 December 2026 at 15:04"
     },
     {
-      "text": "Good Morning"
+      "text": "3 days to go"
+    },
+    {
+      "text": "25 January 2027"
+    },
+    {
+      "text": "2:05.3"
     }
   ],
   "over": {

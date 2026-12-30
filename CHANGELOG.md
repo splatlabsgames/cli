@@ -5,6 +5,11 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs Splat Script 0.9.0. Words between `"""` marks can go on over several lines and
+  hold plain `"` marks: `say """`, then the lines, then `"""`. It also has `the timestamp`
+  and `the minute`, and functions for dates and times: `date parts`, `make date`,
+  `add time`, `time between`, `format date`, `read date` and `format duration`. A
+  number a variable keeps now goes up to 9000000000, so that it can hold a timestamp.
 - `cry "It broke"` writes to stderr, where `say` writes to stdout. A color can go after
   the words, as with `say`, and a thing's own `my color` is used too. Colors on stderr
   go by whether stderr is a terminal.

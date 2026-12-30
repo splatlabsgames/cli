@@ -1,13 +1,8 @@
-learn to greet with @name
-  log "Hello, @name!"
-end
-
-learn double with @n
-  give back @n * 2
-end
-
 when I start
-  greet with "Ann"
-  @x = double with 20 + 1
-  log "@x"
+  @a = "hello" then reverse then upper case
+  @b = 7 / 2 then rounded
+  @c = "good morning" then capitalize
+  log "@a"
+  log "@b"
+  log "@c"
 end
