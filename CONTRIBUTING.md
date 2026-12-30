@@ -49,6 +49,9 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
 - **One package knows that a game's window is a web view:** `internal/window`. Its
   page, `page.html`, only draws. It is sent what to show as JSON, runs no words of a
   script, and asks nothing of a network. `screen.md` has the plan for the rest.
+- **Only the window package may bring code for a network into the program**, or
+  for starting other programs. The library that opens the window has both, unused.
+  `TestNoNetwork` in `internal/cli` fails when it gets in by any other way.
 - **A web view can be asked for a window's title and size, and no more.** Where a
   window is, whether it is minimized or maximized, and its icon are asked of the
   system's own window, in `internal/window/native_linux.go`, `native_windows.go` and

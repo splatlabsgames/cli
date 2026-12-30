@@ -152,18 +152,51 @@ func TestRealTime(t *testing.T) {
 	}
 }
 
-// Running a game is given no way onto the network. When a command that needs
-// one comes, look at "../run" here and not at the whole program.
+// Running a game is given no way onto the network, and no way to start
+// another program. Only the library that opens a game's window has code for
+// either, which the window never uses: its page is in the program and asks
+// nothing of a network (the window package's own tests). So the code may be
+// in the program through the window package, and through nothing else.
+//
+// When a command that needs a network comes, look at "../run" here and not
+// at the whole program.
 func TestNoNetwork(t *testing.T) {
-	list, err := exec.Command("go", "list", "-deps", "../../cmd/splat").Output()
+	const window = "github.com/splatlabsgames/cli/internal/window"
+	risky := map[string]bool{"net/http": true, "crypto/tls": true, "os/exec": true}
+	list, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}{{range .Imports}} {{.}}{{end}}", "../../cmd/splat").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range strings.Fields(string(list)) {
-		// The engine's own package has "net" in it, for programs it isn't used
-		// for here: nothing is handed to the scripts.
-		if name == "net/http" || name == "crypto/tls" || name == "os/exec" {
-			t.Errorf("it uses %s", name)
+	imports := map[string][]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(list)), "\n") {
+		names := strings.Fields(line)
+		imports[names[0]] = names[1:]
+	}
+	if len(imports[window]) == 0 {
+		t.Fatal("the window package isn't in the program")
+	}
+	// The window's own files use none of it.
+	for _, name := range imports[window] {
+		if risky[name] {
+			t.Errorf("the window package uses %s itself", name)
 		}
 	}
+	// All that the program has without going through the window package.
+	// (The engine's own package has "net" in it, for programs it isn't used
+	// for here: nothing is handed to the scripts.)
+	seen := map[string]bool{window: true}
+	var look func(name, from string)
+	look = func(name, from string) {
+		if seen[name] {
+			return
+		}
+		seen[name] = true
+		if risky[name] {
+			t.Errorf("it uses %s, through %s", name, from)
+		}
+		for _, next := range imports[name] {
+			look(next, name)
+		}
+	}
+	look("github.com/splatlabsgames/cli/cmd/splat", "")
 }

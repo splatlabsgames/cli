@@ -131,11 +131,13 @@ What came out otherwise than planned:
 - **WebKit writes a line or two of its own in the terminal:** one about a
   signal as the window opens, and a warning as it closes.
 - **The program is about 1.7 MB bigger.**
-- **`TestNoNetwork` fails, and is left as it was.** It says the program has no
-  `net/http`, `crypto/tls` or `os/exec` in it, so that running a game has no way
-  onto the network. Glaze brings all three: the first two for a helper that
-  isn't used here, and the third to look for a sandbox on Linux. See "Still
-  open".
+- **`TestNoNetwork` lets the window package bring the network's code in, and
+  nothing else.** It used to say the program has no `net/http`, `crypto/tls` or
+  `os/exec` in it, so that running a game has no way onto the network. Glaze
+  brings all three: the first two for a helper that isn't used here, and the
+  third to look for a sandbox on Linux. **Decided:** the test now fails when any
+  of the three is in the program by another way than `internal/window`, or when
+  that package's own files use one.
 
 Not built: pictures and addons, the keyboard and the mouse, the camera, and
 all that a perspective changes. The window has never been run on a Mac or on
@@ -616,13 +618,13 @@ rules belong mostly in game, level and hero scripts.
 15. **How much of the Platformer's camera comes for free.** Looking ahead and
     gliding are what make a view from the side feel right. They are also the
     most work of anything here.
-16. **The test that keeps the network out.** `TestNoNetwork` in
-    `internal/cli` fails with Glaze in the program. Three ways on: have the
-    test allow those packages only where Glaze's own code brings them, so
-    nothing of ours can; keep a copy of Glaze without its helper; or run the
-    window as a program of its own, so the one that plays scripts stays as it
-    was. The first is the least work. It also turns a promise the build kept
-    into one that reading the code keeps.
+16. **The test that keeps the network out. Decided:** `TestNoNetwork` in
+    `internal/cli` allows those packages only where the window package brings
+    them, so nothing else of ours can. The other ways were to keep a copy of
+    Glaze without its helper, or to run the window as a program of its own.
+    This one was the least work. It also turns a promise the build kept into
+    one that the test and the window package's code keep together: the code
+    for a network is in the program, and nothing uses it.
 17. **Keys and the mouse, the rest.** What the column and row are when the
     mouse is over a bar beside the grid. How a key held with Shift is named
     (`Shift+g` or `G`), and the full list of key names. Whether a script can
