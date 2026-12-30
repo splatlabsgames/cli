@@ -5,12 +5,14 @@ is only proposed, what was tried, and what is still open.
 
 ## The aim
 
-A script can open a desktop window and draw in it:
+A game can have a desktop window, and its scripts can draw in it:
 
-```
-{Game} create window
+```splatscript
 draw "hammer"
 ```
+
+A file in the game's folder, `window.splatscript`, sets the window up. Another,
+`camera.splatscript`, may set up what the window looks at.
 
 The window is like any other on the three systems (Linux, Mac, Windows): it can
 be moved, shrunk and made bigger. Kids can use their addons from Splat Labs in
@@ -19,9 +21,9 @@ it: their own pictures and sounds.
 The `splat` command won't play Splat Labs games. A game made for the command is
 its own thing, so the window doesn't have to draw the way Splat Labs does.
 
-The words above are examples. What the words are, and what they mean, belongs in
-[splat-script](https://github.com/splatlabsgames/splat-script), as for the rest
-of the language.
+Every script here is an example. What the words are, and what they mean, belongs
+in [splat-script](https://github.com/splatlabsgames/splat-script), as for the
+rest of the language.
 
 ## The window is a webview
 
@@ -52,13 +54,14 @@ The Mac and Windows programs were built but never run.
   of WebView2 that Microsoft doesn't document. Its README says so. If that part
   changes, no window opens on Windows until a new `splat` is out.
 - **Linux needs WebKitGTK.** Ubuntu has it; not every system does. Without it,
-  `create window` has to say kindly what to install.
+  the command has to say kindly what to install.
 - **Glaze is young.** Its first version was in February 2026, and it is still
   v0.0.x. It is worked on often.
 - **The Linux program is no longer static.** It needs glibc to start, so it
   won't run on Alpine.
 - **The window owns the main thread.** The loop in `internal/run/run.go` has to
-  run beside it from the start, as a script can ask for a window at any time.
+  run beside it. The game's folder says whether there is a window (see
+  `window.splatscript` below), so the command knows before anything runs.
 - **Trying a release is harder.** The Linux computers that try one have no
   display.
 
@@ -76,6 +79,115 @@ could be resized on Linux. It depends on nothing the system may lack, so it is
 the one to go back to if the webview proves too fragile. It lost because it
 would need its own drawing of text and pictures, and has no player for the
 music addons.
+
+## `window.splatscript`
+
+**Decided:** a game's folder may have a `window.splatscript`. It is read before
+`game.splatscript`, and its job is to set the window up. What it sets is the
+graphics mode: how the screen is laid out, for the whole game. It says nothing
+about a level.
+
+It might read like this:
+
+```splatscript
+my perspective = "top-down"
+my tile size = 32x32
+my ground = "grass"
+my columns = 32
+my rows = 24
+
+when I start
+  show
+end
+```
+
+As understood so far:
+
+- **`columns` and `rows`**: the screen is a grid of cells, this many across and
+  down.
+- **`tile size`**: how big one cell is.
+- **`ground`**: what a cell shows when nothing is drawn in it.
+- **`perspective`**: where the viewer is. It decides how the grid is laid out,
+  and what is drawn in front of what. It bears on the camera too (below).
+
+This is the step up from the terminal. A terminal is a grid of letters, and this
+is a grid of pictures. Kids put things at a column and a row, and never think in
+the dots of a screen.
+
+It fits the folder: a game's files get their meaning from their names
+(`host/src/folder.ts`), each with its `my … = …` lines and `when` blocks. The
+window is one more that scripts can name.
+
+**Proposed:**
+
+- **No file, no window.** A game without one plays in the terminal, as today.
+  So the command knows before anything runs whether it needs the webview. It
+  can say kindly what is missing, and have the window ready for the "Loading"
+  stage. No script has to make the window with a step of its own.
+- **The window shows without being told.** A kid who forgets `show` would get
+  no window, and no word why. `hide` is there for one that wants it.
+- **The settings are read first, and the `when` blocks run with the game.** If
+  the window's steps could say things or change values before the game starts,
+  the order would be hard to explain.
+- **The grid fits the window.** The player can drag the window to any size. The
+  grid is made bigger or smaller to fit, and keeps its shape.
+- **The mode is set once.** Columns, rows, tile size and perspective stay as
+  they are for the whole game. Only `ground` may change, so a level can have
+  another floor.
+- **Top-down first.** Each perspective is its own work, and a slanted one is a
+  good deal more. The setting stays, with one choice to begin with.
+
+## `camera.splatscript`
+
+**Being considered:** a `camera.splatscript`, which sets the camera up. The
+camera is something scripts can name too. It might read like this:
+
+```splatscript
+when I start
+  # Move the camera to the center of the screen
+  my column = {Window} columns / 2
+  my row = {Window} rows / 2
+  follow {Hero}
+end
+
+when I move
+  ...
+end
+
+when the {Hero} is hidden
+  # Do something about what is in the way
+  ...
+end
+```
+
+What follows from having a camera:
+
+- **There is more to see than the screen shows.** The window's columns and rows
+  are how much is in view. Something else has to say how big the place is that
+  the camera looks at. **Proposed:** each level says its own size. The camera's
+  column and row are then the cell of the level at the middle of the view.
+- **"Behind" belongs to the viewer.** **Decided:** the perspective and the
+  camera together say what is drawn in front. From straight above, nothing
+  hides anything. In a slanted view, a tall thing hides what stands behind it.
+- **Moving the camera can't uncover the hero.** The picture is flat, so sliding
+  the camera moves all of it together, and the tree still covers the hero. Only
+  turning the view would uncover them, and that needs every picture drawn from
+  several sides, which an addon isn't. What games do is make the thing in the
+  way see-through, or draw the hero's outline over it. Being told that the hero
+  is hidden is still worth having.
+
+**Proposed:**
+
+- **The file is optional.** Without one, the camera stays still when the level
+  fits the screen, and follows the hero when it doesn't. A kid who writes one
+  gets more: a look at the door before it opens, a shake.
+- **The host works out all that a script can be told.** "Hidden", "moved" and
+  where things are come from the grid of cells, never from the dots in the
+  page. Then a game plays the same in a window of any size, and with no window
+  at all, which the tests in `tests` need.
+- **The page does the smoothing.** A camera that jumps a whole cell at a time
+  looks jerky. Scripts go on thinking in cells, and the page glides from one to
+  the next.
 
 ## Addons
 
@@ -198,7 +310,17 @@ ones too:
    becomes, the JSON it answers with, the kinds and sizes of file.
 6. **Where the answer about a domain is kept**, and whether a grown-up can set
    it.
-7. **The words.** `create window`, `draw` and the rest, in splat-script. A new
+7. **The words.** `draw`, the window's and the camera's settings, and the rest,
+   in splat-script: also new forms like `32x32` and `{Window} columns`. A new
    part that can be turned off goes in `Features` in
    `internal/engine/messages.go`.
 8. **Windows and Mac.** Run the window there before building on it.
+9. **The window file's name.** Its settings describe a screen more than a
+   window: "my ground" reads oddly for a window. `screen.splatscript` may fit
+   better, though `internal/screen` is the terminal's package already.
+10. **Pictures that aren't one cell.** An addon has its own size, and a boss may
+    want four cells. And whether a thing can be between two cells as it moves.
+11. **What the perspectives are**, and what each one changes.
+12. **Where a level says how big it is**, if there is a camera.
+13. **What happens when the hero is hidden:** see-through, an outline, or left
+    to the script.
