@@ -1,6 +1,6 @@
 {
   "name": "splatscript-cli",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "The splat command: runs games written in Splat Script in a terminal.",
   "license": "MIT",

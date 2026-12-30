@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.4.1 (2026-12-30)
+
 - A game no longer stops for a minute, with no menu, when a script tells a beaten thing to
   do something, like `{rat} squeak` or `all {rats} bite` after one of the rats is beaten.
   A beaten thing does nothing it is told, and nobody waits for it now.
