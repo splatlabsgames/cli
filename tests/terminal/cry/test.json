@@ -1,0 +1,34 @@
+{
+  "about": "cry writes to stderr, in a color too",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "On stdout"
+    },
+    {
+      "text": "On stdout again"
+    }
+  ],
+  "cries": [
+    {
+      "text": "On stderr"
+    },
+    {
+      "text": "<red>In red</red>"
+    },
+    {
+      "text": "<green>It is green</green>"
+    },
+    {
+      "text": "Not in any"
+    }
+  ],
+  "notes": [
+    {
+      "text": "\"orange\" isn't a color, so it has none"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

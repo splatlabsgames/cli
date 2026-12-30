@@ -11,9 +11,17 @@ for (const name of names) {
   const { wanted, scripts, files } = readShared(name);
   test(`${name}: ${wanted.about}`, () => {
     const played = play(scripts, wanted, files);
-    const { problems = [], prints = [], notes = [], over, saved = {} } = wanted;
+    const {
+      problems = [],
+      prints = [],
+      cries = [],
+      notes = [],
+      over,
+      saved = {},
+    } = wanted;
     assert.deepEqual(played.problems, problems);
     assert.deepEqual(printed(played, "out", prints), prints);
+    assert.deepEqual(printed(played, "cry", cries), cries);
     assert.deepEqual(printed(played, "note", notes), notes);
     assert.deepEqual(played.over, over);
     assert.deepEqual(played.saved, saved);

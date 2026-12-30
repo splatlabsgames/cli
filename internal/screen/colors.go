@@ -28,15 +28,21 @@ var rainbow = []string{"red", "yellow", "green", "cyan", "blue", "purple"}
 // SayParts writes a line of the script's that has colors in it, or only its
 // words where there are none.
 func (s *Screen) SayParts(parts []engine.Part) {
+	s.write(s.out, painted(parts, s.colors)+"\n")
+}
+
+// painted is a line's parts as they are written: each in its color, where
+// there are colors.
+func painted(parts []engine.Part, colors bool) string {
 	var line strings.Builder
 	for _, part := range parts {
 		text := Clean(part.Text)
-		if s.colors {
+		if colors {
 			text = paint(text, part.Color)
 		}
 		line.WriteString(text)
 	}
-	s.write(s.out, line.String()+"\n")
+	return line.String()
 }
 
 // paint puts clean text in a color. One there isn't leaves it as it is.

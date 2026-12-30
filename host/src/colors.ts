@@ -28,7 +28,7 @@ export type Color = (typeof COLORS)[number];
 const NORMAL = "normal";
 
 /** The words a script colors things with. */
-const COLORED = ["say", "my_color"];
+const COLORED = ["say", "cry", "my_color"];
 
 /** The color some words name, or "normal". Undefined when they name none. */
 export function colorIn(words: string): Color | typeof NORMAL | undefined {
@@ -46,6 +46,9 @@ export function lineOf(...parts: Part[]): Line {
     ? { kind: "out", text, parts }
     : { kind: "out", text };
 }
+
+/** The same line, for stderr. */
+export const cried = (line: Line): Line => ({ ...line, kind: "cry" });
 
 export const inColor = (text: string, color: Color | undefined): Part =>
   color ? { text, color } : { text };
@@ -69,14 +72,17 @@ export const COLOR_HOOKS: PhraseHooks = {
       data: { written: scriptValueText(value), colors: ALL_COLORS },
     };
   },
-  // `say "Hi", green`, `my color = green`: a color with no quotes.
+  // `say "Hi", green`, `cry "Oh", red`, `my color = green`: a color with no
+  // quotes.
   unmatched(stage, { tokens, line }) {
     const last = tokens.at(-1);
     if (stage !== "first" || last?.type !== "word") return undefined;
     const color = colorIn(last.value);
     const [first, second] = tokens;
     const says =
-      first?.type === "word" && first.value === "say" && isComma(tokens.at(-2));
+      first?.type === "word" &&
+      (first.value === "say" || first.value === "cry") &&
+      isComma(tokens.at(-2));
     const sets =
       first?.type === "word" &&
       first.value === "my" &&

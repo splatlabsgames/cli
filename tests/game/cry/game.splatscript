@@ -1,0 +1,4 @@
+when the game starts
+  cry "The game cries"
+  play the {cellar}
+end

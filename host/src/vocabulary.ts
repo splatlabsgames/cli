@@ -137,11 +137,33 @@ const TALKS: readonly WordDef[] = [
     limits: { text: LINE },
   },
   {
+    id: "cry",
+    kind: "step",
+    patterns: ["cry {text}", "cry {text}, {value}"],
+    example: 'cry "It broke"',
+    help: "Write words where a terminal keeps what went wrong (stderr), apart from what say writes. A color can go after them, as with say.",
+    limits: { text: LINE },
+  },
+  {
     id: "clear_screen",
     kind: "step",
-    patterns: ["clear the screen"],
-    example: "clear the screen",
-    help: "Take away all that was written.",
+    patterns: ["terminal clear", "clear the screen"],
+    example: "terminal clear",
+    help: "Take away all that was written, and put the cursor at the top left.",
+  },
+  {
+    id: "cursor_column",
+    kind: "step",
+    patterns: ["terminal cursor column = {value}"],
+    example: "terminal cursor column = 5",
+    help: "Move the cursor to this column of the row it is in. Column 1 is the left edge.",
+  },
+  {
+    id: "cursor_row",
+    kind: "step",
+    patterns: ["terminal cursor row = {value}"],
+    example: "terminal cursor row = 5",
+    help: "Move the cursor to this row, in the column it is in. Row 1 is the top.",
   },
   {
     id: "ask_answer",
@@ -556,6 +578,13 @@ export const TERMINAL = defineVocabulary({
     { key: "health", words: ["health"], setByStep: true },
     { key: "coins", words: ["coins"] },
     { key: "level", words: ["level"], of: { entity: "Game" } },
+    // Where the terminal writes next. They are set by the steps above.
+    {
+      key: "cursor.column",
+      words: ["cursor", "column"],
+      of: { lead: "terminal" },
+    },
+    { key: "cursor.row", words: ["cursor", "row"], of: { lead: "terminal" } },
   ],
   checks: [
     {

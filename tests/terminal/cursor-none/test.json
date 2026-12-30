@@ -1,0 +1,18 @@
+{
+  "about": "With no terminal the cursor moves nowhere and reads as nothing",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "(the cursor goes to column 5)"
+    },
+    {
+      "text": "(the cursor goes to row 2)"
+    },
+    {
+      "text": "No terminal, no cursor"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

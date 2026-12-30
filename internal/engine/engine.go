@@ -105,6 +105,7 @@ func (e *Engine) GoOn(turn Turn) (Answer, error) {
 		Now:    turn.Now.UnixMilli() + int64(east)*1000,
 		Files:  files,
 		Answer: turn.Typed,
+		Cursor: turn.Cursor,
 	})
 }
 
@@ -135,6 +136,7 @@ type goOnRequest struct {
 	Now    int64        `json:"now"`
 	Files  []FileAnswer `json:"files"`
 	Answer *string      `json:"answer,omitempty"`
+	Cursor *Cursor      `json:"cursor,omitempty"`
 }
 
 type keepRequest struct {

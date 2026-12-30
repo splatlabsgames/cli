@@ -51,6 +51,8 @@ type player struct {
 	options Options
 	// stop is over when Ctrl+C is pressed, or the terminal is closed.
 	stop context.Context
+	// cursor says that the scripts read or move the terminal's cursor.
+	cursor bool
 }
 
 // Path runs the script at a path, or the game in the folder there, until it
@@ -136,6 +138,7 @@ func (p *player) begin() (code int, ready bool) {
 	p.script.Start.Kept = kept
 	answer, err := p.script.Send(p.host.Start)
 	p.script.Start.Kept = nil
+	p.cursor = answer.Cursor
 	if err != nil || answer.Is != engine.Going {
 		if yes, ok := p.yes("You stopped in the middle of this game, but it has been changed since and can't go on from there. Begin again?"); !ok || !yes {
 			return p.nothing(ok), false
@@ -159,6 +162,7 @@ func (p *player) start() (code int, ready bool) {
 		return scripts.Fail(p.out, err), false
 	}
 	if answer.Is != engine.Refused {
+		p.cursor = answer.Cursor
 		return 0, true
 	}
 	p.script.Show(p.out, answer.Problems)
@@ -279,6 +283,10 @@ func (p *player) play() (*engine.Over, error) {
 		due := int(now.Sub(started)/aTick) + 1 - ran
 		if due > 0 {
 			turn.Ticks, turn.Now = due, now
+			// Only when it may have moved: a terminal takes a moment to say.
+			if p.cursor && p.out.Moved() {
+				turn.Cursor = p.out.Cursor()
+			}
 			answer, err := p.host.GoOn(turn)
 			if err != nil {
 				return nil, err
@@ -324,8 +332,12 @@ func (p *player) show(lines []engine.Line) {
 			} else {
 				p.out.Say(line.Text)
 			}
+		case "cry":
+			p.out.Cry(line.Text, line.Parts)
 		case "clear":
 			p.out.Clear()
+		case "cursor":
+			p.out.MoveCursor(line.Column, line.Row)
 		default:
 			p.out.Note(line.Text)
 		}

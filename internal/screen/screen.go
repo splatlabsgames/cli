@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/splatlabsgames/cli/internal/engine"
@@ -20,25 +21,73 @@ type Screen struct {
 	typedHere bool
 	// clears says that what is shown can be taken away again.
 	clears bool
-	// colors says that words can have one.
-	colors bool
-	broken bool
-	// lines has what is typed, once a line is waited for.
-	lines chan typed
+	// colors says that words can have one, and errColors that those for
+	// stderr can.
+	colors, errColors bool
+	broken            bool
+	// typing is what the lines come from.
+	typing *typing
+	// wanted asks for the next line that is typed, and lines has it. reading
+	// says that one was asked for and hasn't come.
+	wanted  chan struct{}
+	lines   chan typed
+	reading bool
+	// look asks the terminal where its cursor is. Nil when there is none to
+	// ask.
+	look func() (cursor engine.Cursor, typed []byte, ok bool)
+	// moved says that the cursor may not be where it was at the last look.
+	moved bool
+}
+
+// typing is what is typed, with what came while the terminal was asked
+// something put back in front of it.
+type typing struct {
+	from io.Reader
+	lock sync.Mutex
+	kept []byte
+}
+
+func (t *typing) Read(into []byte) (int, error) {
+	t.lock.Lock()
+	if len(t.kept) > 0 {
+		count := copy(into, t.kept)
+		t.kept = t.kept[count:]
+		t.lock.Unlock()
+		return count, nil
+	}
+	t.lock.Unlock()
+	return t.from.Read(into)
+}
+
+func (t *typing) keep(typed []byte) {
+	t.lock.Lock()
+	t.kept = append(t.kept, typed...)
+	t.lock.Unlock()
 }
 
 // New is a screen that reads and writes these.
 func New(stdin io.Reader, stdout, stderr io.Writer) *Screen {
-	commands := isTerminal(stdout) && os.Getenv("TERM") != "dumb" && takesCommands(stdout)
-	return &Screen{
-		in:        bufio.NewReader(stdin),
+	commands := func(stream any) bool {
+		return isTerminal(stream) && os.Getenv("TERM") != "dumb" && takesCommands(stream)
+	}
+	// See https://no-color.org.
+	colors := os.Getenv("NO_COLOR") == ""
+	typing := &typing{from: stdin}
+	screen := &Screen{
+		in:        bufio.NewReader(typing),
 		out:       bufio.NewWriter(stdout),
 		err:       bufio.NewWriter(stderr),
 		typedHere: isTerminal(stdin),
-		clears:    commands,
-		// See https://no-color.org.
-		colors: commands && os.Getenv("NO_COLOR") == "",
+		clears:    commands(stdout),
+		colors:    colors && commands(stdout),
+		errColors: colors && commands(stderr),
+		typing:    typing,
+		moved:     true,
 	}
+	if terminal, ok := stdout.(*os.File); ok && screen.clears {
+		screen.look = func() (engine.Cursor, []byte, bool) { return whereCursor(terminal) }
+	}
+	return screen
 }
 
 func isTerminal(stream any) bool {
@@ -75,11 +124,61 @@ func (s *Screen) Problem(file string, problem engine.Problem) {
 	}
 }
 
+// Cry writes a line that the script wants on stderr, in its colors when
+// stderr is a terminal.
+func (s *Screen) Cry(text string, parts []engine.Part) {
+	if parts == nil {
+		parts = []engine.Part{{Text: text}}
+	}
+	s.write(s.err, painted(parts, s.errColors)+"\n")
+}
+
 // Clear takes away what is shown, in a terminal. In a file it stays.
 func (s *Screen) Clear() {
 	if s.clears {
 		s.write(s.out, "\x1b[H\x1b[2J")
 	}
+}
+
+// furthest is past the edge of any terminal, which stops the cursor there.
+const furthest = 9999
+
+// MoveCursor puts a terminal's cursor in a column, in a row, or both. They
+// count from 1 at the top left. Nil leaves that one as it is. In a file
+// nothing moves.
+func (s *Screen) MoveCursor(column, row *int) {
+	if !s.clears {
+		return
+	}
+	if column != nil {
+		s.write(s.out, fmt.Sprintf("\x1b[%dG", min(max(*column, 1), furthest)))
+	}
+	if row != nil {
+		s.write(s.out, fmt.Sprintf("\x1b[%dd", min(max(*row, 1), furthest)))
+	}
+}
+
+// Moved says whether anything was written or typed since Cursor looked.
+func (s *Screen) Moved() bool { return s.moved }
+
+// Cursor asks the terminal where its cursor is, after showing all that was
+// written. It gives nil when what is shown doesn't go to a terminal, or the
+// terminal doesn't say: then it isn't asked again.
+func (s *Screen) Cursor() *engine.Cursor {
+	if s.look == nil || !s.Flush() {
+		return nil
+	}
+	cursor, typed, ok := s.look()
+	// What was typed in that moment is for the next question.
+	if s.typedHere {
+		s.typing.keep(typed)
+	}
+	if !ok {
+		s.look = nil
+		return nil
+	}
+	s.moved = false
+	return &cursor
 }
 
 type typed struct {
@@ -96,14 +195,21 @@ func (s *Screen) Ask(prompt string, until <-chan struct{}) (line string, ok bool
 	s.write(s.out, Clean(prompt))
 	s.Flush()
 	if s.lines == nil {
-		s.lines = make(chan typed)
+		s.lines, s.wanted = make(chan typed), make(chan struct{}, 1)
 		go s.read()
+	}
+	// One that was asked for before and never came is still on its way.
+	if !s.reading {
+		s.reading = true
+		s.wanted <- struct{}{}
 	}
 	var given typed
 	select {
 	case given = <-s.lines:
+		s.reading = false
 	case <-until:
 	}
+	s.moved = true
 	if !given.ok {
 		// The prompt is still on its line.
 		s.write(s.out, "\n")
@@ -113,21 +219,27 @@ func (s *Screen) Ask(prompt string, until <-chan struct{}) (line string, ok bool
 	return given.line, given.ok
 }
 
-// read hands on each line as it is asked for.
+// read hands on each line as it is asked for. It reads only then: between
+// questions nothing waits for what is typed, so the terminal can be asked
+// where its cursor is.
 func (s *Screen) read() {
-	for {
+	ended := false
+	for range s.wanted {
 		var line []byte
-		for {
+		for !ended {
 			part, more, err := s.in.ReadLine()
 			if err != nil {
-				for {
-					s.lines <- typed{}
-				}
+				ended = true
+				break
 			}
 			line = append(line, part[:min(len(part), mostTyped-len(line))]...)
 			if !more {
 				break
 			}
+		}
+		if ended {
+			s.lines <- typed{}
+			continue
 		}
 		s.lines <- typed{line: strings.ToValidUTF8(string(line), ""), ok: true}
 	}
@@ -163,6 +275,7 @@ func (s *Screen) Flush() bool {
 
 // write keeps the two in order, for a terminal that shows both.
 func (s *Screen) write(to *bufio.Writer, text string) {
+	s.moved = true
 	if to == s.err {
 		s.out.Flush()
 	} else if s.err.Buffered() > 0 {

@@ -39,7 +39,12 @@ export function createHost(): Host {
           const started = startGame(read, request);
           if (!started) return { is: "changed" };
           game = started;
-          return { is: "going", lines: [], ticks: 0 };
+          return {
+            is: "going",
+            lines: [],
+            ticks: 0,
+            ...(usesCursor(request) ? { cursor: true } : {}),
+          };
         }
         case "go-on":
           return game
@@ -62,6 +67,15 @@ function readAll(request: StartRequest): Need | Read {
   return request.script
     ? readScript(request.script, request)
     : readFolder(request);
+}
+
+/** Whether any of the scripts reads or moves the cursor. */
+function usesCursor({ script, folder, libraries }: StartRequest): boolean {
+  return [
+    script?.source,
+    ...(folder?.scripts ?? []).map(({ source }) => source),
+    ...Object.values(libraries),
+  ].some((source) => /\bterminal\s+cursor\b/i.test(source ?? ""));
 }
 
 /** The level to begin at isn't one of the game's. */
@@ -90,13 +104,15 @@ const findLevel = (plan: Read["plan"], level: string) =>
 /** Undefined when the kept game can't be gone on with. */
 function startGame(
   { splat, plan, script, sources }: Read,
-  { seed, ticksPerSecond, debug = false, level, kept }: StartRequest,
+  request: StartRequest,
 ): Game | undefined {
+  const { seed, ticksPerSecond, debug = false, level, kept } = request;
   const options = {
     sources,
     seed,
     ticksPerSecond,
     debug,
+    cursor: usesCursor(request),
     ...(level === undefined ? {} : { level: findLevel(plan, level) }),
   };
   if (!plan) return playScript(splat, script!, options);

@@ -1,0 +1,11 @@
+when I start
+  say "On stdout"
+  cry "On stderr"
+  cry "In red", "red"
+  @color = "green"
+  cry "It is @color", @color
+  @color = "orange"
+  cry "Not in any", @color
+  say "On stdout again"
+  exit
+end

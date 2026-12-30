@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { createHost } from "../../src/host";
 import type {
+  Cursor,
   FileAnswer,
   Line,
   Over,
@@ -42,8 +43,12 @@ export type SharedTest = {
   problems?: string[];
   /** What it writes. */
   prints?: Printed[];
+  /** What it writes to stderr with `cry`. */
+  cries?: Printed[];
   /** What the player remarks. */
   notes?: Printed[];
+  /** Where the terminal's cursor is as it starts. Absent: no terminal. */
+  cursor?: Cursor;
   /** How it ends. Absent: it is still going, or didn't start. */
   over?: Over;
   /** The files it wrote, by name. */
@@ -140,21 +145,26 @@ export const requestFor = (
 });
 
 /**
- * A line as tests have it: clearing the screen is one of its own, and what
- * has a color is written "<red>Hello!</red>".
+ * A line as tests have it: clearing the screen and moving the cursor are
+ * lines of their own, and what has a color is written "<red>Hello!</red>".
  */
-export const asWritten = ({ kind, text, parts }: Line): Line =>
+export const asWritten = ({ kind, text, parts, column, row }: Line): Line =>
   kind === "clear"
     ? { kind: "out", text: "(the screen is cleared)" }
-    : {
-        kind,
-        text:
-          parts
-            ?.map(({ text, color }) =>
-              color ? `<${color}>${text}</${color}>` : text,
-            )
-            .join("") ?? text,
-      };
+    : kind === "cursor"
+      ? {
+          kind: "out",
+          text: `(the cursor goes to ${column === undefined ? `row ${row}` : `column ${column}`})`,
+        }
+      : {
+          kind,
+          text:
+            parts
+              ?.map(({ text, color }) =>
+                color ? `<${color}>${text}</${color}>` : text,
+              )
+              .join("") ?? text,
+        };
 
 /** Checks and runs a test's script or game, a tick at a time. */
 export function play(
@@ -162,7 +172,7 @@ export function play(
   wanted: Omit<SharedTest, "about" | "folder">,
   files: Scripts = new Map(),
 ): Played {
-  const { seconds, answers = [] } = wanted;
+  const { seconds, answers = [], cursor } = wanted;
   const host = createHost();
   const libraries: Record<string, string | null> = {};
   const ask = (what: StartRequest["do"]) => {
@@ -197,6 +207,8 @@ export function play(
       now: 0,
       files: came,
       ...(typed === undefined ? {} : { answer: typed }),
+      // Looked at once: after that the host goes by what it shows.
+      ...(tick === 0 && cursor ? { cursor } : {}),
     });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
     for (const line of answer.lines)

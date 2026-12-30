@@ -82,35 +82,39 @@ No time passes while the player is asked something.
 
 ### Its words
 
-| Written                                             | Does                                                 |
-| --------------------------------------------------- | ---------------------------------------------------- |
-| `say "Hello!"`                                      | Shows it                                             |
-| `say "Hello!", "green"`                             | Shows it in a color                                  |
-| `@x = the answer to "Fish?" with yes, no`           | Lets the player pick one                             |
-| `@x = the typed answer to "Your name?"`             | Lets the player type anything                        |
-| `clear the screen`                                  | Takes away what was shown                            |
-| `play the {second}`, `play @next`                   | Goes to that level                                   |
-| `{Game}'s level`, `{Levels}`                        | The level being played, and all of them              |
-| `I lead to the {second}`                            | A level's way out, in the menu                       |
-| `lock the {second}`, `unlock the {second}`          | Takes a level's way out of every menu, and back      |
-| `if the {second} is locked`                         | Also `is unlocked`                                   |
-| `my name = "Rosa"`                                  | What a thing or a level is called                    |
-| `my color = "blue"`                                 | The color of what a thing or a level says            |
-| `when the {Hero} talks to me`                       | Puts "Talk to" in the menu                           |
-| `when the {Hero} looks at me`                       | Puts "Look at" in the menu                           |
-| `hide me`, `hide the {barrel}`                      | Takes a thing out of the menu                        |
-| `bring me back`, `bring back the {barrel}`          | Puts it in again                                     |
-| `if the {barrel} is hidden`, `if I am hidden`       | Asks whether it is out                               |
-| `my family = {goblins}`                             | Puts a thing in a family                             |
-| `my health = 5`                                     | Puts "Attack" in the menu, for a thing               |
-| `my attack damage = 2`                              | How much its attacks take. It is 1 at first          |
-| `attack the {Hero}`                                 | Hits back                                            |
-| `when I get hurt`, `when I am beaten`               | Hears how a fight goes                               |
-| `when {boss} is beaten`                             | The same, about another                              |
-| `{Game} give 5 coins to the {Hero}`                 | Also `"Map"` for a thing to carry, and `take … from` |
-| `if the {Hero} has at least 3 coins`                | Asks what the hero has                               |
-| `the number of "Map" in the {Hero}'s bag`           | Counts one thing                                     |
-| `{Game} is won with "…"`, `{Game} is lost with "…"` | Ends the game                                        |
+| Written                                             | Does                                                        |
+| --------------------------------------------------- | ----------------------------------------------------------- |
+| `say "Hello!"`                                      | Shows it                                                    |
+| `say "Hello!", "green"`                             | Shows it in a color                                         |
+| `@x = the answer to "Fish?" with yes, no`           | Lets the player pick one                                    |
+| `@x = the typed answer to "Your name?"`             | Lets the player type anything                               |
+| `cry "It broke"`, `cry "It broke", "red"`           | Writes it to stderr, where `say` writes to stdout           |
+| `terminal clear`                                    | Takes away what was shown. `clear the screen` does the same |
+| `terminal cursor column = 5`                        | Moves the cursor to that column of its row                  |
+| `terminal cursor row = 5`                           | Moves the cursor to that row, in its column                 |
+| `@row = terminal cursor row`                        | Where the cursor is. Also `terminal cursor column`          |
+| `play the {second}`, `play @next`                   | Goes to that level                                          |
+| `{Game}'s level`, `{Levels}`                        | The level being played, and all of them                     |
+| `I lead to the {second}`                            | A level's way out, in the menu                              |
+| `lock the {second}`, `unlock the {second}`          | Takes a level's way out of every menu, and back             |
+| `if the {second} is locked`                         | Also `is unlocked`                                          |
+| `my name = "Rosa"`                                  | What a thing or a level is called                           |
+| `my color = "blue"`                                 | The color of what a thing or a level says                   |
+| `when the {Hero} talks to me`                       | Puts "Talk to" in the menu                                  |
+| `when the {Hero} looks at me`                       | Puts "Look at" in the menu                                  |
+| `hide me`, `hide the {barrel}`                      | Takes a thing out of the menu                               |
+| `bring me back`, `bring back the {barrel}`          | Puts it in again                                            |
+| `if the {barrel} is hidden`, `if I am hidden`       | Asks whether it is out                                      |
+| `my family = {goblins}`                             | Puts a thing in a family                                    |
+| `my health = 5`                                     | Puts "Attack" in the menu, for a thing                      |
+| `my attack damage = 2`                              | How much its attacks take. It is 1 at first                 |
+| `attack the {Hero}`                                 | Hits back                                                   |
+| `when I get hurt`, `when I am beaten`               | Hears how a fight goes                                      |
+| `when {boss} is beaten`                             | The same, about another                                     |
+| `{Game} give 5 coins to the {Hero}`                 | Also `"Map"` for a thing to carry, and `take … from`        |
+| `if the {Hero} has at least 3 coins`                | Asks what the hero has                                      |
+| `the number of "Map" in the {Hero}'s bag`           | Counts one thing                                            |
+| `{Game} is won with "…"`, `{Game} is lost with "…"` | Ends the game                                               |
 
 The colors are red, yellow, green, blue, purple, cyan, gray and rainbow, and "normal"
 is none. `say @words, @color` takes both from variables.
@@ -120,6 +124,17 @@ menu. A rule can change it. A color after `say` is used instead of it.
 
 The player's terminal decides how each color looks. There are none when what is shown
 goes to a file, or with `NO_COLOR` set, so the words should make sense without them.
+
+The cursor is where the terminal writes next. Columns and rows count from 1 at the top
+left of the terminal's window, and a number past an edge stops at the edge. After
+`terminal clear` it is at column 1 of row 1. `say` writes from the cursor and then goes
+to the start of the next row, so a line written on the last row moves everything up by
+one. `terminal cursor row = terminal cursor row + 2` works, as does any math.
+
+`splat` asks the terminal itself where the cursor is, so what a script reads is right
+after the player has typed, and after a line too long for the terminal. When what is
+shown goes to a file there is no cursor: the steps that move it do nothing, and reading
+it gives nothing.
 
 A hidden thing still hears what happens and can still be told things. It only isn't in
 the menu, so the hero can't talk to it, look at it or attack it. `play` still goes to a
@@ -252,8 +267,8 @@ runs by itself.
 
 ## What the command writes
 
-What a script shows goes to stdout. Its problems, and remarks about its steps,
-go to stderr. The command ends with one of these codes, or the one the script
+What a script shows goes to stdout. What it writes with `cry`, its problems, and
+remarks about its steps, go to stderr. The command ends with one of these codes, or the one the script
 gives to `exit`:
 
 | Code | What it means                                                                |

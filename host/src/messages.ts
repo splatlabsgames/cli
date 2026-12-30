@@ -47,6 +47,22 @@ export type GoOnRequest = {
   files: readonly FileAnswer[];
   /** What the player typed, when the last answer had an `ask`. */
   answer?: string;
+  /**
+   * Where the terminal's cursor is, when it was looked at since the last
+   * call. Never sent when what is shown doesn't go to a terminal.
+   */
+  cursor?: Cursor;
+};
+
+/**
+ * The cursor's column and row, from 1 at the top left, and how many of each
+ * the terminal has.
+ */
+export type Cursor = {
+  column: number;
+  row: number;
+  columns: number;
+  rows: number;
 };
 
 /** Asks for all of the game as it is now, to go on with another day. */
@@ -94,15 +110,20 @@ export type Problem = {
 };
 
 /**
- * One line to show. What a script says or logs is "out". What the player of
- * scripts remarks about a step ("item 9 isn't there") is a "note". "clear"
- * takes away all that was shown.
+ * One line to show. What a script says or logs is "out", and what it cries
+ * is "cry", which goes to stderr. What the player of scripts remarks about a
+ * step ("item 9 isn't there") is a "note". "clear" takes away all that was
+ * shown. "cursor" shows nothing: it moves the cursor to `column` or `row`.
  */
 export type Line = {
-  kind: "out" | "note" | "clear";
+  kind: "out" | "cry" | "note" | "clear" | "cursor";
   text: string;
   /** The same text, in parts, when any of it has a color. */
   parts?: Part[];
+  /** For "cursor": the column to go to, from 1. */
+  column?: number;
+  /** For "cursor": the row to go to, from 1. */
+  row?: number;
 };
 export type Part = {
   text: string;
@@ -133,6 +154,11 @@ export type Going = {
   /** The player asked to stop. */
   stop?: true;
   over?: Over;
+  /**
+   * The scripts read or move the cursor, so the next request should say
+   * where it is whenever it may have moved.
+   */
+  cursor?: true;
 };
 /** The script is over, by `exit` or with nothing left to do. */
 export type Over = {

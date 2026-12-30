@@ -14,6 +14,7 @@ import {
 import { type Color, inColor, lineOf } from "./colors";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
+  Cursor,
   FileAnswer,
   FileAsk,
   Going,
@@ -49,6 +50,8 @@ export type GameOptions = {
   debug: boolean;
   /** The level to begin at, whatever the game's script plays. */
   level?: string;
+  /** The scripts read or move the cursor (Going.cursor). */
+  cursor?: boolean;
 };
 
 export type Game = {
@@ -76,6 +79,40 @@ type Choice = {
 };
 
 const labelOf = ({ does, who }: Choice) => `${does} ${who}`;
+
+const within = (number: number, most: number) =>
+  Math.min(Math.max(1, number), Math.max(1, most));
+
+/**
+ * Where the cursor is after a line is shown, as near as can be told from
+ * here. The terminal is looked at again before the next call.
+ */
+export function cursorAfter(cursor: Cursor, line: Line): Cursor {
+  const { columns, rows } = cursor;
+  switch (line.kind) {
+    case "clear":
+      return { ...cursor, column: 1, row: 1 };
+    case "cursor":
+      return {
+        ...cursor,
+        column: within(line.column ?? cursor.column, columns),
+        row: within(line.row ?? cursor.row, rows),
+      };
+    default: {
+      // Each of its lines, and each time one is too long for the terminal.
+      const down = line.text
+        .split("\n")
+        .map(
+          (each, at) => (at === 0 ? cursor.column - 1 : 0) + [...each].length,
+        )
+        .reduce(
+          (sum, letters) => sum + Math.max(1, Math.ceil(letters / columns)),
+          0,
+        );
+      return { ...cursor, column: 1, row: within(cursor.row + down, rows) };
+    }
+  }
+}
 
 /** A mark for a game's scripts, another when any of them changes. */
 function scriptsMark(plan: Plan): string {
@@ -141,6 +178,15 @@ function play(
   /** What the player picks from, while the menu is shown. */
   let menu: Choice[] | undefined;
   let over: Over | undefined;
+  /** The cursor, as it was after the first `counted` of `lines`. */
+  let cursor: Cursor | undefined;
+  let counted = 0;
+  const cursorNow = () => {
+    if (cursor)
+      for (; counted < lines.length; counted += 1)
+        cursor = cursorAfter(cursor, lines[counted]!);
+    return cursor;
+  };
 
   const members = plan ? membersOf(plan) : [];
   const byRef = new Map(members.map((one) => [scriptIdKey(one.ref), one]));
@@ -161,6 +207,7 @@ function play(
     show: (line) => {
       if (world.ending === undefined) lines.push(line);
     },
+    cursor: cursorNow,
     stir: () => {
       stirred = true;
     },
@@ -512,6 +559,7 @@ function play(
   return {
     goOn(request) {
       now = request.now;
+      if (request.cursor) cursor = request.cursor;
       for (const answer of request.files) files.set(answer.token, answer);
       const stop =
         waiting() && request.answer !== undefined && take(request.answer);
@@ -538,8 +586,11 @@ function play(
         ...(waiting() && !over && !stop ? { ask: PROMPT } : {}),
         ...(stop ? { stop } : {}),
         ...(over ? { over } : {}),
+        ...(options.cursor ? { cursor: true } : {}),
       };
+      cursorNow();
       lines = [];
+      counted = 0;
       asks = [];
       return going;
     },

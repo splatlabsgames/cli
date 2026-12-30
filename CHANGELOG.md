@@ -5,6 +5,16 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `cry "It broke"` writes to stderr, where `say` writes to stdout. A color can go after
+  the words, as with `say`, and a thing's own `my color` is used too. Colors on stderr
+  go by whether stderr is a terminal.
+- `terminal clear` takes away what was shown. It is another way to write
+  `clear the screen`, which still works.
+- `terminal cursor column = 5` and `terminal cursor row = 5` move the terminal's cursor,
+  and `terminal cursor column` and `terminal cursor row` read where it is, anywhere a
+  value goes. They count from 1 at the top left. `splat` asks the terminal for it, so it
+  is right after the player types too. When what is shown goes to a file, moving does
+  nothing and reading gives nothing.
 - `splat format` lays scripts out the standard way, as the Format button in Splat Labs
   does: the indents, the spaces between words, and the blank lines. Without a name it
   formats every script in the folder you are in and the folders in it.

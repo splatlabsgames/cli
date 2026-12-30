@@ -17,9 +17,9 @@ import {
   type ScriptTurn,
 } from "@splatlabsgames/splat-script/player";
 
-import { type Color, colorIn, inColor, lineOf } from "./colors";
+import { type Color, colorIn, cried, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";
-import type { Line } from "./messages";
+import type { Cursor, Line } from "./messages";
 import { listed, notListed, pickedFrom, tidied } from "./questions";
 import { ANSWER_LETTERS, type HasCheck } from "./vocabulary";
 import {
@@ -50,6 +50,11 @@ export type Question = {
 export type Stagehand = {
   world: World;
   show(line: Line): void;
+  /**
+   * Where the terminal's cursor is now, with what was shown since it was
+   * last looked at. Undefined when there is no terminal.
+   */
+  cursor(): Cursor | undefined;
   /** Says that something changed, so a rule may start next tick. */
   stir(): void;
   /** What the player is asked now: the first question of a tick. */
@@ -98,6 +103,21 @@ export function createWords(
     if (color === undefined)
       turn.report(`"${words}" isn't a color, so it has none`);
     return color === "normal" ? undefined : color;
+  };
+  /** Moves the cursor to a column or a row, if the value is a number. */
+  const moveCursor = (
+    turn: Turn,
+    value: Parameters<Turn["value"]>[0] | undefined,
+    to: "column" | "row",
+  ) => {
+    const held = value === undefined ? NOTHING : turn.value(value);
+    const number =
+      typeof held === "string" ? Number(turn.filledIn(held)) : held;
+    if (typeof number !== "number" || !Number.isFinite(number)) {
+      turn.report(`A ${to} is a number, so the cursor stays where it is`);
+      return;
+    }
+    hand.show({ kind: "cursor", text: "", [to]: Math.round(number) });
   };
   /** Something a script says, in its own color unless another is given. */
   const said = (
@@ -260,6 +280,8 @@ export function createWords(
           return level ? pointerTo(level) : NOTHING;
         },
       },
+      "cursor.column": { get: () => hand.cursor()?.column ?? NOTHING },
+      "cursor.row": { get: () => hand.cursor()?.row ?? NOTHING },
     },
     steps: {
       say(turn, { text = "", value }) {
@@ -269,7 +291,18 @@ export function createWords(
             : lineOf(inColor(turn.filledIn(text), colorOf(turn, value))),
         );
       },
+      cry(turn, { text = "", value }) {
+        hand.show(
+          cried(
+            value === undefined
+              ? said(turn, text)
+              : lineOf(inColor(turn.filledIn(text), colorOf(turn, value))),
+          ),
+        );
+      },
       clear_screen: () => hand.show({ kind: "clear", text: "" }),
+      cursor_column: (turn, { value }) => moveCursor(turn, value, "column"),
+      cursor_row: (turn, { value }) => moveCursor(turn, value, "row"),
       ask_answer: asks((turn, args) => {
         const {
           variable,
