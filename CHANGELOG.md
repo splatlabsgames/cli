@@ -5,6 +5,14 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `splat format` lays scripts out the standard way, as the Format button in Splat Labs
+  does: the indents, the spaces between words, and the blank lines. Without a name it
+  formats every script in the folder you are in and the folders in it.
+  `splat format hero.splatscript` formats one, and more than one script or folder can be
+  named. Only the lines move, so a script with mistakes in it is formatted too.
+  `--check` changes nothing: it says which scripts aren't formatted, and ends with code 1
+  when there are any.
+
 ## 0.4.1 (2026-12-30)
 
 - A game no longer stops for a minute, with no menu, when a script tells a beaten thing to

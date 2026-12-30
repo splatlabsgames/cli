@@ -5,6 +5,7 @@
  */
 import { scriptIdKey } from "@splatlabsgames/splat-script";
 
+import { formatFile } from "./format";
 import { type Game, playFolder, playScript, readKept } from "./game";
 import type {
   Need,
@@ -48,6 +49,8 @@ export function createHost(): Host {
           return game
             ? { is: "kept", text: game.keep() }
             : { is: "failed", why: "No script has started." };
+        case "format":
+          return { is: "formatted", source: formatFile(request.source) };
         default:
           return { is: "failed", why: "That isn't a request." };
       }

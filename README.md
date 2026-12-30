@@ -30,9 +30,11 @@ Each release has a `checksums.txt` to compare a download with.
 splat run my-game               Plays the game in a folder
 splat run hello.splatscript     Runs one script
 splat check my-game             Lists the problems, and runs nothing
+splat format my-game            Formats every script in a folder
 ```
 
-Without a name, `run` and `check` use the game in the folder you are in.
+Without a name, `run` and `check` use the game in the folder you are in, and
+`format` does every script in it.
 
 ## A game
 
@@ -226,18 +228,40 @@ end
 It is over when it says `exit`, or when nothing is running and no timer is still
 to come. `--seed` and `--disable` work here too.
 
+## Formatting
+
+```bash
+splat format                    Formats every script in the folder you are in
+splat format my-game            Formats every script in that folder
+splat format hero.splatscript   Formats one script
+splat format --check            Changes nothing, and says which it would change
+```
+
+`format` lays a script out the standard way, as the Format button in Splat Labs
+does: two spaces for each level, one space between words, a blank line between
+rules and after a `wait`, and a long step's parts one to a line. Only the lines
+move. The words stay as they are, so a script with mistakes in it is formatted too.
+
+A folder is done with the folders in it, and it doesn't have to be a game's. What
+starts with a dot is left alone, like `.save`, and so is a link. Several scripts and
+folders can be named at once. A script that is formatted already isn't written
+again, and one that was written with Windows line endings keeps them.
+
+`--check` ends with code 1 when a script isn't formatted, which suits a test that
+runs by itself.
+
 ## What the command writes
 
 What a script shows goes to stdout. Its problems, and remarks about its steps,
 go to stderr. The command ends with one of these codes, or the one the script
 gives to `exit`:
 
-| Code | What it means                                |
-| ---- | -------------------------------------------- |
-| 0    | It went well.                                |
-| 1    | The script has errors, or had to be stopped. |
-| 2    | The command was written wrong.               |
-| 130  | Ctrl+C stopped it.                           |
+| Code | What it means                                                                |
+| ---- | ---------------------------------------------------------------------------- |
+| 0    | It went well.                                                                |
+| 1    | The script has errors, or had to be stopped. Or `format --check` found some. |
+| 2    | The command was written wrong.                                               |
+| 130  | Ctrl+C stopped it.                                                           |
 
 A code under 0 comes out as 255, as it does for every program on Linux and a Mac.
 

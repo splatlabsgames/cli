@@ -64,7 +64,13 @@ export type FileAnswer = {
   problem?: string;
 };
 
-export type Request = StartRequest | GoOnRequest | KeepRequest;
+/**
+ * Asks for a script's file laid out the standard way. It is read as nobody's,
+ * and needs none of the other scripts: only its lines move.
+ */
+export type FormatRequest = { do: "format"; source: string };
+
+export type Request = StartRequest | GoOnRequest | KeepRequest | FormatRequest;
 
 export type Problem = {
   /** The script it is in, as in ScriptFile. "" for one that is in none. */
@@ -139,8 +145,10 @@ export type Over = {
 export type Kept = { is: "kept"; text: string };
 /** The scripts aren't those the kept game was played with. */
 export type Changed = { is: "changed" };
+/** A script's file as it should be written. */
+export type Formatted = { is: "formatted"; source: string };
 /** Something went wrong in here, not in the script. */
 export type Failed = { is: "failed"; why: string };
 
 export type Response =
-  Need | Checked | Refused | Going | Kept | Changed | Failed;
+  Need | Checked | Refused | Going | Kept | Changed | Formatted | Failed;

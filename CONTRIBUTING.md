@@ -38,7 +38,10 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   What a script needs from outside, the host asks for in its answer, and the Go
   program decides. `internal/engine/engine_test.go` tries to get out.
 - **One package opens files:** `internal/files`. It decides which names a script
-  may use, and writes only in `.save`.
+  may use, and writes only in `.save`. A script's own file is changed by `format`
+  alone, with `Rewrite`.
+- **The formatter isn't here either.** It is the language's `format`, which Splat
+  Labs uses too. `host/src/format.ts` only makes a file of what it gives.
 - **What a game's files mean is worked out in `host/src/folder.ts`,** from their
   names. Go only finds and reads them.
 - **A change to what a kept game looks like** needs a higher `KEPT` in

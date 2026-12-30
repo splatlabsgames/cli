@@ -114,6 +114,16 @@ func (e *Engine) Keep() (string, error) {
 	return answer.Text, err
 }
 
+// Format gives a script's file laid out the standard way. Only its lines
+// move, so one with mistakes in it is formatted too.
+func (e *Engine) Format(source string) (string, error) {
+	answer, err := e.ask(formatRequest{Do: "format", Source: source})
+	if err == nil && answer.Is != formatted {
+		err = fmt.Errorf("the engine said something odd: %q", answer.Is)
+	}
+	return answer.Source, err
+}
+
 type startRequest struct {
 	Do string `json:"do"`
 	Start
@@ -129,6 +139,11 @@ type goOnRequest struct {
 
 type keepRequest struct {
 	Do string `json:"do"`
+}
+
+type formatRequest struct {
+	Do     string `json:"do"`
+	Source string `json:"source"`
 }
 
 func (e *Engine) ask(request any) (Answer, error) {

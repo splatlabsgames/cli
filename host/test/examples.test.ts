@@ -5,9 +5,10 @@ import path from "node:path";
 import test from "node:test";
 
 import { membersOf, planFolder } from "../src/folder";
+import { formatFile } from "../src/format";
 import { createHost } from "../src/host";
 import { languageFor } from "../src/reading";
-import { ANYONE, ownerOf } from "../src/vocabulary";
+import { ownerOf } from "../src/vocabulary";
 import { filesIn, requestFor, SHARED } from "./support/shared";
 
 const EXAMPLES = path.join(SHARED, "../examples");
@@ -27,6 +28,9 @@ for (const name of fs.readdirSync(EXAMPLES)) {
   });
 
   test(`${name} is formatted`, () => {
+    // As `splat format` leaves it, and as each one's own script too.
+    for (const source of scripts.values())
+      assert.equal(formatFile(source), source);
     const splat = languageFor([]);
     const plan = planFolder(request.folder!);
     for (const { source, kind } of membersOf(plan))
@@ -34,7 +38,5 @@ for (const name of fs.readdirSync(EXAMPLES)) {
         splat.format(source, ownerOf(kind)).trimEnd(),
         source.trimEnd(),
       );
-    for (const source of plan.libraries.values())
-      assert.equal(splat.format(source, ANYONE).trimEnd(), source.trimEnd());
   });
 }

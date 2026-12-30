@@ -12,6 +12,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/check"
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/cli/internal/format"
 	"github.com/splatlabsgames/cli/internal/run"
 	"github.com/splatlabsgames/cli/internal/screen"
 )
@@ -31,10 +32,13 @@ const help = `splat runs games written in Splat Script.
   splat run my-game               Plays the game in a folder
   splat run hello.splatscript     Runs one script
   splat check my-game             Lists the problems, and runs nothing
+  splat format my-game            Formats every script in a folder
+  splat format hello.splatscript  Formats one script
   splat help                      Shows this
   splat version                   Shows which version this is
 
-Without a name, run and check use the game in the folder you are in.
+Without a name, run and check use the game in the folder you are in, and
+format does every script in that folder and the folders in it.
 
 Options for run and check:
   --disable files,exit    Turns parts of the language off. A script that uses
@@ -44,6 +48,8 @@ Options for run:
   --new                   Begins again, without what the game kept and wrote
   --debug                 Shows what a game's scripts log
   --level second          Begins at that level, to try it out
+Options for format:
+  --check                 Changes nothing: says which scripts aren't formatted
 
 Learn the language at https://splatscript.com
 `
@@ -70,6 +76,17 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	switch asked.command {
 	case "run", "check":
+	case "format":
+		if asked.onlyRun != "" {
+			return wrong("%s is only for run.", asked.onlyRun)
+		}
+		if asked.disable != nil {
+			return wrong("--disable is only for run and check.")
+		}
+		if len(asked.paths) == 0 {
+			asked.paths = []string{"."}
+		}
+		return format.Paths(out, asked.paths, asked.check)
 	default:
 		if strings.HasSuffix(asked.command, ".splatscript") {
 			return wrong("To run a script, write: splat run %s", asked.command)
@@ -78,6 +95,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return wrong("To play a game, write: splat run %s", asked.command)
 		}
 		return wrong("There is no command called %q. Write \"splat help\" to see them all.", asked.command)
+	}
+	if asked.check {
+		return wrong("--check is only for format.")
 	}
 	if len(asked.paths) > 1 {
 		return wrong("Only one script or folder can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
@@ -106,11 +126,13 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 type request struct {
-	command       string
-	paths         []string
-	disable       []string
-	seed          *int32
-	begin, debug  bool
+	command      string
+	paths        []string
+	disable      []string
+	seed         *int32
+	begin, debug bool
+	// check is format's: say what it would change, and change nothing.
+	check         bool
 	level         string
 	help, version bool
 	// onlyRun is an option that was given and is only for run.
@@ -151,6 +173,8 @@ func parse(args []string) (request, error) {
 			asked.help = true
 		case "-v", "--version":
 			asked.version = true
+		case "--check":
+			asked.check = true
 		case "--new":
 			asked.begin, asked.onlyRun = true, name
 		case "--debug":

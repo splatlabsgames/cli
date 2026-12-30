@@ -159,7 +159,7 @@ func (f *Folder) makeSaved() (*os.Root, error) {
 // replace writes a file beside the old one, and then puts it in its place.
 func replace(root *os.Root, file, text string) error {
 	half := fmt.Sprintf(".writing-%d", os.Getpid())
-	if err := writeWhole(root, half, text); err != nil {
+	if err := writeWhole(root, half, text, 0o644); err != nil {
 		root.Remove(half)
 		return reason(err)
 	}
@@ -170,12 +170,14 @@ func replace(root *os.Root, file, text string) error {
 	return nil
 }
 
-func writeWhole(root *os.Root, name, text string) error {
+// writeWhole makes a file that isn't there yet. mode is who may read and
+// change it.
+func writeWhole(root *os.Root, name, text string, mode fs.FileMode) error {
 	// One left by a program with the same number, that was stopped.
 	if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
 		return err
 	}

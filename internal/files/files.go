@@ -1,5 +1,6 @@
 // Package files decides which files a script may name, and reads and writes
-// them. Nothing else in this program opens a file for a script.
+// them. Nothing else in this program opens a file for a script. What a
+// script writes goes in Saved. Only "splat format" changes a script itself.
 package files
 
 import (
@@ -118,22 +119,31 @@ func readAt(root *os.Root, name string, most int64) (string, error) {
 // read looks at what is there before it opens it: opening a pipe would wait
 // for ever.
 func read(info fs.FileInfo, most int64, open func() (*os.File, error)) (string, error) {
+	data, err := whole(info, most, open)
+	if err != nil {
+		return "", err
+	}
+	return text(data)
+}
+
+// whole is all that is in a file, as it is on the disk.
+func whole(info fs.FileInfo, most int64, open func() (*os.File, error)) ([]byte, error) {
 	if !info.Mode().IsRegular() {
-		return "", errors.New("it isn't a file")
+		return nil, errors.New("it isn't a file")
 	}
 	file, err := open()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, most+1))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if int64(len(data)) > most {
-		return "", errors.New("it is too big for a script")
+		return nil, errors.New("it is too big for a script")
 	}
-	return text(data)
+	return data, nil
 }
 
 // text is a file's words: without the mark some Windows programs start a

@@ -107,8 +107,9 @@ As understood so far:
   down.
 - **`tile size`**: how big one cell is.
 - **`ground`**: what a cell shows when nothing is drawn in it.
-- **`perspective`**: where the viewer is. It decides how the grid is laid out,
-  and what is drawn in front of what. It bears on the camera too (below).
+- **`perspective`**: where the viewer is. It decides what a row means, what is
+  drawn in front of what, and what the camera does by itself (see Perspective
+  below).
 
 This is the step up from the terminal. A terminal is a grid of letters, and this
 is a grid of pictures. Kids put things at a column and a row, and never think in
@@ -130,12 +131,14 @@ window is one more that scripts can name.
   the window's steps could say things or change values before the game starts,
   the order would be hard to explain.
 - **The grid fits the window.** The player can drag the window to any size. The
-  grid is made bigger or smaller to fit, and keeps its shape.
+  grid is made bigger or smaller to fit, and keeps its shape. Splat Labs does
+  otherwise (see Perspective below), so this one is open again.
 - **The mode is set once.** Columns, rows, tile size and perspective stay as
   they are for the whole game. Only `ground` may change, so a level can have
   another floor.
-- **Top-down first.** Each perspective is its own work, and a slanted one is a
-  good deal more. The setting stays, with one choice to begin with.
+- **Two perspectives to begin with:** from the side, and top-down. An earlier
+  plan had top-down alone, taking each perspective for its own work. Splat Labs'
+  code shows the two are rules over one grid (see Perspective below).
 
 ## `camera.splatscript`
 
@@ -172,15 +175,17 @@ What follows from having a camera:
 - **Moving the camera can't uncover the hero.** The picture is flat, so sliding
   the camera moves all of it together, and the tree still covers the hero. Only
   turning the view would uncover them, and that needs every picture drawn from
-  several sides, which an addon isn't. What games do is make the thing in the
-  way see-through, or draw the hero's outline over it. Being told that the hero
-  is hidden is still worth having.
+  several sides, which an addon isn't. What other games do is make the thing in
+  the way see-through, or draw the hero's outline over it. Splat Labs does
+  neither (see Perspective below). Being told that the hero is hidden is still
+  worth having.
 
 **Proposed:**
 
 - **The file is optional.** Without one, the camera stays still when the level
-  fits the screen, and follows the hero when it doesn't. A kid who writes one
-  gets more: a look at the door before it opens, a shake.
+  fits the screen, and follows the hero when it doesn't. How it follows comes
+  from the perspective (below). A kid who writes one gets more: a look at the
+  door before it opens, a shake.
 - **The host works out all that a script can be told.** "Hidden", "moved" and
   where things are come from the grid of cells, never from the dots in the
   page. Then a game plays the same in a window of any size, and with no window
@@ -188,6 +193,86 @@ What follows from having a camera:
 - **The page does the smoothing.** A camera that jumps a whole cell at a time
   looks jerky. Scripts go on thinking in cells, and the page glides from one to
   the next.
+
+## Perspective
+
+Splat Labs has four kinds of game, each with a view of its own. Its code was
+read on 2026-12-29 to learn two things: what it takes to get a view, and what
+the view does to the camera.
+
+### What Splat Labs does
+
+| Game       | From a cell to the screen                                                                | What makes the view                                                                                              | What is drawn in front                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Platformer | The cell times 64 dots, less the camera                                                  | Up and down is height. Pictures face left or right                                                               | Set layers, with the hero near the top                                                                  |
+| Maze       | The same                                                                                 | Up and down is distance. A picture is about one cell                                                             | Set layers, with the hero last                                                                          |
+| Adventure  | The same                                                                                 | Up and down is distance. Pictures are drawn slanted, taller than the cells they stand on, and pinned at the feet | Sorted by the bottom row. Then whatever stands lower than the hero's feet is drawn again, over the hero |
+| Racing     | Real perspective: a camera in space, and a thing's size is divided by how far away it is | The arithmetic. Karts are drawn from five sides                                                                  | Sorted from far to near                                                                                 |
+
+Three of the four put a cell on the screen the same way, with nothing slanted in
+the arithmetic. To the code, the Maze and the Adventure are one view. The
+Adventure's slant is all in its pictures, and in the order they are drawn.
+
+Only Racing is another kind of thing. It has a renderer of its own, and needs
+pictures from several sides.
+
+### What the view does to the camera
+
+In the three flat games the camera is two numbers: the left and the top of what
+is in view. The engine works them out, and the drawing code only uses them.
+
+- **Adventure:** the hero is in the middle of a view 15 cells by 11. The view
+  stops at the level's edges, and a level smaller than the view sits in the
+  middle. Nothing is smoothed.
+- **Maze:** the same rule, kept inside one room the size of the view. When the
+  hero walks out of the room, the view slides to the next one in 0.4 seconds,
+  and everything waits while it does.
+- **Platformer:** much more, and nearly all of it because the view is from the
+  side.
+  - It looks 2 cells ahead of the way the hero faces, and 1 more when they run.
+  - It keeps the hero 3 cells from the sides, and 2 from the top and bottom.
+  - It glides, and jumps only at the start, at a door, and when the hero comes
+    back to life.
+  - A level shorter than the view keeps its ground at the bottom.
+  - Backgrounds scroll slower than the level. A level can scroll by itself, and
+    a boss can wall the view in.
+- **Racing:** the camera sits 5 cells behind the car and 1.3 above it, and turns
+  with it.
+
+When the display isn't the view's shape, the three flat games show more of the
+level along one side. They add bars only when several play at once.
+
+### The hidden hero
+
+None of the four makes anything see-through, or draws an outline.
+
+- The Platformer and the Maze always draw the hero after the scenery.
+- The Adventure lets a tree cover about one cell of the hero.
+- Its buildings are solid right up to the top of their picture, so the hero
+  can't get behind one. The inside of a building is another level.
+
+### What this means for `perspective`
+
+**Proposed:** the perspective doesn't change how a cell reaches the screen. It
+sets three rules.
+
+1. **What a row means:** height from the side, distance from above.
+2. **The order of drawing:** set layers from the side. From above, things are
+   sorted by their feet.
+3. **What the camera does by itself:** from the side, it looks ahead and keeps
+   the ground at the bottom. From above, it keeps the hero in the middle and
+   stops at the edges.
+
+Also **proposed:**
+
+- **A slanted view is top-down.** It needs pictures taller than a cell, pinned
+  at their feet, and the sorting. Pictures of one cell then look as if seen from
+  straight above, with nothing more to set.
+- **No view from behind.** It is another renderer, and needs every picture from
+  several sides, which an addon isn't.
+- **Room by room is the camera's choice.** It works in either perspective, as
+  scrolling does. So it belongs in `camera.splatscript`, not in the window's
+  file.
 
 ## Addons
 
@@ -319,8 +404,17 @@ ones too:
    window: "my ground" reads oddly for a window. `screen.splatscript` may fit
    better, though `internal/screen` is the terminal's package already.
 10. **Pictures that aren't one cell.** An addon has its own size, and a boss may
-    want four cells. And whether a thing can be between two cells as it moves.
-11. **What the perspectives are**, and what each one changes.
+    want four cells. And whether a thing can be between two cells as it moves. A
+    slanted view needs pictures taller than a cell, pinned at their feet.
+11. **Which perspectives there are, and their words.** Two are proposed: from
+    the side, and top-down. What each one changes is under Perspective.
 12. **Where a level says how big it is**, if there is a camera.
 13. **What happens when the hero is hidden:** see-through, an outline, or left
-    to the script.
+    to the script. Splat Labs does none of these.
+14. **A window that isn't the grid's shape.** Bars at the sides, or more of the
+    level in view, as Splat Labs does. Showing more only works when the level is
+    bigger than the view. It also means the columns and rows in view change with
+    the window, which goes against "The mode is set once".
+15. **How much of the Platformer's camera comes for free.** Looking ahead and
+    gliding are what make a view from the side feel right. They are also the
+    most work of anything here.

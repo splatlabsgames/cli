@@ -121,7 +121,9 @@ const (
 	Going   = "going"
 	// Changed is a kept game that these scripts can't go on with.
 	Changed = "changed"
-	failed  = "failed"
+	// formatted is a script's file laid out the standard way.
+	formatted = "formatted"
+	failed    = "failed"
 )
 
 // Answer is what the game host says back. Is tells which fields it has.
@@ -141,5 +143,7 @@ type Answer struct {
 	Over  *Over     `json:"over"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`
-	Why  string `json:"why"`
+	// Source is a script's file as it should be written, for Format.
+	Source string `json:"source"`
+	Why    string `json:"why"`
 }
