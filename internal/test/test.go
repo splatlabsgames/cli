@@ -1,5 +1,6 @@
-// Package test is "splat test": it runs the test a script has for itself,
-// the rule "when testing", and says how each "test if" line went.
+// Package test is "splat test": it runs the test a script has of itself,
+// the rule "when testing", and says how each "test if" line went. It tests
+// one script, or every script of a folder.
 package test
 
 import (
@@ -22,9 +23,9 @@ import (
 type Options struct {
 	// Disable are the parts of the language to turn off.
 	Disable []string
-	// Seed picks the script's chances: the same number, the same test.
+	// Seed picks the scripts' chances: the same number, the same test.
 	Seed int32
-	// Debug shows what the script says and logs, which a test leaves out.
+	// Debug shows what the scripts say and log, which a test leaves out.
 	Debug bool
 }
 
@@ -37,82 +38,142 @@ const (
 	interrupted = 130
 	// under is what goes in front of the lines under a test that failed.
 	under = "            "
+	// what a test is, for someone who has none.
+	whatItIs = "A test is a rule that begins with: when testing"
 )
 
-// tester runs one script's test.
+// tester runs the tests of all that was named, and counts them.
 type tester struct {
-	out    *screen.Screen
-	host   *engine.Engine
-	script *scripts.Script
-	// written are the files the test wrote, by name. They are kept here and
-	// not in the game's folder, so a test changes nothing.
-	written map[string]string
+	out     *screen.Screen
+	host    *engine.Engine
+	options Options
+	stop    context.Context
+	// one says that one script was named, and not a folder.
+	one bool
+	// passed and failed count the tests so far.
+	passed, failed int
+	// shown says that a script's tests have been listed already.
+	shown bool
+	// broken are the scripts and games that have errors, so that they
+	// weren't tested.
+	broken []string
+	// code is what to end with, but for the tests that failed.
+	code int
 }
 
-// Path runs the test of the script at a path. It gives the exit code: 0 when
-// every test passed or there were none, and 1 when one failed.
+// Path runs the test of the script at a path, or of every script in the
+// folder there. It gives the exit code: 0 when every test passed or there
+// were none, and 1 when one failed or a script has errors.
 func Path(out *screen.Screen, path string, options Options) int {
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
-		return scripts.Fail(out, files.Mistake("splat test can test one script so far, and not a folder. Name the script, like: splat test maths.splatscript"))
-	}
-	script, err := scripts.Open(path, options.Disable)
+	tested, one, err := files.Tests(path)
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
-	defer script.Close()
-	script.Start.Seed = options.Seed
-	script.Start.Debug = options.Debug
 	host, err := engine.New()
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
-	defer host.Close()
 	stop, end := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer end()
-
-	answer, err := script.Send(host.Test)
-	if err != nil {
-		return scripts.Fail(out, err)
+	t := &tester{out: out, host: host, options: options, stop: stop, one: one}
+	defer func() { t.host.Close() }()
+	for _, each := range tested {
+		if stop.Err() != nil {
+			break
+		}
+		if err := t.test(each); err != nil {
+			t.code = max(t.code, scripts.Fail(out, err))
+			// An engine that was stopped halfway may not answer again.
+			t.host.Close()
+			if t.host, err = engine.New(); err != nil {
+				return scripts.Fail(out, err)
+			}
+		}
 	}
-	if answer.Is == engine.Refused {
-		script.Show(out, answer.Problems)
-		return 1
-	}
-	t := &tester{out: out, host: host, script: script, written: map[string]string{}}
-	tested, err := t.run(stop)
-	if err != nil {
-		return scripts.Fail(out, err)
-	}
-	if tested == nil {
+	if stop.Err() != nil {
 		return interrupted
 	}
-	return report(out, script.Shown(script.Start.Script.Name), *tested)
+	return t.end(path)
 }
 
-// run goes on with the test until it is over. It gives nil when the program
-// was stopped first.
-func (t *tester) run(stop context.Context) (*engine.Tested, error) {
+// test runs the tests of a script by itself, or of a game's scripts.
+func (t *tester) test(tested files.Tested) error {
+	script, err := scripts.Open(tested.Path, t.options.Disable)
+	if err != nil {
+		return err
+	}
+	defer script.Close()
+	script.Start.Seed = t.options.Seed
+	script.Start.Debug = t.options.Debug
+	switch {
+	case tested.Only != "":
+		script.Start.Only = []string{tested.Only}
+	case tested.Under != "":
+		for _, each := range script.Start.Folder.Scripts {
+			if strings.HasPrefix(each.Name, tested.Under+"/") {
+				script.Start.Only = append(script.Start.Only, each.Name)
+			}
+		}
+		if script.Start.Only == nil {
+			return nil
+		}
+	}
+	answer, err := script.Send(t.host.Test)
+	if err != nil {
+		return err
+	}
+	if answer.Is == engine.Refused {
+		// A folder is looked through for tests, and not for mistakes.
+		if !t.one && answer.Untested {
+			return nil
+		}
+		script.Show(t.out, answer.Problems)
+		t.code = max(t.code, 1)
+		t.broken = append(t.broken, files.Short(script.ShownPath(strings.TrimSuffix(nameOf(script, tested), "/"))))
+		return nil
+	}
+	// The files a test wrote, by name. They are kept here and not in the
+	// game's folder, so a test changes nothing. Each script's test begins
+	// with none.
+	written := map[string]string{}
 	var turn engine.Turn
-	for stop.Err() == nil {
+	for t.stop.Err() == nil {
 		turn.Ticks, turn.Now = ticksAtOnce, time.Now()
 		answer, err := t.host.GoOn(turn)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		t.show(answer.Lines)
-		turn = engine.Turn{Files: t.files(answer.Files)}
+		turn = engine.Turn{Files: answerFiles(script, written, answer.Files)}
+		if answer.Tested != nil {
+			t.report(script, *answer.Tested)
+			written = map[string]string{}
+		}
 		if answer.Over == nil {
 			continue
 		}
 		if answer.Tested == nil {
-			return nil, errors.New("the engine said nothing about the tests")
+			return errors.New("the engine said nothing about the tests")
 		}
-		return answer.Tested, nil
+		return nil
 	}
-	return nil, nil
+	return nil
 }
 
-// show writes what the script said and logged, which only comes with Debug.
+// nameOf is what was tested, from its folder: a game is its whole folder.
+func nameOf(script *scripts.Script, tested files.Tested) string {
+	switch {
+	case tested.Only != "":
+		return tested.Only + files.Ending
+	case tested.Under != "":
+		return tested.Under
+	case tested.Game:
+		return ""
+	}
+	return script.Start.Script.Name + files.Ending
+}
+
+// show writes what the scripts said and logged, which only comes with Debug.
 // A test doesn't clear the screen or move about on it.
 func (t *tester) show(lines []engine.Line) {
 	for _, line := range lines {
@@ -132,22 +193,22 @@ func (t *tester) show(lines []engine.Line) {
 	}
 }
 
-// files finds the files a test asked for, and keeps the ones it wrote. It
-// reads what the script came with, and never what a game wrote by being
+// answerFiles finds the files a test asked for, and keeps the ones it wrote.
+// It reads what the script came with, and never what a game wrote by being
 // played. What it writes it can read again, and then it is gone.
-func (t *tester) files(asked []engine.FileAsk) []engine.FileAnswer {
+func answerFiles(script *scripts.Script, written map[string]string, asked []engine.FileAsk) []engine.FileAnswer {
 	var answers []engine.FileAnswer
 	for _, ask := range asked {
 		answer := engine.FileAnswer{Token: ask.Token}
-		switch written, has := t.written[ask.Name]; {
+		switch text, has := written[ask.Name]; {
 		case ask.Text != nil && !files.Writable(ask.Name):
 			answer.Problem = "a script can't write it"
 		case ask.Text != nil:
-			t.written[ask.Name] = *ask.Text
+			written[ask.Name] = *ask.Text
 		case has:
-			answer.Text = &written
+			answer.Text = &text
 		default:
-			text, err := t.script.ReadOwn(ask.Name)
+			text, err := script.ReadOwn(ask.Name)
 			answer.Text = text
 			if err != nil {
 				answer.Problem = err.Error()
@@ -158,59 +219,92 @@ func (t *tester) files(asked []engine.FileAsk) []engine.FileAnswer {
 	return answers
 }
 
-// report writes how the tests of the script in a file went, and gives the
-// exit code.
-func report(out *screen.Screen, file string, tested engine.Tested) int {
+// report writes how the tests of one script went, and counts them. A script
+// with none is left out.
+func (t *tester) report(script *scripts.Script, tested engine.Tested) {
 	if len(tested.Tests) == 0 {
-		out.Say(fmt.Sprintf("%s has no tests. A test is a rule that begins with: when testing", file))
-		return 0
+		return
 	}
-	out.Say(file)
-	passed, failed := 0, 0
+	shown := func(name string) string { return files.Short(script.Shown(name)) }
+	if t.shown {
+		t.out.Say("")
+	}
+	t.shown = true
+	t.out.Say(shown(tested.Tests[0].Script))
 	for _, test := range tested.Tests {
 		if test.Passed {
-			passed++
-			out.SayParts(marked("  ", "passed", "green", "  "+test.Name))
+			t.passed++
+			t.out.SayParts(marked("  ", "passed", "green", "  "+test.Name))
 			continue
 		}
-		failed++
-		out.SayParts(marked("  ", "failed", "red", "  "+test.Name))
+		t.failed++
+		t.out.SayParts(marked("  ", "failed", "red", "  "+test.Name))
 		if test.Why != "" {
-			out.Say(under + test.Why)
+			t.out.Say(under + test.Why)
 		}
 		for _, check := range test.Checks {
-			out.SayParts(checked(check))
+			t.out.SayParts(checked(check, shown))
 		}
 	}
 	for _, skipped := range tested.Skipped {
-		out.SayParts(marked("  ", "skipped", "gray", "  "+at(skipped.Text, skipped.Line)))
+		t.out.SayParts(marked("  ", "skipped", "gray", "  "+at(skipped.Text, skipped.Line, "")))
 	}
-	out.Say("")
-	out.Say(summary(passed, failed))
-	if failed > 0 {
-		return 1
+}
+
+// end writes how many tests passed and failed, and gives the exit code.
+func (t *tester) end(path string) int {
+	switch {
+	case t.passed+t.failed > 0:
+		t.out.Say("")
+		t.out.Say(summary(t.passed, t.failed))
+	case t.code != 0:
+		// What went wrong is said already.
+	case t.one:
+		t.out.Say(fmt.Sprintf("%s has no tests. %s", path, whatItIs))
+	default:
+		t.out.Say(fmt.Sprintf("There are no tests in %s. %s", files.ShownFolder(path), whatItIs))
 	}
-	return 0
+	if !t.one && len(t.broken) > 0 {
+		whose := "its"
+		if len(t.broken) > 1 {
+			whose = "their"
+		}
+		t.out.Say(fmt.Sprintf("Not tested, for %s errors: %s", whose, strings.Join(t.broken, ", ")))
+	}
+	if t.failed > 0 {
+		return max(t.code, 1)
+	}
+	return t.code
 }
 
 // checked is the line for one check of a test that failed. Only one that
 // passed goes without its line: nobody has to go and look at it.
-func checked(check engine.Check) []engine.Part {
+func checked(check engine.Check, shown func(string) string) []engine.Part {
+	file := ""
+	if check.Script != "" {
+		file = shown(check.Script)
+	}
 	switch check.Is {
 	case engine.Passed:
 		return marked(under, "passed", "green", "       "+check.Text)
 	case engine.Failed:
-		return marked(under, "failed", "red", "       "+at(check.Text, check.Line))
+		return marked(under, "failed", "red", "       "+at(check.Text, check.Line, file))
 	}
-	return marked(under, "not checked", "red", "  "+at(check.Text, check.Line))
+	return marked(under, "not checked", "red", "  "+at(check.Text, check.Line, file))
 }
 
-// at is a check's words with the line it is on, when it has one here.
-func at(text string, line int) string {
-	if line <= 0 {
+// at is a check's words with the line it is on, when it has one here, and
+// the file that is in, when it is another than the test's.
+func at(text string, line int, file string) string {
+	switch {
+	case line <= 0 && file == "":
 		return text
+	case line <= 0:
+		return fmt.Sprintf("%s (in %s)", text, file)
+	case file == "":
+		return fmt.Sprintf("%s (line %d)", text, line)
 	}
-	return fmt.Sprintf("%s (line %d)", text, line)
+	return fmt.Sprintf("%s (line %d of %s)", text, line, file)
 }
 
 // marked is a line with one word of it in a color, where there are colors.

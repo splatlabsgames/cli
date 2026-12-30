@@ -2,29 +2,31 @@
   "about": "A test that asks a question fails, as nobody answers",
   "seconds": 1,
   "test": true,
-  "tested": {
-    "tests": [
-      {
-        "script": "main",
-        "name": "main",
-        "passed": false,
-        "checks": [
-          {
-            "text": "before it asks",
-            "line": 2,
-            "is": "passed"
-          },
-          {
-            "text": "after it asks",
-            "line": 4,
-            "is": "unchecked"
-          }
-        ],
-        "why": "It asked a question, and nobody answers in a test."
-      }
-    ],
-    "skipped": []
-  },
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "main",
+          "passed": false,
+          "checks": [
+            {
+              "text": "before it asks",
+              "line": 2,
+              "is": "passed"
+            },
+            {
+              "text": "after it asks",
+              "line": 4,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It asked a question, and nobody answers in a test."
+        }
+      ],
+      "skipped": []
+    }
+  ],
   "over": {
     "code": 1
   }

@@ -1,0 +1,8 @@
+when the game starts
+  play the {den}
+end
+
+when testing
+  {Game} is won with "Hooray"
+  test "after it is won" if 1 == 1
+end

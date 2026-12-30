@@ -1,9 +1,10 @@
 # Tests for scripts: the plan so far
 
-A plan, as of 2026-12-30. The first step is built: `splat test` runs the
-`when testing` rule of one script (see "In what order"). Nothing after it is. It
-says what was decided, what is only proposed, what was tried, and what is still
-open.
+A plan, as of 2026-12-30. The first two steps are built: `splat test` runs the
+`when testing` rule of one script, of every script in a folder, and of a game's
+scripts with the game around them (see "In what order"). Nothing after them
+is. It says what was decided, what is only proposed, what was tried, and what
+is still open.
 
 ## The aim
 
@@ -540,8 +541,30 @@ So:
      fails and says so. A rule for a trigger doesn't take over.
    - Checks are told apart by their words. Two `test if` lines with the same
      words count as one, which passes when both did.
-   - A folder isn't tested yet: `splat test` and `splat test my-game` say so.
-2. A game's folder, and a file with its game around it.
+2. A game's folder, and a file with its game around it. **Built**, and in the
+   README under "A folder" and "In a game". What was settled in building it:
+   - **Which game a file is in:** the nearest folder above it that `splat run`
+     would play, which is one with a `game.splatscript` or a `levels` folder.
+     A game reads every script under its folder, so every one of them is
+     tested with that game. Any other script is tested by itself.
+   - **A folder that isn't a game** has each script in it tested by itself,
+     and each game in it as a game.
+   - **A thing in a level:** the command puts the hero in that level, with the
+     level and its things there and nothing started. The same for a level's
+     own script. For the game's, the hero's, the window's and a library's, no
+     level is being played, and a test can `play` one, which then starts.
+   - **A library** is put in the game for its test. It is read as a library
+     is, with the words every kind of script has.
+   - **A family's test** is run as each of its things, unless a thing has a
+     test of its own, as the language joins a family's rules to its things'.
+   - **A check that another script runs** counts for the test that made it
+     run, and says which file it is in when it fails.
+   - **A game that ends under a test** fails it, with words that say so.
+   - **Errors:** a game with an error in any script isn't tested. In a folder
+     that isn't a game, a script with errors and no test is left alone.
+   - **Things do one rule at a time,** as a script by itself does, so a timer
+     in a thing takes over from its test. The game's, the hero's and a level's
+     rules go side by side, and nothing takes over there.
 3. Names for tests, once it is known how the language counts them.
 4. The four rules around the tests, once their words are settled in
    splat-script.
@@ -724,12 +747,6 @@ In this order, as each later one needs the one before:
 - **What is counted.** A test as a `when testing` rule, as here, or as a
   `test if` line, as in Splat Labs. The list above counts the rules, and shows
   the lines of one that failed.
-- **How to tell that a file is one of a game's.** Any folder can be played as a
-  game. It might be one when it has a `game.splatscript`, a `hero.splatscript`,
-  `levels` or `families`.
-- **A thing in a level.** Its level isn't being played when its test starts.
-  Either the test says `play the {first}`, which starts everything there, or the
-  command puts the hero in that level without starting anything.
 - **One game for each script, or for each test** (see above).
 - **Whose `before test` runs** in a game: the script's own and the game's, as
   proposed, or every script's.

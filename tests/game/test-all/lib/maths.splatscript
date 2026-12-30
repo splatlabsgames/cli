@@ -1,0 +1,7 @@
+learn to double with @n
+  give back @n * 2
+end
+
+when testing
+  test "doubles 4" if (double with 4) == 8
+end

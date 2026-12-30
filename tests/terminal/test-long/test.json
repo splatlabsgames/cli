@@ -2,29 +2,31 @@
   "about": "A test that is still going after 10 seconds is stopped, and fails",
   "seconds": 12,
   "test": true,
-  "tested": {
-    "tests": [
-      {
-        "script": "main",
-        "name": "main",
-        "passed": false,
-        "checks": [
-          {
-            "text": "before it waits",
-            "line": 2,
-            "is": "passed"
-          },
-          {
-            "text": "after it waits",
-            "line": 6,
-            "is": "unchecked"
-          }
-        ],
-        "why": "It was still going after 10 seconds, so it was stopped."
-      }
-    ],
-    "skipped": []
-  },
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "main",
+          "passed": false,
+          "checks": [
+            {
+              "text": "before it waits",
+              "line": 2,
+              "is": "passed"
+            },
+            {
+              "text": "after it waits",
+              "line": 6,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        }
+      ],
+      "skipped": []
+    }
+  ],
   "over": {
     "code": 1
   }

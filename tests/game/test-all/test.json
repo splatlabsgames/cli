@@ -1,0 +1,149 @@
+{
+  "about": "Each script of a game that has a test is tested in a game of its own, which doesn't start",
+  "seconds": 20,
+  "test": true,
+  "problems": ["hero:1 warning import.only-functions"],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "game",
+          "name": "game",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the game didn't start",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "a level it plays starts",
+              "line": 11,
+              "is": "passed"
+            },
+            {
+              "text": "and its things",
+              "line": 12,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "hero",
+          "name": "hero",
+          "passed": false,
+          "checks": [
+            {
+              "text": "has its health",
+              "line": 16,
+              "is": "passed"
+            },
+            {
+              "text": "uses a library",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "fails here",
+              "line": 18,
+              "is": "failed"
+            }
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "script": "hero",
+          "text": "the sword is taken",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/cellar/barrel",
+          "name": "barrel",
+          "passed": true,
+          "checks": [
+            {
+              "text": "can be hidden",
+              "line": 7,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/cellar/rat",
+          "name": "rat",
+          "passed": true,
+          "checks": [
+            {
+              "text": "has its health",
+              "line": 14,
+              "is": "passed"
+            },
+            {
+              "text": "didn't start",
+              "line": 15,
+              "is": "passed"
+            },
+            {
+              "text": "sees the barrel beside it",
+              "line": 16,
+              "is": "passed"
+            },
+            {
+              "text": "the hero has its health",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "the sword is taken",
+              "line": 8,
+              "is": "passed",
+              "script": "hero"
+            }
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "script": "levels/cellar/rat",
+          "text": "isn't talked to",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "tests": [
+        {
+          "script": "lib/maths",
+          "name": "maths",
+          "passed": true,
+          "checks": [
+            {
+              "text": "doubles 4",
+              "line": 6,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

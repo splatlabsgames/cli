@@ -92,8 +92,9 @@ func (e *Engine) Start(script Start) (Answer, error) {
 	return e.ask(startRequest{Do: "start", Start: script})
 }
 
-// Test reads a script and gets it ready to be tested: nothing in it starts
-// by itself. Each GoOn after it runs its tests, until an answer has Tested.
+// Test reads a script or a game and gets it ready to be tested: nothing in
+// it starts by itself. Each GoOn after it runs tests. An answer has Tested
+// as each script's test is over, and the last of them is Over.
 func (e *Engine) Test(script Start) (Answer, error) {
 	return e.ask(startRequest{Do: "test", Start: script})
 }

@@ -1,0 +1,52 @@
+{
+  "about": "A game's test shows what its scripts say and log when it is asked to",
+  "folder": "../test-all",
+  "seconds": 5,
+  "test": true,
+  "only": ["game"],
+  "debug": true,
+  "problems": ["hero:1 warning import.only-functions"],
+  "prints": [
+    {
+      "text": "The cellar began"
+    },
+    {
+      "text": "The barrel began"
+    },
+    {
+      "text": "The rat began"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "game",
+          "name": "game",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the game didn't start",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "a level it plays starts",
+              "line": 11,
+              "is": "passed"
+            },
+            {
+              "text": "and its things",
+              "line": 12,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

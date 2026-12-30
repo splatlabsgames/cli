@@ -13,6 +13,7 @@ import {
   SCRIPT_COMPILER_VERSION,
   type ScriptStage,
   type ScriptStageSave,
+  type ScriptState,
 } from "@splatlabsgames/splat-script/player";
 
 import { type Color, inColor, lineOf } from "./colors";
@@ -31,7 +32,17 @@ import type {
   Tested,
 } from "./messages";
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
-import { hasTest, TEST_SECONDS, testedOf, TESTING, WHY } from "./testing";
+import {
+  hasTest,
+  readSubject,
+  type Source,
+  type Subject,
+  subjectsOf,
+  TEST_SECONDS,
+  testedOf,
+  TESTING,
+  WHY,
+} from "./testing";
 import { type Kind, ownerOf } from "./vocabulary";
 import { createWords, hitLine, type Stagehand, type Words } from "./words";
 import {
@@ -68,10 +79,12 @@ export type GameOptions = {
   /** The scripts read or move the cursor (Going.cursor). */
   cursor?: boolean;
   /**
-   * This is "splat test", of a script by itself: nothing starts but its
-   * test, and what it says is only shown with `debug`.
+   * This is "splat test": nothing starts but a script's test, and what the
+   * scripts say is only shown with `debug`.
    */
   testing?: boolean;
+  /** The one of a game's scripts that is tested. */
+  subject?: Subject;
 };
 
 export type Game = {
@@ -178,6 +191,81 @@ export const playFolder = (
   kept?: Kept,
 ): Game => play(splat, plan, options, kept);
 
+/**
+ * Whether a script has a rule running or waiting, or something to start
+ * for, as the language's own stage asks it. One that has had no turn yet
+ * has: it is about to.
+ */
+const isBusy = (state: ScriptState<Words> | undefined) =>
+  !state ||
+  Boolean(
+    state.run ||
+    state.tracks ||
+    state.waitUntilTick !== undefined ||
+    state.modeFor ||
+    state.told ||
+    state.telling ||
+    state.heard ||
+    state.paused ||
+    state.triggering ||
+    state.asking ||
+    state.loading,
+  );
+
+/** A script by itself, for the stage. */
+const scriptOf = ({ source }: { source: string }) => ({
+  owner: ownerOf("script"),
+  source,
+});
+
+/**
+ * "splat test" of a game: each of its scripts that has a test gets a game
+ * of its own, begun afresh, one after the other in the order of their
+ * files' names. `only` names the ones to test, when it isn't all of them.
+ * Each go-on answers for the game that is tested now, and says how a
+ * script's test went as that is over. The last of them is `over`.
+ */
+export function testFolder(
+  splat: SplatScript,
+  plan: Plan,
+  options: GameOptions,
+  only?: readonly string[],
+): Game {
+  const subjects = subjectsOf(plan, only).filter((subject) =>
+    hasTest(readSubject(splat, subject, options.sources)),
+  );
+  let at = 0;
+  let game: Game | undefined;
+  let failed = false;
+  return {
+    goOn(request) {
+      const subject = subjects[at];
+      if (!subject)
+        return {
+          is: "going",
+          lines: [],
+          ticks: 0,
+          tested: { tests: [], skipped: [] },
+          over: { code: 0 },
+        };
+      // What the last game asked for is nothing to this one.
+      const first = game === undefined;
+      game ??= play(splat, plan, { ...options, testing: true, subject });
+      const going = game.goOn(first ? { ...request, files: [] } : request);
+      if (!going.over) return going;
+      failed ||= going.over.code !== 0;
+      game = undefined;
+      at += 1;
+      return at < subjects.length
+        ? { ...going, over: undefined }
+        : { ...going, over: { code: failed ? 1 : 0 } };
+    },
+    keep() {
+      throw new Error("A game that is tested isn't kept.");
+    },
+  };
+}
+
 function play(
   splat: SplatScript,
   what: Plan | { name: string; source: string },
@@ -189,6 +277,23 @@ function play(
   /** A test shows its list of tests, and not what its script says. */
   const quiet = testing && !options.debug;
   const world = kept?.world ?? newWorld();
+  /** The script that is tested. */
+  const subject: Subject | undefined = !testing
+    ? undefined
+    : "levels" in what
+      ? options.subject
+      : { ref: what.name, file: what.name, ...scriptOf(what) };
+  // A game that is tested doesn't start: all are there as its test begins,
+  // and the hero is in the level of the script that is tested, if it has one.
+  if (testing && plan) {
+    world.phase = "in";
+    if (subject?.level !== undefined) {
+      world.level = subject.level;
+      world.been.push({ ref: subject.level, things: true });
+    }
+  }
+  /** Those who are there as a test begins: no rule of theirs for the start runs. */
+  const unstarted = new Set<string>();
   let lines: Line[] = [];
   /** Files it asks for since the last call. */
   let asks: FileAsk[] = [];
@@ -233,7 +338,7 @@ function play(
 
   const hand: Stagehand = {
     world,
-    testing,
+    unstarted,
     cut: false,
     mode: options.window,
     // A game that is gone on with has its window where its scripts put it.
@@ -371,22 +476,24 @@ function play(
           ...world.been.flatMap(startedIn),
         ];
 
-  const stage: ScriptStage<Words> = player.stage(
-    plan
+  const cast = [
+    ...(plan
       ? started().map(castOf)
-      : [
-          {
-            id: (what as { name: string }).name,
-            owner: ownerOf("script"),
-            source: (what as { source: string }).source,
-          },
-        ],
-    {
-      ticksPerSecond: options.ticksPerSecond,
-      random: () => (Math.abs(options.seed) % SEEDS) / SEEDS,
-      ...(kept ? { saved: kept.stage } : {}),
-    },
-  );
+      : [what as { name: string; source: string }].map((script) => ({
+          id: script.name,
+          ...scriptOf(script),
+        }))),
+    // A library is in no game: it is put there to be tested.
+    ...(plan && subject?.library
+      ? [{ id: subject.ref, owner: subject.owner, source: subject.source }]
+      : []),
+  ];
+  if (testing) for (const { id } of cast) unstarted.add(id);
+  const stage: ScriptStage<Words> = player.stage(cast, {
+    ticksPerSecond: options.ticksPerSecond,
+    random: () => (Math.abs(options.seed) % SEEDS) / SEEDS,
+    ...(kept ? { saved: kept.stage } : {}),
+  });
 
   /**
    * Beaten, with its last rule over. It rests from then on: it takes no more
@@ -706,19 +813,58 @@ function play(
     return going;
   }
 
-  /** Each `test if` line that ran, by its words: true every time, or not. */
-  const ran = new Map<string, boolean>();
+  /**
+   * Each `test if` line that ran, by whose script ran it and then by its
+   * words: true every time, or not.
+   */
+  const ran = new Map<string, Map<string, boolean>>();
   if (testing)
-    player.tests.listen(({ text, passed }) =>
-      ran.set(text, (ran.get(text) ?? true) && passed),
-    );
+    player.tests.listen(({ who, text, passed }) => {
+      const theirs = ran.get(who) ?? new Map<string, boolean>();
+      ran.set(who, theirs.set(text, (theirs.get(text) ?? true) && passed));
+    });
   /** The script as it is read, for which of its lines are tests. */
-  const read = testing
-    ? splat.parse((what as { source: string }).source, {
-        owner: ownerOf("script"),
+  const read = subject && readSubject(splat, subject, options.sources);
+  /** Another of the game's scripts, by who it is: "{first/Cat}". */
+  function other(who: string): Source | undefined {
+    const member = byRef.get(scriptIdKey(who.replace(/^\{|\}$/g, "")));
+    if (member?.file === undefined) return undefined;
+    return {
+      file: member.file,
+      parsed: splat.parse(member.source, {
+        owner: ownerOf(member.kind),
         sources: options.sources,
-      })
-    : undefined;
+      }),
+    };
+  }
+  /**
+   * A game that is tested goes on as a game does, but for its menu: nobody
+   * picks from one. So a test can play a level, and it starts.
+   */
+  function advance(settled: boolean): void {
+    if (bodyOf(world, HERO).gone && settled) world.ending = "You are beaten.";
+    else if (world.next !== undefined) goTo(world.next);
+    else if (settled && (world.phase === "level" || world.phase === "things"))
+      arrive();
+  }
+  /**
+   * Whether no script but the one tested has anything under way. A level's
+   * things start once its own start is done, and a test that plays a level
+   * is still going itself then, so the stage is never `settled` for it.
+   */
+  const othersSettled = () =>
+    !stirred &&
+    here()
+      .filter((ref) => ref !== subject!.ref && !left(ref))
+      .every((ref) => !isBusy(stage.state(ref)));
+  /** Whether nothing is going on in a test's game, or about to. */
+  function still(): boolean {
+    if (!stage.settled || stirred || world.next !== undefined) return false;
+    if (plan && world.phase !== "in") return false;
+    return ![subject!.ref, ...(plan ? here() : [])].some(
+      (ref) => world.happened[ref]?.length,
+    );
+  }
   /** The test has been started, and the ticks it has had since. */
   let begun = false;
   let spent = 0;
@@ -729,17 +875,16 @@ function play(
   /**
    * "splat test": starts the script's test, and goes on until nothing is
    * going on any more, or it has had its time. Then it says how it went.
-   * A script by itself has no menu, and nobody answers what it asks.
+   * Nobody picks from a menu, and nobody answers what is asked.
    */
   function test(request: GoOnRequest): Going {
-    const { name } = what as { name: string };
     const done = (why?: string) => {
-      tested = testedOf(name, read!, ran, why);
+      tested = testedOf(`{${subject!.ref}}`, read!, ran, other, why);
       over = { code: tested.tests.every(({ passed }) => passed) ? 0 : 1 };
     };
     if (!begun) {
       begun = true;
-      if (hasTest(read!)) tell(name, { is: TESTING });
+      if (hasTest(read!)) tell(subject!.ref, { is: TESTING });
       else done();
     }
     const until = Date.now() + LONGEST_CALL;
@@ -749,11 +894,14 @@ function play(
       stage.step();
       ticks += 1;
       spent += 1;
+      if (plan && !hand.question && world.ending === undefined)
+        advance(othersSettled());
       // Two ticks, as a rule can start in the tick after what started it.
-      const still = stage.settled && !stirred && !world.happened[name];
-      calm = still ? calm + 1 : 0;
+      calm = still() ? calm + 1 : 0;
       if (hand.question) done(WHY.asked);
       else if (hand.cut) done(WHY.cut);
+      else if (world.ending !== undefined)
+        done(isBusy(stage.state(subject!.ref)) ? WHY.over : undefined);
       else if (stage.ended || calm > 1) done();
       else if (spent >= TEST_SECONDS * options.ticksPerSecond) done(WHY.long);
       if (asks.length || Date.now() > until) break;

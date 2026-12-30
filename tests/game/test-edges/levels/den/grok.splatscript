@@ -1,0 +1,11 @@
+my family = {goblins}
+
+every 1 second
+  @ticks = 1
+end
+
+when testing
+  test "grok is a goblin" if my health == 3
+  wait 2 seconds
+  test "after the wait" if 1 == 1
+end

@@ -1,0 +1,59 @@
+{
+  "about": "A family is tested through each of the things in it",
+  "folder": "../test-edges",
+  "seconds": 20,
+  "test": true,
+  "only": ["families/goblins"],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "levels/den/grok",
+          "name": "grok",
+          "passed": false,
+          "checks": [
+            {
+              "text": "grok is a goblin",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "after the wait",
+              "line": 10,
+              "is": "unchecked"
+            }
+          ],
+          "why": "Another rule started before it was done, and took over from it."
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/snik",
+          "name": "snik",
+          "passed": false,
+          "checks": [
+            {
+              "text": "a goblin has health",
+              "line": 4,
+              "is": "passed",
+              "script": "families/goblins"
+            },
+            {
+              "text": "a goblin fails",
+              "line": 5,
+              "is": "failed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

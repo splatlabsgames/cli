@@ -1,0 +1,19 @@
+import "lib/maths"
+
+my health = 8
+
+learn to take the sword
+  my attack damage = 3
+  @sword = yes
+  test "the sword is taken" if @sword
+end
+
+when I join
+  say "The hero joined"
+end
+
+when testing
+  test "has its health" if my health == 8
+  test "uses a library" if (double with 4) == 8
+  test "fails here" if 1 == 2
+end

@@ -6,7 +6,13 @@
 import { scriptIdKey } from "@splatlabsgames/splat-script";
 
 import { formatFile } from "./format";
-import { type Game, playFolder, playScript, readKept } from "./game";
+import {
+  type Game,
+  playFolder,
+  playScript,
+  readKept,
+  testFolder,
+} from "./game";
 import type {
   Need,
   Problem,
@@ -15,6 +21,8 @@ import type {
   StartRequest,
 } from "./messages";
 import { isError, type Read, readFolder, readScript } from "./reading";
+import { hasTest, readSubject, type Subject, subjectsOf } from "./testing";
+import { ownerOf } from "./vocabulary";
 
 export type Host = { ask(request: Request): Response };
 
@@ -48,23 +56,28 @@ export function createHost(): Host {
           };
         }
         case "test": {
-          if (!request.script)
-            return {
-              is: "failed",
-              why: "Only a script by itself can be tested so far.",
-            };
           const read = readAll(request);
           if ("is" in read) return read;
           const errors = read.problems.filter(isError);
-          if (errors.length) return { is: "refused", problems: errors };
+          if (errors.length)
+            return {
+              is: "refused",
+              problems: errors,
+              ...(hasTests(read, request.only) ? {} : { untested: true }),
+            };
           const { seed, ticksPerSecond, debug = false } = request;
-          game = playScript(read.splat, read.script!, {
+          const options = {
             sources: read.sources,
             seed,
             ticksPerSecond,
             debug,
             testing: true,
-          });
+            // No window is opened, but its script is there for the others.
+            ...(read.window ? { window: read.window } : {}),
+          };
+          game = read.plan
+            ? testFolder(read.splat, read.plan, options, request.only)
+            : playScript(read.splat, read.script!, options);
           return { is: "going", lines: [], ticks: 0 };
         }
         case "go-on":
@@ -88,6 +101,18 @@ function readAll(request: StartRequest): Need | Read {
   return request.script
     ? readScript(request.script, request)
     : readFolder(request);
+}
+
+/** Whether a script that was read has a test, or any of a game's that are named. */
+function hasTests(
+  { splat, plan, script, sources }: Read,
+  only?: readonly string[],
+): boolean {
+  const has = (subject: Omit<Subject, "ref">) =>
+    hasTest(readSubject(splat, subject, sources));
+  return plan
+    ? subjectsOf(plan, only).some(has)
+    : has({ file: script!.name, ...script!, owner: ownerOf("script") });
 }
 
 /** Whether any of the scripts reads or moves the cursor. */

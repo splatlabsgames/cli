@@ -30,12 +30,13 @@ Each release has a `checksums.txt` to compare a download with.
 splat run my-game               Plays the game in a folder
 splat run hello.splatscript     Runs one script
 splat check my-game             Lists the problems, and runs nothing
-splat test maths.splatscript    Runs the test in a script
+splat test my-game              Runs the tests in every script of a folder
+splat test maths.splatscript    Runs the test in one script
 splat format my-game            Formats every script in a folder
 ```
 
 Without a name, `run` and `check` use the game in the folder you are in, and
-`format` does every script in it.
+`test` and `format` do every script in it.
 
 ## A game
 
@@ -450,8 +451,65 @@ maths.splatscript
   itself. What it writes is gone when it is over, and it never reads or changes `.save`.
 - **The same chances each time**, unless `--seed` gives another number.
 
-`splat test` ends with code 1 when a test failed, and 0 when all passed or the script
-has none. So far it tests one script that stands by itself, and not a game's folder.
+`splat test` ends with code 1 when a test failed, and 0 when all passed or there are
+none.
+
+### A folder
+
+```bash
+splat test                      Tests every script in the folder you are in
+splat test my-game              Tests every script in that folder
+splat test hero.splatscript     Tests one script
+```
+
+A folder is done with the folders in it, in the order of the files' names. Only the
+scripts with a `when testing` rule are run, and each is listed:
+
+```
+game.splatscript
+  passed  game
+
+hero.splatscript
+  failed  hero
+            failed       doubles (line 10)
+
+levels/cellar/rat.splatscript
+  passed  rat
+
+3 tests: 2 passed, 1 failed
+```
+
+A script with errors can't be tested. Its problems are shown, it is named at the end,
+and the command ends with code 1. In a folder, a script that has errors and no test is
+left alone: `splat check` is for that.
+
+### In a game
+
+A script that is one of a game's is tested with its game around it, so the hero's
+script can name `{Game}`, and a thing can tell the `{Hero}` to do something. That is so
+for a script in a game's folder or in any folder in it, also when it is named by
+itself: `splat test levels/cellar/rat.splatscript`. Any other script is tested by
+itself.
+
+- **Each script has a game of its own,** begun afresh. What one test changes or writes,
+  the next doesn't see.
+- **The game doesn't start.** The window, the game and the hero are there, with their
+  settings, but no `when the game starts`, `when I join` or `when I start` has run.
+- **A level's script, or a thing's, is tested with the hero in that level.** The level
+  and its things are there, and haven't started either. For any other script, no level
+  is being played.
+- **After that it is a game.** A test can `play the {cellar}`, and then that level and
+  its things start as they always do. Nobody picks from a menu.
+- **A check that another script runs counts for the test** that made it run, like one
+  in a function the test tells the hero to do. When it fails, its line says which file
+  it is in.
+- **A library can have a test.** It is put in the game for that, and can name what the
+  game has.
+- **A family's test is each of its things' test,** unless a thing has one of its own.
+  `splat test families/goblins.splatscript` tests each of the goblins.
+- **A game that is won or lost under a test** stops it. Then the test has failed, and
+  says so, unless it was done.
+- **No window is opened.** A window's script is there all the same, and can be tested.
 
 ## Formatting
 

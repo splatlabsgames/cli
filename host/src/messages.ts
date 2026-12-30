@@ -17,9 +17,10 @@ export type Folder = {
 
 export type StartRequest = {
   /**
-   * "test" is `splat test`: it gets a script ready as "start" does, but
-   * nothing in it starts by itself. Each "go-on" after it runs its tests,
-   * until an answer has `tested`.
+   * "test" is `splat test`: it gets a script or a game ready as "start"
+   * does, but nothing in it starts by itself. Each "go-on" after it runs
+   * tests. An answer has `tested` as each script's test is over, and the
+   * last of them has `over`.
    */
   do: "check" | "start" | "test";
   /** The script to run by itself. Its name is its file's, for the problems. */
@@ -40,6 +41,11 @@ export type StartRequest = {
   level?: string;
   /** Go on with this game (Kept), if it still can be. */
   kept?: string;
+  /**
+   * For "test" of a game: the scripts of it to test, by name. Absent: every
+   * one that has a test.
+   */
+  only?: readonly string[];
 };
 
 export type GoOnRequest = {
@@ -194,7 +200,15 @@ export type Frame = {
 export type Need = { is: "need"; libraries: string[] };
 export type Checked = { is: "checked"; problems: Problem[] };
 /** The script can't run, for these. */
-export type Refused = { is: "refused"; problems: Problem[] };
+export type Refused = {
+  is: "refused";
+  problems: Problem[];
+  /**
+   * After "test": none of what was to be tested has a test, as far as it
+   * can be read. So nothing is missed by not running it.
+   */
+  untested?: true;
+};
 export type Going = {
   is: "going";
   lines: Line[];
@@ -229,7 +243,12 @@ export type Going = {
    * where it is whenever it may have moved.
    */
   cursor?: true;
-  /** After "test", with `over`: how the script's tests went. */
+  /**
+   * After "test": how the test of one script went, as it is over. A game has
+   * one for each script that is tested. When none of them has a test, it
+   * has one with no tests in it. What the script wrote to files is gone from
+   * here on.
+   */
   tested?: Tested;
 };
 
@@ -239,6 +258,8 @@ export type Check = {
   text: string;
   /** The line it is on. 0 for one in a library. */
   line: number;
+  /** The script it is in, when that isn't the one tested (ScriptFile). */
+  script?: string;
   /** "unchecked": it is in the test's own rule, and was never come to. */
   is: "passed" | "failed" | "unchecked";
 };

@@ -1,0 +1,13 @@
+when the game starts
+  say "The game began"
+  @began = yes
+  play the {cellar}
+end
+
+when testing
+  test "the game didn't start" if @began != yes
+  play the {cellar}
+  wait 1 second
+  test "a level it plays starts" if @cellar == yes
+  test "and its things" if @rat == yes
+end

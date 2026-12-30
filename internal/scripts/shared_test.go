@@ -36,7 +36,8 @@ type sharedTest struct {
 	Level    string            `json:"level"`
 	Debug    bool              `json:"debug"`
 	Test     bool              `json:"test"`
-	Tested   *engine.Tested    `json:"tested"`
+	Only     []string          `json:"only"`
+	Tested   []engine.Tested   `json:"tested"`
 	Problems []string          `json:"problems"`
 	Prints   []printed         `json:"prints"`
 	Cries    []printed         `json:"cries"`
@@ -121,6 +122,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	script.Start.Seed = seed
 	script.Start.Level = wanted.Level
 	script.Start.Debug = wanted.Debug
+	script.Start.Only = wanted.Only
 	host, err := engine.New()
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +161,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	var frames []engine.Frame
 	var places []engine.Place
 	var over *engine.Over
-	var tested *engine.Tested
+	var tested []engine.Tested
 	if started.Is != engine.Refused {
 		var turn engine.Turn
 		answers := wanted.Answers
@@ -212,7 +214,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 				got[line.Kind] = append(got[line.Kind], at+line.Text)
 			}
 			if answer.Tested != nil {
-				tested = answer.Tested
+				tested = append(tested, *answer.Tested)
 			}
 			if answer.Frame != nil {
 				frames = append(frames, *answer.Frame)

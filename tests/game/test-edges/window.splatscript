@@ -1,0 +1,11 @@
+my columns = 10
+my rows = 10
+
+when I start
+  my background = "red"
+end
+
+when testing
+  my background = "blue"
+  test "is blue" if my background == "blue"
+end

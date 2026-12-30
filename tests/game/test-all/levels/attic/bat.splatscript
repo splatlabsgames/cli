@@ -1,0 +1,3 @@
+when I start
+  say "The bat began"
+end

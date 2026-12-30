@@ -57,8 +57,11 @@ export type Question = {
 
 export type Stagehand = {
   world: World;
-  /** This is "splat test": no script's rules for the start are started. */
-  testing: boolean;
+  /**
+   * Those who were there as "splat test" began, by ref: no rule of theirs
+   * for the start is started.
+   */
+  unstarted: ReadonlySet<string>;
   /** A test was still going when another rule took over from it. */
   cut: boolean;
   /** How the game's window is laid out. Absent: it has none. */
@@ -274,7 +277,7 @@ export function createWords(
     ...options,
     ...(window ? { window } : {}),
     starts(turn) {
-      if (!turn.fresh || hand.testing) return;
+      if (!turn.fresh || hand.unstarted.has(turn.world.id ?? "")) return;
       for (const event of new Set(Object.values(starts))) turn.fire(event);
     },
     events(turn) {

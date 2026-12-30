@@ -1,0 +1,110 @@
+{
+  "about": "A test in a game fails when the game is over under it, when a timer takes over or when it asks, and a thing takes its family's test",
+  "seconds": 30,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "game",
+          "name": "game",
+          "passed": false,
+          "checks": [
+            {
+              "text": "after it is won",
+              "line": 7,
+              "is": "unchecked"
+            }
+          ],
+          "why": "The game was over before it was done."
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/grok",
+          "name": "grok",
+          "passed": false,
+          "checks": [
+            {
+              "text": "grok is a goblin",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "after the wait",
+              "line": 10,
+              "is": "unchecked"
+            }
+          ],
+          "why": "Another rule started before it was done, and took over from it."
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/level",
+          "name": "level",
+          "passed": false,
+          "checks": [
+            {
+              "text": "asks",
+              "line": 2,
+              "is": "passed"
+            }
+          ],
+          "why": "It asked a question, and nobody answers in a test."
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/snik",
+          "name": "snik",
+          "passed": false,
+          "checks": [
+            {
+              "text": "a goblin has health",
+              "line": 4,
+              "is": "passed",
+              "script": "families/goblins"
+            },
+            {
+              "text": "a goblin fails",
+              "line": 5,
+              "is": "failed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "window",
+          "name": "window",
+          "passed": true,
+          "checks": [
+            {
+              "text": "is blue",
+              "line": 10,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

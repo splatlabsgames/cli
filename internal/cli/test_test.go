@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -51,8 +52,7 @@ func TestTest(t *testing.T) {
 		{args: "test wrong.splatscript", code: 1, has: "wrong.splatscript:2:3: error: "},
 		{args: "test good.splatscript --disable import", out: "good.splatscript\n  passed  good\n  skipped  under start (line 7)\n\n1 test: 1 passed\n"},
 
-		{args: "test", code: 2, has: "one script so far, and not a folder"},
-		{args: "test lib", code: 2, has: "one script so far, and not a folder"},
+		{args: "test lib", out: "There are no tests in lib. A test is a rule that begins with: when testing\n"},
 		{args: "test nothing.splatscript", code: 2, has: "no file called nothing.splatscript"},
 		{args: "test good.splatscript bad.splatscript", code: 2, has: "Only one script"},
 		{args: "test good.splatscript --new", code: 2, has: "--new is only for run"},
@@ -89,5 +89,109 @@ func TestTest(t *testing.T) {
 	}
 	if code, out, err := splat("run", "good.splatscript"); code != 0 || out != "It began\n" || err != "" {
 		t.Errorf("run gave %d, %q, %q", code, out, err)
+	}
+}
+
+// A game with a test in its game's script, its hero's, a thing's and a
+// library's. The rat tells the hero to do something that has a check.
+var tests = map[string]string{
+	"game.splatscript":                "when the game starts\n  say \"It began\"\n  play the {cellar}\nend\n\nwhen testing\n  test \"is a game\" if 1 == 1\nend\n",
+	"hero.splatscript":                "import \"lib/maths\"\n\nlearn to take the sword\n  @sword = yes\n  test \"the sword is taken\" if @sword\nend\n\nwhen testing\n  write the json of 5 to \"n.json\"\n  test \"doubles\" if (double with 4) == 9\nend\n",
+	"levels/cellar/level.splatscript": "my name = \"The cellar\"\n",
+	"levels/cellar/rat.splatscript":   "when I start\n  say \"Squeak\"\nend\n\nwhen testing\n  {Hero} take the sword\n  @n = the json of \"n.json\"\n  test \"reads nothing another test wrote\" if @n == nothing\nend\n",
+	"levels/cellar/cat.splatscript":   "when I start\n  say \"Meow\"\nend\n",
+	"lib/maths.splatscript":           "learn to double with @n\n  give back @n * 2\nend\n\nwhen testing\n  test \"doubles 4\" if (double with 4) == 8\nend\n",
+}
+
+const (
+	gameTest  = "game.splatscript\n  passed  game\n"
+	heroTest  = "hero.splatscript\n  failed  hero\n            failed       doubles (line 10)\n  skipped  the sword is taken (line 5)\n"
+	mathsTest = "lib/maths.splatscript\n  passed  maths\n"
+)
+
+func ratTest(file string) string { return file + "\n  passed  rat\n" }
+
+func TestTestGame(t *testing.T) {
+	games(t, tests)
+	rat := filepath.Join("levels", "cellar", "rat.splatscript")
+	maths := strings.ReplaceAll(mathsTest, "lib/maths", filepath.Join("lib", "maths"))
+	for _, test := range []struct {
+		args string
+		code int
+		out  string
+	}{
+		{args: "test", code: 1, out: gameTest + "\n" + heroTest + "\n" + ratTest(rat) + "\n" + maths + "\n4 tests: 3 passed, 1 failed\n"},
+		{args: "test .", code: 1, out: gameTest + "\n" + heroTest + "\n" + ratTest(rat) + "\n" + maths + "\n4 tests: 3 passed, 1 failed\n"},
+		{args: "test game.splatscript", out: gameTest + "\n1 test: 1 passed\n"},
+		{args: "test hero.splatscript", code: 1, out: heroTest + "\n1 test: 1 failed\n"},
+		{args: "test " + rat, out: ratTest(rat) + "\n1 test: 1 passed\n"},
+		{args: "test levels", out: ratTest(rat) + "\n1 test: 1 passed\n"},
+		{args: "test lib", out: maths + "\n1 test: 1 passed\n"},
+		{args: "test " + filepath.Join("levels", "cellar", "cat.splatscript"), out: filepath.Join("levels", "cellar", "cat.splatscript") + " has no tests. A test is a rule that begins with: when testing\n"},
+		{args: "test game.splatscript --debug", out: gameTest + "\n1 test: 1 passed\n"},
+	} {
+		t.Run(test.args, func(t *testing.T) {
+			if code, out, err := splat(strings.Fields(test.args)...); code != test.code || out != test.out || err != "" {
+				t.Errorf("gave %d, %q, %q", code, out, err)
+			}
+		})
+	}
+	if _, err := os.Stat(".save"); err == nil {
+		t.Error("a test kept something")
+	}
+
+	// From a folder of the game, a script still has its game around it.
+	t.Chdir(filepath.Join("levels", "cellar"))
+	if code, out, err := splat("test", "rat.splatscript"); code != 0 || out != ratTest("rat.splatscript")+"\n1 test: 1 passed\n" || err != "" {
+		t.Errorf("in its folder gave %d, %q, %q", code, out, err)
+	}
+	if code, out, err := splat("test"); code != 0 || out != ratTest("rat.splatscript")+"\n1 test: 1 passed\n" || err != "" {
+		t.Errorf("its folder gave %d, %q, %q", code, out, err)
+	}
+}
+
+func TestTestFolder(t *testing.T) {
+	scripts := map[string]string{
+		"a.splatscript":          "when testing\n  test \"a\" if 1 == 1\nend\n",
+		"more/b.splatscript":     "when testing\n  test \"b\" if 1 == 2\nend\n",
+		"more/plain.splatscript": start(`say "Hi"`),
+		// Wrong, but it has no test, so it is nothing to a test.
+		"more/wrong.splatscript": start("dance"),
+		".hidden/c.splatscript":  "when testing\n  test \"c\" if 1 == 2\nend\n",
+		"none/plain.splatscript": start(`say "Hi"`),
+		"empty/notes.txt":        "Hello",
+	}
+	for name, source := range tests {
+		scripts["game/"+name] = source
+	}
+	games(t, scripts)
+	b := filepath.Join("more", "b.splatscript")
+	inGame := func(text string) string {
+		for _, name := range []string{"game.splatscript", "hero.splatscript", "lib/maths.splatscript"} {
+			text = strings.ReplaceAll(text, name, filepath.Join("game", filepath.FromSlash(name)))
+		}
+		return text
+	}
+	all := "a.splatscript\n  passed  a\n\n" +
+		inGame(gameTest) + "\n" + inGame(heroTest) + "\n" + ratTest(filepath.Join("game", "levels", "cellar", "rat.splatscript")) + "\n" + inGame(mathsTest) + "\n" +
+		b + "\n  failed  b\n            failed       b (line 2)\n" +
+		"\n6 tests: 4 passed, 2 failed\n"
+	if code, out, err := splat("test"); code != 1 || out != all || err != "" {
+		t.Errorf("gave %d, %q, %q", code, out, err)
+	}
+	if code, out, err := splat("test", "none"); code != 0 || out != "There are no tests in none. A test is a rule that begins with: when testing\n" || err != "" {
+		t.Errorf("none gave %d, %q, %q", code, out, err)
+	}
+	if code, out, err := splat("test", "empty"); code != 2 || out != "" || !strings.Contains(err, "There are no scripts in empty.") {
+		t.Errorf("empty gave %d, %q, %q", code, out, err)
+	}
+
+	// A script with a test and an error isn't tested, and that is said.
+	if err := os.WriteFile(b, []byte("when testing\n  dance\nend\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, err := splat("test", "more")
+	if code != 1 || out != "Not tested, for its errors: "+b+"\n" || !strings.Contains(err, b+":2:3: error: ") || strings.Contains(err, "wrong.splatscript") {
+		t.Errorf("an error gave %d, %q, %q", code, out, err)
 	}
 }

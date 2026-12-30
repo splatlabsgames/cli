@@ -1,0 +1,6 @@
+my name = "The cellar"
+
+when the level starts
+  say "The cellar began"
+  @cellar = yes
+end

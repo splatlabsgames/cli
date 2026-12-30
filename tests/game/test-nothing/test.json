@@ -1,0 +1,15 @@
+{
+  "about": "A game with no tests has none, and nothing in it runs",
+  "folder": "../two-ask",
+  "seconds": 5,
+  "test": true,
+  "tested": [
+    {
+      "tests": [],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

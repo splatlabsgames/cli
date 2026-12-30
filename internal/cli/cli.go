@@ -33,6 +33,7 @@ const help = `splat runs games written in Splat Script.
   splat run my-game               Plays the game in a folder
   splat run hello.splatscript     Runs one script
   splat check my-game             Lists the problems, and runs nothing
+  splat test my-game              Runs the tests in every script of a folder
   splat test maths.splatscript    Runs the test in a script: "when testing"
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
@@ -40,7 +41,7 @@ const help = `splat runs games written in Splat Script.
   splat version                   Shows which version this is
 
 Without a name, run and check use the game in the folder you are in, and
-format does every script in that folder and the folders in it.
+test and format do every script in that folder and the folders in it.
 
 Options for run, check and test:
   --disable files,exit    Turns parts of the language off. A script that uses
@@ -49,7 +50,7 @@ Options for run and test:
   --seed 7                Picks the same chances each time. A test has the
                           same ones every time anyway, as if this were 1
   --debug                 Shows what a game's scripts log, and in a test what
-                          the script says too
+                          the scripts say too
 Options for run:
   --new                   Begins again, without what the game kept and wrote
   --level second          Begins at that level, to try it out

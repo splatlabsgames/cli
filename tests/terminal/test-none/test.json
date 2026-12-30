@@ -2,16 +2,18 @@
   "about": "A script with no rule for testing has no tests, and nothing in it runs",
   "seconds": 1,
   "test": true,
-  "tested": {
-    "tests": [],
-    "skipped": [
-      {
-        "script": "main",
-        "text": "under start",
-        "line": 3
-      }
-    ]
-  },
+  "tested": [
+    {
+      "tests": [],
+      "skipped": [
+        {
+          "script": "main",
+          "text": "under start",
+          "line": 3
+        }
+      ]
+    }
+  ],
   "over": {
     "code": 0
   }

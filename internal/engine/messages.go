@@ -37,6 +37,9 @@ type Start struct {
 	Level string `json:"level,omitempty"`
 	// Kept is a game to go on with, from Keep.
 	Kept *string `json:"kept,omitempty"`
+	// Only are the scripts of a game to test, by name. Nil is every one that
+	// has a test.
+	Only []string `json:"only,omitempty"`
 }
 
 // Turn is what a script is given to go on.
@@ -142,6 +145,9 @@ type Check struct {
 	Line int `json:"line"`
 	// Is says how it went: Passed, Failed, or Unchecked.
 	Is string `json:"is"`
+	// Script is the one it is in, when that isn't the one tested. "" when
+	// it is.
+	Script string `json:"script,omitempty"`
 }
 
 // How a Check went. Unchecked is one in the test's own rule that was never
@@ -261,7 +267,12 @@ type Answer struct {
 	// Cursor says that the scripts read or move the cursor, so each turn
 	// should say where it is.
 	Cursor bool `json:"cursor"`
-	// Tested is how the tests went, with Over, after Test.
+	// Untested says, of what Test refused, that none of it has a test as
+	// far as it can be read: nothing is missed by not running it.
+	Untested bool `json:"untested"`
+	// Tested is how the test of one script went, after Test, as it is over.
+	// A game has one for each script that is tested, and the last comes
+	// with Over.
 	Tested *Tested `json:"tested"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`

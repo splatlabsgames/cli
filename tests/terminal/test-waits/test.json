@@ -2,28 +2,30 @@
   "about": "A test waits, and goes on after a trigger whose rule has a check of its own",
   "seconds": 3,
   "test": true,
-  "tested": {
-    "tests": [
-      {
-        "script": "main",
-        "name": "main",
-        "passed": true,
-        "checks": [
-          {
-            "text": "the alarm is heard",
-            "line": 3,
-            "is": "passed"
-          },
-          {
-            "text": "goes on after a trigger",
-            "line": 10,
-            "is": "passed"
-          }
-        ]
-      }
-    ],
-    "skipped": []
-  },
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "main",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the alarm is heard",
+              "line": 3,
+              "is": "passed"
+            },
+            {
+              "text": "goes on after a trigger",
+              "line": 10,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
   "over": {
     "code": 0
   }

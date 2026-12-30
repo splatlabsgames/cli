@@ -45,8 +45,10 @@ export type SharedTest = {
   debug?: boolean;
   /** It is run as `splat test` runs it, and not played. */
   test?: boolean;
-  /** How its tests went, then. */
-  tested?: Tested;
+  /** The scripts of a game to test, by name. Absent: all that have a test. */
+  only?: string[];
+  /** How the test of each script went, then, in the order they were run. */
+  tested?: Tested[];
   /** Each problem, as "main:2 error lex.open-quote". */
   problems?: string[];
   /** What it writes. */
@@ -102,7 +104,7 @@ export type Played = {
   window?: Mode;
   frames: Frame[];
   places: Place[];
-  tested?: Tested;
+  tested?: Tested[];
 };
 
 /** The folders in tests/ that hold a test. */
@@ -166,7 +168,8 @@ export const requestFor = (
     seed = 1,
     level,
     debug,
-  }: Pick<SharedTest, "disable" | "seed" | "level" | "debug">,
+    only,
+  }: Pick<SharedTest, "disable" | "seed" | "level" | "debug" | "only">,
 ): Omit<StartRequest, "do"> => ({
   ...(scripts.has("main")
     ? { script: { name: "main", source: scripts.get("main")! } }
@@ -182,6 +185,7 @@ export const requestFor = (
   ticksPerSecond: TICKS_PER_SECOND,
   ...(level === undefined ? {} : { level }),
   ...(debug === undefined ? {} : { debug }),
+  ...(only === undefined ? {} : { only }),
 });
 
 /**
@@ -276,7 +280,7 @@ export function play(
       ...(tick === 0 && cursor ? { cursor } : {}),
     });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
-    if (answer.tested) played.tested = answer.tested;
+    if (answer.tested) (played.tested ??= []).push(answer.tested);
     if (answer.frame) played.frames.push(answer.frame);
     if (answer.place) played.places.push(answer.place);
     for (const line of answer.lines)

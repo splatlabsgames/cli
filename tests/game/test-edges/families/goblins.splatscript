@@ -1,0 +1,6 @@
+my health = 3
+
+when testing
+  test "a goblin has health" if my health == 3
+  test "a goblin fails" if my health == 4
+end

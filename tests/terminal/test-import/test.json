@@ -3,28 +3,30 @@
   "seconds": 1,
   "test": true,
   "problems": ["main:1 warning import.only-functions"],
-  "tested": {
-    "tests": [
-      {
-        "script": "main",
-        "name": "main",
-        "passed": true,
-        "checks": [
-          {
-            "text": "doubles 20",
-            "line": 4,
-            "is": "passed"
-          },
-          {
-            "text": "is given a number",
-            "line": 0,
-            "is": "passed"
-          }
-        ]
-      }
-    ],
-    "skipped": []
-  },
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "main",
+          "passed": true,
+          "checks": [
+            {
+              "text": "doubles 20",
+              "line": 4,
+              "is": "passed"
+            },
+            {
+              "text": "is given a number",
+              "line": 0,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
   "over": {
     "code": 0
   }

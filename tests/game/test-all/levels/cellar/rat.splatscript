@@ -1,0 +1,19 @@
+my health = 2
+
+when I start
+  say "The rat began"
+  @rat = yes
+end
+
+when the {Hero} talks to me
+  say "Squeak"
+  test "isn't talked to" if 1 == 1
+end
+
+when testing
+  test "has its health" if my health == 2
+  test "didn't start" if @rat != yes
+  test "sees the barrel beside it" if not the {barrel} is hidden
+  {Hero} take the sword
+  test "the hero has its health" if the {Hero}'s health == 8
+end

@@ -9,8 +9,13 @@ with `0.`, any release may change how it works.
   begins with `when testing`, which nothing else starts. Each `test if` line in it is a
   check. The test passes when every one ran and was true, and the command ends with
   code 1 when it didn't. A test doesn't start the script, shows nothing the script says
-  without `--debug`, answers no questions, and keeps none of the files it writes. So
-  far it tests one script that stands by itself, and not a game's folder.
+  without `--debug`, answers no questions, and keeps none of the files it writes.
+
+- `splat test my-game`, or `splat test` in a folder, tests every script there that has
+  a `when testing` rule, and counts them. A script of a game is tested with its game
+  around it, in a game of its own that doesn't start: the hero's script can name
+  `{Game}`, a thing is tested with the hero in its level, and a test can play a level.
+  That is so for one script of a game too, like `splat test hero.splatscript`.
 
 - A game can have a window. With a `window.splatscript` in its folder, `splat run` opens
   a window beside the terminal, which the player can move and drag to any size. The

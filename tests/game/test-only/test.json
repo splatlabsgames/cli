@@ -1,0 +1,57 @@
+{
+  "about": "One script of a game is tested with the game around it",
+  "folder": "../test-all",
+  "seconds": 5,
+  "test": true,
+  "only": ["levels/cellar/rat"],
+  "problems": ["hero:1 warning import.only-functions"],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "levels/cellar/rat",
+          "name": "rat",
+          "passed": true,
+          "checks": [
+            {
+              "text": "has its health",
+              "line": 14,
+              "is": "passed"
+            },
+            {
+              "text": "didn't start",
+              "line": 15,
+              "is": "passed"
+            },
+            {
+              "text": "sees the barrel beside it",
+              "line": 16,
+              "is": "passed"
+            },
+            {
+              "text": "the hero has its health",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "the sword is taken",
+              "line": 8,
+              "is": "passed",
+              "script": "hero"
+            }
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "script": "levels/cellar/rat",
+          "text": "isn't talked to",
+          "line": 10
+        }
+      ]
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}
