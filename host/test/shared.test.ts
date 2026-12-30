@@ -29,5 +29,6 @@ for (const name of names) {
     assert.deepEqual(played.window, window);
     assert.deepEqual(played.frames, frames);
     assert.deepEqual(played.places, places);
+    assert.deepEqual(played.tested, wanted.tested);
   });
 }

@@ -1,0 +1,41 @@
+{
+  "about": "A test fails for a check that is false or never reached, and not for one skipped under another rule",
+  "seconds": 1,
+  "test": true,
+  "tested": {
+    "tests": [
+      {
+        "script": "main",
+        "name": "main",
+        "passed": false,
+        "checks": [
+          {
+            "text": "doubles 20",
+            "line": 11,
+            "is": "passed"
+          },
+          {
+            "text": "@x == 41",
+            "line": 12,
+            "is": "failed"
+          },
+          {
+            "text": "never reached",
+            "line": 14,
+            "is": "unchecked"
+          }
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "script": "main",
+        "text": "under start",
+        "line": 6
+      }
+    ]
+  },
+  "over": {
+    "code": 1
+  }
+}

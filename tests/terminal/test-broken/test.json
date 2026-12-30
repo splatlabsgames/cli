@@ -1,0 +1,6 @@
+{
+  "about": "A script with an error isn't tested",
+  "seconds": 1,
+  "test": true,
+  "problems": ["main:2 error strict.open-quote"]
+}

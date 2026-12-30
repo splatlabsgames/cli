@@ -5,6 +5,13 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `splat test maths.splatscript` runs the test a script has of itself: a rule that
+  begins with `when testing`, which nothing else starts. Each `test if` line in it is a
+  check. The test passes when every one ran and was true, and the command ends with
+  code 1 when it didn't. A test doesn't start the script, shows nothing the script says
+  without `--debug`, answers no questions, and keeps none of the files it writes. So
+  far it tests one script that stands by itself, and not a game's folder.
+
 - A game can have a window. With a `window.splatscript` in its folder, `splat run` opens
   a window beside the terminal, which the player can move and drag to any size. The
   script sets how its screen is laid out: `my columns`, `my rows`, `my tile size` and

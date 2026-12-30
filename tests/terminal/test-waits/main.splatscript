@@ -1,0 +1,11 @@
+when "alarm"
+  @rang = yes
+  test "the alarm is heard" if @rang
+end
+
+when testing
+  @rang = no
+  wait 2 seconds
+  trigger "alarm"
+  test "goes on after a trigger" if @rang
+end

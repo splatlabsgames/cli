@@ -15,6 +15,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/format"
 	"github.com/splatlabsgames/cli/internal/run"
 	"github.com/splatlabsgames/cli/internal/screen"
+	"github.com/splatlabsgames/cli/internal/test"
 )
 
 // Version is set when a release is built.
@@ -32,6 +33,7 @@ const help = `splat runs games written in Splat Script.
   splat run my-game               Plays the game in a folder
   splat run hello.splatscript     Runs one script
   splat check my-game             Lists the problems, and runs nothing
+  splat test maths.splatscript    Runs the test in a script: "when testing"
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
   splat help                      Shows this
@@ -40,13 +42,16 @@ const help = `splat runs games written in Splat Script.
 Without a name, run and check use the game in the folder you are in, and
 format does every script in that folder and the folders in it.
 
-Options for run and check:
+Options for run, check and test:
   --disable files,exit    Turns parts of the language off. A script that uses
                           one doesn't start. They are import, files and exit
+Options for run and test:
+  --seed 7                Picks the same chances each time. A test has the
+                          same ones every time anyway, as if this were 1
+  --debug                 Shows what a game's scripts log, and in a test what
+                          the script says too
 Options for run:
-  --seed 7                Picks the same chances each time
   --new                   Begins again, without what the game kept and wrote
-  --debug                 Shows what a game's scripts log
   --level second          Begins at that level, to try it out
   --no-window             Plays a game that has a window without opening it
 Options for format:
@@ -76,13 +81,16 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fine
 	}
 	switch asked.command {
-	case "run", "check":
+	case "run", "check", "test":
 	case "format":
 		if asked.onlyRun != "" {
 			return wrong("%s is only for run.", asked.onlyRun)
 		}
+		if asked.runOrTest != "" {
+			return wrong("%s is only for run and test.", asked.runOrTest)
+		}
 		if asked.disable != nil {
-			return wrong("--disable is only for run and check.")
+			return wrong("--disable is only for run, check and test.")
 		}
 		if len(asked.paths) == 0 {
 			asked.paths = []string{"."}
@@ -107,11 +115,22 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(asked.paths) == 1 {
 		path = asked.paths[0]
 	}
+	if asked.command != "run" && asked.onlyRun != "" {
+		return wrong("%s is only for run.", asked.onlyRun)
+	}
 	if asked.command == "check" {
-		if asked.onlyRun != "" {
-			return wrong("%s is only for run.", asked.onlyRun)
+		if asked.runOrTest != "" {
+			return wrong("%s is only for run and test.", asked.runOrTest)
 		}
 		return check.Path(out, path, asked.disable)
+	}
+	if asked.command == "test" {
+		// The same chances each time, so a test that passes goes on passing.
+		seed := int32(1)
+		if asked.seed != nil {
+			seed = *asked.seed
+		}
+		return test.Path(out, path, test.Options{Disable: asked.disable, Seed: seed, Debug: asked.debug})
 	}
 	seed := rand.Int32()
 	if asked.seed != nil {
@@ -139,8 +158,9 @@ type request struct {
 	check         bool
 	level         string
 	help, version bool
-	// onlyRun is an option that was given and is only for run.
-	onlyRun string
+	// onlyRun is an option that was given and is only for run, and runOrTest
+	// one that is for run and for test.
+	onlyRun, runOrTest string
 }
 
 // parse reads the words of the command line. Options can go anywhere. After
@@ -182,7 +202,7 @@ func parse(args []string) (request, error) {
 		case "--new":
 			asked.begin, asked.onlyRun = true, name
 		case "--debug":
-			asked.debug, asked.onlyRun = true, name
+			asked.debug, asked.runOrTest = true, name
 		case "--no-window":
 			asked.noWindow, asked.onlyRun = true, name
 		case "--level":
@@ -217,7 +237,7 @@ func parse(args []string) (request, error) {
 				return asked, fmt.Errorf("--seed needs a whole number from 0 to 2147483647, not %q.", text)
 			}
 			small := int32(seed)
-			asked.seed, asked.onlyRun = &small, name
+			asked.seed, asked.runOrTest = &small, name
 		default:
 			return asked, fmt.Errorf("There is no option called %s. Write \"splat help\" to see them all.", name)
 		}

@@ -1,0 +1,12 @@
+learn double with @n
+  give back @n * 2
+end
+
+when I start
+  say "The script began"
+end
+
+when testing
+  test "doubles 20" if (double with 20) == 40
+  test if (double with 0) == 0
+end

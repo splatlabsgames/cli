@@ -18,6 +18,13 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
   for `thinks`.
 - `level`: the level to begin a game at.
 - `debug`: whether a game shows what its scripts log.
+- `test`: true when it is run as `splat test` runs it, and not played: only the
+  script's `when testing` rule is started.
+- `tested`: how that went. Its `tests` each have the `script`, a `name`, whether it
+  `passed`, and its `checks`: the `text` of a `test if` line, its `line`, and whether
+  it `is` `passed`, `failed` or `unchecked`. A check in a library's function has line 0.
+  A test that failed for another reason says `why`. `skipped` has the checks under
+  other rules that the test never got to. When there is no `tested`, it wasn't tested.
 - `problems`: what checking it finds, in order, as the script, line and problem:
   `"main:2 error lex.open-quote"`. A problem with a file or folder has its path, and
   line 0. With an error it doesn't run.

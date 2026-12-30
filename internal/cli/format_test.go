@@ -110,7 +110,7 @@ func TestFormat(t *testing.T) {
 		// What starts with a dot is only passed by in a folder.
 		{args: "format --check .save", code: 1, out: filepath.Join(".save", "kept.splatscript") + " isn't formatted.\n"},
 		{args: "format hero.splatscript --seed 1", code: 2, has: "--seed is only for run"},
-		{args: "format --disable exit", code: 2, has: "--disable is only for run and check"},
+		{args: "format --disable exit", code: 2, has: "--disable is only for run, check and test"},
 		{args: "run hero.splatscript --check", code: 2, has: "--check is only for format"},
 		{args: "check hero.splatscript --check", code: 2, has: "--check is only for format"},
 	} {

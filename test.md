@@ -1,7 +1,9 @@
 # Tests for scripts: the plan so far
 
-A plan, as of 2026-12-30. Nothing here is built. It says what was decided, what
-is only proposed, what was tried, and what is still open.
+A plan, as of 2026-12-30. The first step is built: `splat test` runs the
+`when testing` rule of one script (see "In what order"). Nothing after it is. It
+says what was decided, what is only proposed, what was tried, and what is still
+open.
 
 ## The aim
 
@@ -529,7 +531,16 @@ So:
 ### In what order
 
 1. `when testing` in one script, with the list and the code. It needs nothing
-   new from the language.
+   new from the language. **Built**, and in the README under "Testing". What it
+   does that the plan didn't say:
+   - A check under another rule or in a function counts for the test when the
+     test gets there, as with a trigger. One it never got to is `skipped`.
+   - A script by itself does one rule at a time, so a timer or a `when` rule
+     that starts while the test is going takes over from it. The test then
+     fails and says so. A rule for a trigger doesn't take over.
+   - Checks are told apart by their words. Two `test if` lines with the same
+     words count as one, which passes when both did.
+   - A folder isn't tested yet: `splat test` and `splat test my-game` say so.
 2. A game's folder, and a file with its game around it.
 3. Names for tests, once it is known how the language counts them.
 4. The four rules around the tests, once their words are settled in
@@ -705,6 +716,9 @@ In this order, as each later one needs the one before:
 
 ## Still open
 
+- **A rule that takes over from a test.** As built, the test fails. The other
+  way is that nothing takes over from a testing rule, which would make a script
+  behave differently under test than when it runs.
 - **The words of the four rules.** `before` and `after` as asked for, which
   needs the language to change, or the four `when` lines above, which doesn't.
 - **What is counted.** A test as a `when testing` rule, as here, or as a

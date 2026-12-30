@@ -28,8 +28,10 @@ import type {
   Mode,
   Over,
   Place,
+  Tested,
 } from "./messages";
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
+import { hasTest, TEST_SECONDS, testedOf, TESTING, WHY } from "./testing";
 import { type Kind, ownerOf } from "./vocabulary";
 import { createWords, hitLine, type Stagehand, type Words } from "./words";
 import {
@@ -65,6 +67,11 @@ export type GameOptions = {
   window?: Mode;
   /** The scripts read or move the cursor (Going.cursor). */
   cursor?: boolean;
+  /**
+   * This is "splat test", of a script by itself: nothing starts but its
+   * test, and what it says is only shown with `debug`.
+   */
+  testing?: boolean;
 };
 
 export type Game = {
@@ -178,6 +185,9 @@ function play(
   kept?: Kept,
 ): Game {
   const plan = "levels" in what ? what : undefined;
+  const testing = options.testing === true;
+  /** A test shows its list of tests, and not what its script says. */
+  const quiet = testing && !options.debug;
   const world = kept?.world ?? newWorld();
   let lines: Line[] = [];
   /** Files it asks for since the last call. */
@@ -223,6 +233,8 @@ function play(
 
   const hand: Stagehand = {
     world,
+    testing,
+    cut: false,
     mode: options.window,
     // A game that is gone on with has its window where its scripts put it.
     placed: { ...world.window?.place },
@@ -231,6 +243,7 @@ function play(
     question: undefined,
     answer: undefined,
     show: (line) => {
+      if (quiet) return;
       // (A window that is closed after the game ended can still say goodbye.)
       if (world.ending === undefined || closing !== undefined) lines.push(line);
     },
@@ -316,6 +329,7 @@ function play(
     return came;
   }
   player.log.listen(({ who, text, said }) => {
+    if (quiet) return;
     if (!plan) lines.push({ kind: said ? "out" : "note", text });
     // A game's own log is for whoever writes it. A file that can't be used
     // is for whoever plays it too.
@@ -692,11 +706,78 @@ function play(
     return going;
   }
 
+  /** Each `test if` line that ran, by its words: true every time, or not. */
+  const ran = new Map<string, boolean>();
+  if (testing)
+    player.tests.listen(({ text, passed }) =>
+      ran.set(text, (ran.get(text) ?? true) && passed),
+    );
+  /** The script as it is read, for which of its lines are tests. */
+  const read = testing
+    ? splat.parse((what as { source: string }).source, {
+        owner: ownerOf("script"),
+        sources: options.sources,
+      })
+    : undefined;
+  /** The test has been started, and the ticks it has had since. */
+  let begun = false;
+  let spent = 0;
+  /** The ticks in a row that nothing was going on. */
+  let calm = 0;
+  let tested: Tested | undefined;
+
+  /**
+   * "splat test": starts the script's test, and goes on until nothing is
+   * going on any more, or it has had its time. Then it says how it went.
+   * A script by itself has no menu, and nobody answers what it asks.
+   */
+  function test(request: GoOnRequest): Going {
+    const { name } = what as { name: string };
+    const done = (why?: string) => {
+      tested = testedOf(name, read!, ran, why);
+      over = { code: tested.tests.every(({ passed }) => passed) ? 0 : 1 };
+    };
+    if (!begun) {
+      begun = true;
+      if (hasTest(read!)) tell(name, { is: TESTING });
+      else done();
+    }
+    const until = Date.now() + LONGEST_CALL;
+    let ticks = 0;
+    while (ticks < request.ticks && !over) {
+      stirred = false;
+      stage.step();
+      ticks += 1;
+      spent += 1;
+      // Two ticks, as a rule can start in the tick after what started it.
+      const still = stage.settled && !stirred && !world.happened[name];
+      calm = still ? calm + 1 : 0;
+      if (hand.question) done(WHY.asked);
+      else if (hand.cut) done(WHY.cut);
+      else if (stage.ended || calm > 1) done();
+      else if (spent >= TEST_SECONDS * options.ticksPerSecond) done(WHY.long);
+      if (asks.length || Date.now() > until) break;
+    }
+    const going: Going = {
+      is: "going",
+      lines,
+      ticks,
+      ...(asks.length ? { files: asks } : {}),
+      ...(over ? { over } : {}),
+      ...(over && tested ? { tested } : {}),
+    };
+    lines = [];
+    counted = 0;
+    asks = [];
+    return going;
+  }
+
   return {
     goOn(request) {
       now = request.now;
       if (request.cursor) cursor = request.cursor;
       for (const answer of request.files) files.set(answer.token, answer);
+      if (testing) return test(request);
       if (request.closing || closing !== undefined) return close(request);
       if (request.window) moved(request.window);
       if (request.opened && plan?.window && !open) {

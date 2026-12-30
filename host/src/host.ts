@@ -47,6 +47,26 @@ export function createHost(): Host {
             ...(usesCursor(request) ? { cursor: true } : {}),
           };
         }
+        case "test": {
+          if (!request.script)
+            return {
+              is: "failed",
+              why: "Only a script by itself can be tested so far.",
+            };
+          const read = readAll(request);
+          if ("is" in read) return read;
+          const errors = read.problems.filter(isError);
+          if (errors.length) return { is: "refused", problems: errors };
+          const { seed, ticksPerSecond, debug = false } = request;
+          game = playScript(read.splat, read.script!, {
+            sources: read.sources,
+            seed,
+            ticksPerSecond,
+            debug,
+            testing: true,
+          });
+          return { is: "going", lines: [], ticks: 0 };
+        }
         case "go-on":
           return game
             ? game.goOn(request)

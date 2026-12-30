@@ -1,0 +1,8 @@
+when I start
+  say "Hello!"
+end
+
+when testing
+  say "Testing!"
+  test "is not checked" if 1 == 2
+end

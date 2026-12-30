@@ -1,0 +1,5 @@
+import "lib/maths"
+
+when testing
+  test "doubles 20" if (double with 20) == 40
+end

@@ -1,0 +1,5 @@
+when testing
+  test "before it asks" if 1 == 1
+  @name = the typed answer to "What's your name?"
+  test "after it asks" if @name == "Ada"
+end

@@ -1,0 +1,40 @@
+{
+  "about": "A test shows what its script says and logs when it is asked to",
+  "seconds": 1,
+  "test": true,
+  "debug": true,
+  "problems": ["main:4 warning math.divides-by-zero"],
+  "prints": [
+    {
+      "text": "Testing!"
+    },
+    {
+      "text": "Logging!"
+    }
+  ],
+  "notes": [
+    {
+      "text": "Dividing by 0 can't be done, so that part gives 0."
+    }
+  ],
+  "tested": {
+    "tests": [
+      {
+        "script": "main",
+        "name": "main",
+        "passed": true,
+        "checks": [
+          {
+            "text": "says and logs",
+            "line": 5,
+            "is": "passed"
+          }
+        ]
+      }
+    ],
+    "skipped": []
+  },
+  "over": {
+    "code": 0
+  }
+}

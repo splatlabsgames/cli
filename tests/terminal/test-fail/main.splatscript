@@ -1,0 +1,16 @@
+learn double with @n
+  give back @n * 2
+end
+
+when I start
+  test "under start" if 1 == 1
+end
+
+when testing
+  @x = double with 20
+  test "doubles 20" if @x == 40
+  test if @x == 41
+  if @x == 1
+    test "never reached" if @x == 2
+  end
+end

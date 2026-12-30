@@ -79,6 +79,11 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   the thread it started on. The game is played on another while a window is open.
 - **A test that plays a game with a window uses `--no-window`**, or it would open one
   on the computer it runs on.
+- **`splat test` is a game that starts one rule.** `internal/test` asks the host to
+  `test` and not to `start`, and `host/src/game.ts` then tells the script that it is
+  `testing` where it would have started it. `host/src/testing.ts` makes the list from
+  the `test if` lines that ran. The files a test writes are kept in `internal/test`,
+  and never reach `.save`.
 - **All that a script writes goes through `screen.Clean`**, which takes out what
   could do more to a terminal than be read.
 - **What a script does is tested in [`tests`](tests/README.md)**, which both

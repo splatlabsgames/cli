@@ -35,6 +35,8 @@ type sharedTest struct {
 	Answers  []string          `json:"answers"`
 	Level    string            `json:"level"`
 	Debug    bool              `json:"debug"`
+	Test     bool              `json:"test"`
+	Tested   *engine.Tested    `json:"tested"`
 	Problems []string          `json:"problems"`
 	Prints   []printed         `json:"prints"`
 	Cries    []printed         `json:"cries"`
@@ -141,7 +143,12 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 		t.Errorf("problems\n got %q\nwant %q", problems, wanted.Problems)
 	}
 
-	started, err := script.Send(host.Start)
+	begin := host.Start
+	if wanted.Test {
+		// As "splat test" runs it, and not played.
+		begin = host.Test
+	}
+	started, err := script.Send(begin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,6 +159,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	var frames []engine.Frame
 	var places []engine.Place
 	var over *engine.Over
+	var tested *engine.Tested
 	if started.Is != engine.Refused {
 		var turn engine.Turn
 		answers := wanted.Answers
@@ -202,6 +210,9 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 					at = fmt.Sprintf("%gs ", float64(tick)/TicksPerSecond)
 				}
 				got[line.Kind] = append(got[line.Kind], at+line.Text)
+			}
+			if answer.Tested != nil {
+				tested = answer.Tested
 			}
 			if answer.Frame != nil {
 				frames = append(frames, *answer.Frame)
@@ -257,6 +268,11 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 	}
 	if !reflect.DeepEqual(over, wanted.Over) {
 		t.Errorf("over\n got %+v\nwant %+v", over, wanted.Over)
+	}
+	if !reflect.DeepEqual(tested, wanted.Tested) {
+		got, _ := json.Marshal(tested)
+		want, _ := json.Marshal(wanted.Tested)
+		t.Errorf("tested\n got %s\nwant %s", got, want)
 	}
 	if !reflect.DeepEqual(frames, wanted.Frames) {
 		t.Errorf("frames\n got %+v\nwant %+v", frames, wanted.Frames)

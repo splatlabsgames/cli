@@ -1,0 +1,12 @@
+{
+  "about": "A script that is run doesn't start its test",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "Hello!"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

@@ -21,7 +21,16 @@ export type WindowEvent =
 
 /** Something that happened to one of them, for its script's next turn. */
 export type Happening =
-  | { is: "talked_to" | "looked_at" | "hurt" | "beaten" | "hero_enters" }
+  | {
+      is:
+        | "talked_to"
+        | "looked_at"
+        | "hurt"
+        | "beaten"
+        | "hero_enters"
+        // `splat test` starts a script's test.
+        | "testing";
+    }
   | { is: "thing_beaten"; who: string }
   | { is: WindowEvent };
 

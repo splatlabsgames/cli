@@ -1,0 +1,9 @@
+after 1 second
+  @late = yes
+end
+
+when testing
+  test "before it waits" if 1 == 1
+  wait 2 seconds
+  test "after it waits" if 1 == 1
+end

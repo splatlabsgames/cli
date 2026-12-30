@@ -17,6 +17,7 @@ import type {
   Over,
   Problem,
   StartRequest,
+  Tested,
 } from "../../src/messages";
 
 export const SHARED = path.join(
@@ -42,6 +43,10 @@ export type SharedTest = {
   level?: string;
   /** With what the scripts of a game log. */
   debug?: boolean;
+  /** It is run as `splat test` runs it, and not played. */
+  test?: boolean;
+  /** How its tests went, then. */
+  tested?: Tested;
   /** Each problem, as "main:2 error lex.open-quote". */
   problems?: string[];
   /** What it writes. */
@@ -97,6 +102,7 @@ export type Played = {
   window?: Mode;
   frames: Frame[];
   places: Place[];
+  tested?: Tested;
 };
 
 /** The folders in tests/ that hold a test. */
@@ -233,7 +239,7 @@ export function play(
     places: [],
   };
   let came: FileAnswer[] = [];
-  const started = ask("start");
+  const started = ask(wanted.test ? "test" : "start");
   if (started.is === "refused") return played;
   if (started.is === "going" && started.window) played.window = started.window;
   let typed: string | undefined;
@@ -270,6 +276,7 @@ export function play(
       ...(tick === 0 && cursor ? { cursor } : {}),
     });
     if (answer.is !== "going") throw new Error(JSON.stringify(answer));
+    if (answer.tested) played.tested = answer.tested;
     if (answer.frame) played.frames.push(answer.frame);
     if (answer.place) played.places.push(answer.place);
     for (const line of answer.lines)

@@ -134,6 +134,49 @@ type Over struct {
 	Ended bool `json:"ended"`
 }
 
+// Check is one "test if" line, and how it went.
+type Check struct {
+	// Text is its name, or else its check as it is written.
+	Text string `json:"text"`
+	// Line is the one it is on. 0 for one in a library.
+	Line int `json:"line"`
+	// Is says how it went: Passed, Failed, or Unchecked.
+	Is string `json:"is"`
+}
+
+// How a Check went. Unchecked is one in the test's own rule that was never
+// come to.
+const (
+	Passed    = "passed"
+	Failed    = "failed"
+	Unchecked = "unchecked"
+)
+
+// Test is one test, which is a "when testing" rule, and all that it checked.
+type Test struct {
+	// Script is the one it is in, by the name an import would use.
+	Script string  `json:"script"`
+	Name   string  `json:"name"`
+	Passed bool    `json:"passed"`
+	Checks []Check `json:"checks"`
+	// Why is what went wrong that no check says. "" when nothing did.
+	Why string `json:"why,omitempty"`
+}
+
+// Skipped is a "test if" line under another rule that no test made run.
+type Skipped struct {
+	Script string `json:"script"`
+	Text   string `json:"text"`
+	Line   int    `json:"line"`
+}
+
+// Tested is how a script's tests went. It has no Tests when the script has
+// no "when testing".
+type Tested struct {
+	Tests   []Test    `json:"tests"`
+	Skipped []Skipped `json:"skipped"`
+}
+
 // Mode is the graphics mode of a game with a window: how its screen is laid
 // out, for the whole game.
 type Mode struct {
@@ -218,6 +261,8 @@ type Answer struct {
 	// Cursor says that the scripts read or move the cursor, so each turn
 	// should say where it is.
 	Cursor bool `json:"cursor"`
+	// Tested is how the tests went, with Over, after Test.
+	Tested *Tested `json:"tested"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.

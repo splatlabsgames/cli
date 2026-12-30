@@ -1,0 +1,4 @@
+when I start
+  say "Hi"
+  test "under start" if 1 == 1
+end

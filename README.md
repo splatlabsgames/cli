@@ -30,6 +30,7 @@ Each release has a `checksums.txt` to compare a download with.
 splat run my-game               Plays the game in a folder
 splat run hello.splatscript     Runs one script
 splat check my-game             Lists the problems, and runs nothing
+splat test maths.splatscript    Runs the test in a script
 splat format my-game            Formats every script in a folder
 ```
 
@@ -391,6 +392,67 @@ end
 It is over when it says `exit`, or when nothing is running and no timer is still
 to come. `--seed` and `--disable` work here too.
 
+## Testing
+
+A script can have a test of itself: a rule that begins with `when testing`. Only
+`splat test` starts it. `splat run` never does, and neither does a game.
+
+```splatscript
+learn double with @n
+  give back @n * 2
+end
+
+when testing
+  test "doubles 20" if (double with 20) == 40
+  test if (double with 0) == 0
+end
+```
+
+```bash
+splat test maths.splatscript
+```
+
+```
+maths.splatscript
+  passed  maths
+
+1 test: 1 passed
+```
+
+Each `test if` line is a check. The test passes when every check in its rule ran and
+was true. When it fails, each check is listed, with the line it is on:
+
+```
+maths.splatscript
+  failed  maths
+            passed       doubles 20
+            failed       @x == 41 (line 13)
+            not checked  never reached (line 15)
+
+1 test: 1 failed
+```
+
+- **`not checked`** is a check in the test's rule that was never reached, like one
+  under an `if` that was false. It fails the test.
+- **A check in another rule, or in a function, counts when the test gets there.** One
+  that it never got to is listed as `skipped`, and fails nothing.
+- **The script doesn't start.** `when I start` doesn't run in a test. After that the
+  script works as it always does: a test can call its functions, send a trigger, wait.
+- **No clock.** `wait 2 seconds` takes no time to watch. A test is over when nothing is
+  going on any more. One still going after 10 seconds of its own time is stopped, and
+  has failed.
+- **One rule at a time, as always.** A timer or a `when` rule that starts while the
+  test is going takes over from it. Then the test has failed, and says so. A rule for a
+  trigger doesn't: the test goes on when it is done.
+- **Nobody answers.** A test that asks a question has failed.
+- **What the script says isn't shown.** `--debug` shows it, with what it logs.
+- **Nothing is kept.** A test can read the files beside the script, and what it wrote
+  itself. What it writes is gone when it is over, and it never reads or changes `.save`.
+- **The same chances each time**, unless `--seed` gives another number.
+
+`splat test` ends with code 1 when a test failed, and 0 when all passed or the script
+has none. So far it tests one script that stands by itself, and not a game's folder.
+
 ## Formatting
 
 ```bash
@@ -419,12 +481,12 @@ What a script shows goes to stdout. What it writes with `cry`, its problems, and
 remarks about its steps, go to stderr. The command ends with one of these codes, or the one the script
 gives to `exit`:
 
-| Code | What it means                                                                |
-| ---- | ---------------------------------------------------------------------------- |
-| 0    | It went well.                                                                |
-| 1    | The script has errors, or had to be stopped. Or `format --check` found some. |
-| 2    | The command was written wrong.                                               |
-| 130  | Ctrl+C stopped it.                                                           |
+| Code | What it means                                                                                  |
+| ---- | ---------------------------------------------------------------------------------------------- |
+| 0    | It went well.                                                                                  |
+| 1    | The script has errors, or had to be stopped. Or `format --check` found some, or a test failed. |
+| 2    | The command was written wrong.                                                                 |
+| 130  | Ctrl+C stopped it.                                                                             |
 
 A code under 0 comes out as 255, as it does for every program on Linux and a Mac.
 

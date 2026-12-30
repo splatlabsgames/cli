@@ -1,0 +1,6 @@
+when testing
+  say "Testing!"
+  log "Logging!"
+  @half = 1 / 0
+  test "says and logs" if 1 == 1
+end

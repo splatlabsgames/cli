@@ -1,0 +1,30 @@
+{
+  "about": "A script's test runs, and no rule for its start does",
+  "seconds": 1,
+  "test": true,
+  "tested": {
+    "tests": [
+      {
+        "script": "main",
+        "name": "main",
+        "passed": true,
+        "checks": [
+          {
+            "text": "doubles 20",
+            "line": 10,
+            "is": "passed"
+          },
+          {
+            "text": "(double with 0) == 0",
+            "line": 11,
+            "is": "passed"
+          }
+        ]
+      }
+    ],
+    "skipped": []
+  },
+  "over": {
+    "code": 0
+  }
+}

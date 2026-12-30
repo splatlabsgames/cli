@@ -1,0 +1,8 @@
+learn to double with @n
+  test "is given a number" if @n >= 0
+  give back @n * 2
+end
+
+when testing
+  test "a library's own test" if 1 == 2
+end

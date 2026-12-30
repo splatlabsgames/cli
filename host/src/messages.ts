@@ -16,7 +16,12 @@ export type Folder = {
 };
 
 export type StartRequest = {
-  do: "check" | "start";
+  /**
+   * "test" is `splat test`: it gets a script ready as "start" does, but
+   * nothing in it starts by itself. Each "go-on" after it runs its tests,
+   * until an answer has `tested`.
+   */
+  do: "check" | "start" | "test";
   /** The script to run by itself. Its name is its file's, for the problems. */
   script?: ScriptFile;
   /** Or the game to play. It needs no `libraries`: they are in it. */
@@ -224,7 +229,42 @@ export type Going = {
    * where it is whenever it may have moved.
    */
   cursor?: true;
+  /** After "test", with `over`: how the script's tests went. */
+  tested?: Tested;
 };
+
+/** One `test if` line, and how it went. */
+export type Check = {
+  /** Its name, or else its check as it is written. */
+  text: string;
+  /** The line it is on. 0 for one in a library. */
+  line: number;
+  /** "unchecked": it is in the test's own rule, and was never come to. */
+  is: "passed" | "failed" | "unchecked";
+};
+
+/** One test, which is a `when testing` rule, and all that it checked. */
+export type Test = {
+  /** The script it is in, as in ScriptFile. */
+  script: string;
+  /** What it is called: its script's name. */
+  name: string;
+  /** Every check ran and was true, and nothing else went wrong. */
+  passed: boolean;
+  /** Its own `test if` lines, and those of other rules that it made run. */
+  checks: Check[];
+  /** What went wrong that no check says, like a question nobody answers. */
+  why?: string;
+};
+
+/** How a script's tests went. */
+export type Tested = {
+  /** None when the script has no `when testing`. */
+  tests: Test[];
+  /** `test if` lines under other rules that no test made run. */
+  skipped: (Pick<Check, "text" | "line"> & { script: string })[];
+};
+
 /** The script is over, by `exit` or with nothing left to do. */
 export type Over = {
   code: number;

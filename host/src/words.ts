@@ -22,6 +22,7 @@ import { type Color, colorIn, cried, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";
 import type { Cursor, Line, Mode, Place } from "./messages";
 import { listed, notListed, pickedFrom, tidied } from "./questions";
+import { TESTING } from "./testing";
 import { ANSWER_LETTERS, type HasCheck } from "./vocabulary";
 import {
   bodyOf,
@@ -56,6 +57,10 @@ export type Question = {
 
 export type Stagehand = {
   world: World;
+  /** This is "splat test": no script's rules for the start are started. */
+  testing: boolean;
+  /** A test was still going when another rule took over from it. */
+  cut: boolean;
   /** How the game's window is laid out. Absent: it has none. */
   mode: Mode | undefined;
   /** Where the window is, as far as is known, and how. */
@@ -269,7 +274,7 @@ export function createWords(
     ...options,
     ...(window ? { window } : {}),
     starts(turn) {
-      if (!turn.fresh) return;
+      if (!turn.fresh || hand.testing) return;
       for (const event of new Set(Object.values(starts))) turn.fire(event);
     },
     events(turn) {
@@ -287,6 +292,9 @@ export function createWords(
           );
         else turn.fire(each.is);
       }
+    },
+    letGo({ state: { run }, program }) {
+      if (run && program.rules[run.rule]?.event === TESTING) hand.cut = true;
     },
     only: ({ world: { id = "" } }) =>
       hand.world.bodies[id]?.beaten ? "beaten" : undefined,

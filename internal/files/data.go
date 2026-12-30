@@ -25,11 +25,31 @@ const (
 	block = 4 << 10
 )
 
+// ReadOwn gives what is in a JSON or text file that a game came with, and
+// never what the game wrote itself. It is for a test, which has to find the
+// same file whoever has played the game. It gives nil when there is none.
+func (f *Folder) ReadOwn(name string) (*string, error) {
+	if !readable(name) {
+		return nil, errors.New("a script can't have it")
+	}
+	return readIn(f.root, name)
+}
+
+// readable says whether a script may read a file by this name.
+func readable(name string) bool {
+	return allowed(name) && (strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".txt"))
+}
+
+// Writable says whether a script may write a file by this name.
+func Writable(name string) bool {
+	return allowed(name) && strings.HasSuffix(name, ".json")
+}
+
 // Read gives what is in a game's JSON or text file: what the game wrote
 // itself, or else the one it came with. It gives nil when there is none.
 func (f *Folder) Read(name string) (*string, error) {
 	json := strings.HasSuffix(name, ".json")
-	if !allowed(name) || !json && !strings.HasSuffix(name, ".txt") {
+	if !readable(name) {
 		return nil, errors.New("a script can't have it")
 	}
 	if json {
@@ -117,7 +137,7 @@ func find(root *os.Root, name string) (there bool, missing int, err error) {
 // Write keeps a game's JSON file. The old one stays until the new one is
 // whole, so a game that is stopped halfway doesn't lose it.
 func (f *Folder) Write(name, text string) error {
-	if !allowed(name) || !strings.HasSuffix(name, ".json") {
+	if !Writable(name) {
 		return errors.New("a script can't write it")
 	}
 	saved, err := f.makeSaved()
