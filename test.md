@@ -500,9 +500,6 @@ So:
 - How to keep the import warning quiet. Tried: a library with a rule gets
   "Only functions come in from "maths". Its rules and settings do nothing
   here." The five rules should be left out of that.
-- Whether the five rules go in the specification, so that every game knows them
-  and only a test runner starts them. Without that, a script with a
-  `when testing` has an error in Splat Labs.
 
 ## How it would be built
 
@@ -602,11 +599,68 @@ shared, and a picture of its tests running in a terminal
 3. **Test a rule.** A mock: `trigger @m`, `@m.happy`, `@m.tests`, and a
    `timeout` for a rule that never ends.
 
-### Splat Labs
+### A blog post
 
-Its scripts have to read the new words without an error, even though only
-`splat test` starts the five rules. What Cooper knows about the language, and
-the scripting guide, need them too.
+**Decided:** a post about testing on the Splat Labs blog
+([blog.splatlabs.games](https://blog.splatlabs.games)), which is `apps/blog` in
+the chickensplat repo. Its featured picture is made with Codex's imagegen.
+
+As that blog's README and its other posts have it:
+
+- **The post** is `_posts/YYYY-MM-DD-<slug>.md`, with a `title`, a
+  `description`, an `image` and an `image_alt`. What is above `<!--more-->` is
+  its summary on the home page.
+- **Its scripts** go in code blocks marked `splatscript`. The blog colors them
+  with the public highlighter, so it needs the version that knows the new
+  words:
+  `pnpm --filter blog update --latest @splatlabsgames/splat-script-highlight`.
+- **The picture** is made with the built-in imagegen tool through `codex exec`,
+  as the other posts' pictures were. It is 16:9, saved as
+  `assets/posts/sources/<slug>-art.png`, and resized to
+  `assets/posts/<slug>.webp` at 1600 by 900.
+- **The prompt is kept** beside it, in `assets/posts/sources/<slug>-prompt.md`,
+  with the pictures it was given to go by. Cooper is drawn from the brand's
+  own pictures of him, so he looks as he does everywhere else.
+
+**Proposed:** the post shows one script from start to finish: a function with a
+test, then `before test` and `after test`, then a mock of a rule. It links to
+the tutorials for the rest. It comes out with the release that has mocks, so
+nothing in it is still to come.
+
+**To find out:** how the blog goes live.
+
+### The scripting guide on Splat Labs
+
+**Decided:** real docs in the scripting guide at
+[splatlabs.games/help/character-scripting](https://splatlabs.games/help/character-scripting):
+a new page named "Testing", right after "The hero script".
+
+The guide is in the chickensplat repo, in
+`apps/website/src/help/character-scripting`, with a Markdown file for each
+page. A page's place comes from `order` in its front matter.
+
+- **The page** is `testing.md`, with the title "Testing". "The hero script" has
+  order 13, so this one gets 14, and "Bosses made of parts" and "Recipes &
+  Tips" each move one on.
+- **What is there already moves in.** "Getting started" has a part called
+  "Testing a game", with `test if`, the Tests script and the Test results
+  drawer. It goes to the new page and leaves a link behind. Its places keep
+  their names (`scripts.tests`, `scripts.tests-script`, `scripts.tests.show`),
+  as the builder's help buttons and two other pages point at them.
+- **What is new is added:** `when testing`, the four rules around it, `local`,
+  mocks and their record, and `splat test`.
+- **"Every word"** gets the new words too.
+
+**Proposed:**
+
+- **It joins the nav's Rules group,** as "Testing". A page has to be in a
+  group, with a `nav` name, to show in the guide's nav row.
+- **Scripts that only `splat test` can run are shown to read,** in
+  `splatscript read` fences. A plain fence there is a live code box, which
+  would have nothing to start them.
+
+The page is docs only. Nothing in this plan changes Splat Labs itself: the
+five rules are started by `splat test`, and the page says so where it matters.
 
 ### Publishing
 
@@ -632,9 +686,11 @@ In this order, as each later one needs the one before:
 3. **splatscript.com.** The specification, the manual and the tutorials are
    pushed to its repo, once the two above are on npm, as `pnpm manual:check`
    needs them. The push is what puts them on the site.
-4. **Splat Labs and splathub.dev** get the new versions of the highlighter, and
-   splathub.dev of the language. Splat Labs has the language's change already,
-   and still needs its help pages and what Cooper knows.
+4. **The scripting guide's Testing page** is pushed with the chickensplat
+   repo.
+
+5. **The blog post** is pushed with the chickensplat repo, once what it shows
+   can be installed.
 
 **Proposed:**
 
