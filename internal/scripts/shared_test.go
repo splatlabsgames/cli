@@ -37,7 +37,9 @@ type sharedTest struct {
 	Debug    bool              `json:"debug"`
 	Problems []string          `json:"problems"`
 	Prints   []printed         `json:"prints"`
+	Cries    []printed         `json:"cries"`
 	Notes    []printed         `json:"notes"`
+	Cursor   *engine.Cursor    `json:"cursor"`
 	Over     *engine.Over      `json:"over"`
 	Saved    map[string]string `json:"saved"`
 	Window   *engine.Mode      `json:"window"`
@@ -175,13 +177,22 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 				turn = engine.Turn{Files: turn.Files, Closing: true}
 			}
 			turn.Ticks, turn.Now = 1, time.Unix(0, 0)
+			if tick == 0 {
+				// Looked at once: after that the host goes by what it shows.
+				turn.Cursor = wanted.Cursor
+			}
 			answer, err := host.GoOn(turn)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, line := range answer.Lines {
-				if line.Kind == "clear" {
+				switch {
+				case line.Kind == "clear":
 					line = engine.Line{Kind: "out", Text: "(the screen is cleared)"}
+				case line.Kind == "cursor" && line.Column != nil:
+					line = engine.Line{Kind: "out", Text: fmt.Sprintf("(the cursor goes to column %d)", *line.Column)}
+				case line.Kind == "cursor" && line.Row != nil:
+					line = engine.Line{Kind: "out", Text: fmt.Sprintf("(the cursor goes to row %d)", *line.Row)}
 				}
 				if line.Parts != nil {
 					line.Text = tagged(line.Parts)
@@ -231,7 +242,7 @@ func playShared(t *testing.T, path string, wanted sharedTest) {
 			}
 		}
 	}
-	for _, kind := range []string{"out", "note"} {
+	for _, kind := range []string{"out", "cry", "note"} {
 		var want []string
 		for _, line := range wanted.of(kind) {
 			at := ""
@@ -294,8 +305,11 @@ func savedIn(t *testing.T, game string) map[string]string {
 }
 
 func (s sharedTest) of(kind string) []printed {
-	if kind == "out" {
+	switch kind {
+	case "out":
 		return s.Prints
+	case "cry":
+		return s.Cries
 	}
 	return s.Notes
 }

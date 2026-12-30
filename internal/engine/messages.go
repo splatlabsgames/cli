@@ -59,6 +59,18 @@ type Turn struct {
 	// says so, and none has anything Typed. The answer is Closed once the
 	// window's rule for it is over.
 	Closing bool
+	// Cursor is where the terminal's is, when it was looked at since the
+	// last turn. Nil when it wasn't, and when there is no terminal.
+	Cursor *Cursor
+}
+
+// Cursor is a terminal's cursor: its column and row, from 1 at the top
+// left, and how many of each the terminal has.
+type Cursor struct {
+	Column  int `json:"column"`
+	Row     int `json:"row"`
+	Columns int `json:"columns"`
+	Rows    int `json:"rows"`
 }
 
 // Problem is something wrong in a script, or in a game's folder.
@@ -94,13 +106,17 @@ type FileAnswer struct {
 	Problem string  `json:"problem,omitempty"`
 }
 
-// Line is a line to show: "out" from the script, or a "note" about it. A
-// "clear" takes away all that was shown.
+// Line is a line to show: "out" from the script, a "cry" of its for stderr,
+// or a "note" about it. A "clear" takes away all that was shown, and a
+// "cursor" moves the cursor.
 type Line struct {
 	Kind string `json:"kind"`
 	Text string `json:"text"`
 	// Parts are the same text, when any of it has a color.
 	Parts []Part `json:"parts"`
+	// Column or Row is where a "cursor" goes, from 1.
+	Column *int `json:"column"`
+	Row    *int `json:"row"`
 }
 
 // Part is some of a line, in a color by its name. "" is none.
@@ -199,6 +215,9 @@ type Answer struct {
 	// Closed, in an answer to a Closing turn: the window's rule for being
 	// closed is over, or has had all the time it gets, or there is none.
 	Closed bool `json:"closed"`
+	// Cursor says that the scripts read or move the cursor, so each turn
+	// should say where it is.
+	Cursor bool `json:"cursor"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.

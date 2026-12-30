@@ -1,0 +1,56 @@
+{
+  "about": "The cursor is moved and read, and follows what is written",
+  "seconds": 1,
+  "cursor": {
+    "column": 1,
+    "row": 5,
+    "columns": 20,
+    "rows": 10
+  },
+  "prints": [
+    {
+      "text": "Starts at 1, 5"
+    },
+    {
+      "text": "(the cursor goes to column 8)"
+    },
+    {
+      "text": "Then at 8, 6"
+    },
+    {
+      "text": "(the cursor goes to row 10)"
+    },
+    {
+      "text": "(the cursor goes to column 99)"
+    },
+    {
+      "text": "At the edge: 20, 10"
+    },
+    {
+      "text": "This line is too long for it"
+    },
+    {
+      "text": "Two rows down"
+    },
+    {
+      "text": "Last row"
+    },
+    {
+      "text": "(the screen is cleared)"
+    },
+    {
+      "text": "Was at 10, now at 1, 1"
+    },
+    {
+      "text": "(the screen is cleared)"
+    }
+  ],
+  "notes": [
+    {
+      "text": "A row is a number, so the cursor stays where it is"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

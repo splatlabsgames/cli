@@ -12,7 +12,7 @@ when the game starts
   @colors = empty list
   # The castle gate opens it.
   lock the {castle yard}
-  clear the screen
+  terminal clear
   say "THE STOLEN COLORS", "rainbow"
   wait 1 second
 

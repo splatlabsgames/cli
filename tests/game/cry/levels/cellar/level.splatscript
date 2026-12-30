@@ -1,0 +1,7 @@
+my color = "blue"
+
+when the level starts
+  cry "The cellar cries"
+  cry "In red", "red"
+  say "The cellar."
+end

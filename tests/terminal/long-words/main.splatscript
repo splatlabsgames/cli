@@ -1,0 +1,13 @@
+when I start
+  @name = "Rosa"
+  say """
+    Welcome, @name.
+      It is "cold" down here.
+    # This is no comment.
+    """
+  say """She said "hi"."""
+  cry """
+    Two lines
+    to stderr.
+    """
+end

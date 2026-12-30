@@ -108,6 +108,7 @@ func (e *Engine) GoOn(turn Turn) (Answer, error) {
 		Window:  turn.Window,
 		Opened:  turn.Opened,
 		Closing: turn.Closing,
+		Cursor:  turn.Cursor,
 	})
 }
 
@@ -141,6 +142,7 @@ type goOnRequest struct {
 	Window  *Place       `json:"window,omitempty"`
 	Opened  bool         `json:"opened,omitempty"`
 	Closing bool         `json:"closing,omitempty"`
+	Cursor  *Cursor      `json:"cursor,omitempty"`
 }
 
 type keepRequest struct {

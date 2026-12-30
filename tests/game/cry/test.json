@@ -1,0 +1,25 @@
+{
+  "about": "A game cries to stderr, in a thing's own color",
+  "seconds": 1,
+  "answers": [],
+  "prints": [
+    {
+      "text": "<blue>The cellar.</blue>"
+    }
+  ],
+  "cries": [
+    {
+      "text": "The game cries"
+    },
+    {
+      "text": "<blue>The cellar cries</blue>"
+    },
+    {
+      "text": "<red>In red</red>"
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

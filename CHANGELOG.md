@@ -44,14 +44,32 @@ with `0.`, any release may change how it works.
 - In a game with a `window.splatscript`, that script is the window's and no longer a
   library to import, and nothing else in the game can be called `window`.
 
-- It runs Splat Script 0.10.0, which has the window's words. It also has what 0.9.0
-  added: words over several lines between `"""` marks, `the timestamp` and `the minute`,
-  and functions for dates and times, like `format date` and `add time`. A number can now
-  be as big as 9000000000.
+- It runs Splat Script 0.10.0, which has the window's words.
 
 - On Linux, a game with a window needs WebKitGTK. The Linux program no longer runs on a
   system without glibc, like Alpine.
 
+- Saying no to going on with a game removes the kept game there and then. Before, it
+  stayed until the new game was stopped or won, so a program that was stopped with no
+  warning asked about it again.
+
+## 0.5.0 (2026-12-30)
+
+- It runs Splat Script 0.9.0. Words between `"""` marks can go on over several lines and
+  hold plain `"` marks: `say """`, then the lines, then `"""`. It also has `the timestamp`
+  and `the minute`, and functions for dates and times: `date parts`, `make date`,
+  `add time`, `time between`, `format date`, `read date` and `format duration`. A
+  number a variable keeps now goes up to 9000000000, so that it can hold a timestamp.
+- `cry "It broke"` writes to stderr, where `say` writes to stdout. A color can go after
+  the words, as with `say`, and a thing's own `my color` is used too. Colors on stderr
+  go by whether stderr is a terminal.
+- `terminal clear` takes away what was shown. It is another way to write
+  `clear the screen`, which still works.
+- `terminal cursor column = 5` and `terminal cursor row = 5` move the terminal's cursor,
+  and `terminal cursor column` and `terminal cursor row` read where it is, anywhere a
+  value goes. They count from 1 at the top left. `splat` asks the terminal for it, so it
+  is right after the player types too. When what is shown goes to a file, moving does
+  nothing and reading gives nothing.
 - `splat format` lays scripts out the standard way, as the Format button in Splat Labs
   does: the indents, the spaces between words, and the blank lines. Without a name it
   formats every script in the folder you are in and the folders in it.
@@ -59,10 +77,6 @@ with `0.`, any release may change how it works.
   named. Only the lines move, so a script with mistakes in it is formatted too.
   `--check` changes nothing: it says which scripts aren't formatted, and ends with code 1
   when there are any.
-
-- Saying no to going on with a game removes the kept game there and then. Before, it
-  stayed until the new game was stopped or won, so a program that was stopped with no
-  warning asked about it again.
 
 ## 0.4.1 (2026-12-30)
 

@@ -22,8 +22,14 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
   `"main:2 error lex.open-quote"`. A problem with a file or folder has its path, and
   line 0. With an error it doesn't run.
 - `prints`: the lines it writes, in order. One with `seconds` is written at just
-  that time. Clearing the screen is the line `(the screen is cleared)`. What has a color is
-  written `<red>Hello!</red>`.
+  that time. Clearing the screen is the line `(the screen is cleared)`, and moving the
+  cursor is `(the cursor goes to column 5)` or `(the cursor goes to row 5)`. What has a
+  color is written `<red>Hello!</red>`.
+- `cries`: the lines it writes to stderr with `cry`. They are written the same way.
+- `cursor`: where the terminal's cursor is as the script starts, and how big the terminal
+  is: its `column`, `row`, `columns` and `rows`. It is told once, and after that the
+  script's own lines and moves say where it is. Without it there is no terminal, and
+  reading the cursor gives nothing.
 - `notes`: the remarks about its steps, like dividing by 0. They are written the
   same way.
 - `saved`: the files it writes, by name, and what is in each at the end.

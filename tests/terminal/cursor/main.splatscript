@@ -1,0 +1,26 @@
+when I start
+  @column = terminal cursor column
+  @row = terminal cursor row
+  say "Starts at @column, @row"
+  terminal cursor column = 8
+  @column = terminal cursor column
+  @row = terminal cursor row
+  say "Then at @column, @row"
+  terminal cursor row = terminal cursor row + 3
+  terminal cursor column = 99
+  @column = terminal cursor column
+  @row = terminal cursor row
+  say "At the edge: @column, @row"
+  say "This line is too long for it"
+  if terminal cursor row == 10
+    say "Two rows down"
+  end
+  say "Last row"
+  @row = terminal cursor row
+  terminal clear
+  @column = terminal cursor column
+  say "Was at @row, now at @column, (@column)"
+  clear the screen
+  terminal cursor row = "low"
+  exit
+end
