@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.5.0 (2026-12-30)
+
 - It runs Splat Script 0.9.0. Words between `"""` marks can go on over several lines and
   hold plain `"` marks: `say """`, then the lines, then `"""`. It also has `the timestamp`
   and `the minute`, and functions for dates and times: `date parts`, `make date`,
