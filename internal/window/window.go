@@ -44,7 +44,7 @@ const looks = 200 * time.Millisecond
 // settles is how long a window stays as it is before anyone is told where it
 // is. One that is being dragged, or is on its way to being as big as the
 // screen, is many sizes on the way: only the last is told.
-const settles = 120 * time.Millisecond
+const settles = 300 * time.Millisecond
 
 // Window is a game's window.
 type Window struct {
