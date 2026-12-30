@@ -376,6 +376,77 @@ ones too:
 - Local names go through `internal/files`, as the names of imports do, so
   `"../hammer"` gets nowhere.
 
+## Keys and the mouse
+
+**Decided:** scripts can hear the keyboard and the mouse, in the game window
+first. Nothing of it is for the terminal or for Splat Labs yet.
+
+### The mouse
+
+```splatscript
+when the mouse button is clicked
+  log trigger x
+  log trigger y
+end
+
+when the right mouse button is clicked
+  log trigger column
+  log trigger row
+end
+
+when the mouse moves
+  log trigger x
+  log trigger y
+end
+```
+
+**Decided:**
+
+- **`trigger x` and `trigger y` are pixels in the window.** This is the one
+  place a script is told the dots of the screen. Everything else it is told
+  still comes from the grid of cells (see `camera.splatscript`).
+- **A click brings the cell too:** `trigger column` and `trigger row`. A script
+  that draws its own buttons uses the pixels, and one that wants to know which
+  cell was clicked doesn't have to work it out.
+- **Game and level scripts hear the plain click.** They aren't things on the
+  screen, so "I was clicked" means nothing to them. They get where the click
+  was.
+- **`when the mouse moves` starts once a tick at most,** with where the mouse is
+  now.
+- **A button let go has a rule too,** `when the mouse button is released`, so a
+  script can tell a drag.
+
+### The keyboard
+
+```splatscript
+when a key is pressed
+  log trigger key
+  # logs for example "Enter" or "g" or "Ctrl+g"
+end
+```
+
+**Decided:**
+
+- **`when a key is pressed`** starts on any key, and `trigger key` is its name:
+  `"Enter"`, `"g"`, or `"Ctrl+g"` when keys are held together.
+- **There are no rules for one key.** A script that wants only Enter checks
+  `trigger key` inside `when a key is pressed`.
+- **A key let go and a key held down:** `when a key is released`, with the same
+  `trigger key`, and a check, `if the "Left" key is down`. A press starts its
+  rule once, so moving for as long as a key is held needs the check.
+- **Key names are a set list.** Letters and digits are themselves. The others
+  have names: `Enter`, `Space`, `Escape`, `Up`, `Down`, `Left`, `Right` and so
+  on. Capitals don't matter in the check.
+- **Keys held together are written in one order:** `Ctrl+Shift+g`.
+- **A key held down starts its rule once,** not again and again as the keyboard
+  repeats it.
+
+### Who hears them
+
+**Decided:** every script with the rule hears it, as with a trigger. A thing in
+a level runs one rule at a time, so a key press cuts off what it was doing. These
+rules belong mostly in game, level and hero scripts.
+
 ## Still open
 
 1. **Does Splat Hub review what it keeps?** No question is asked for
@@ -418,3 +489,9 @@ ones too:
 15. **How much of the Platformer's camera comes for free.** Looking ahead and
     gliding are what make a view from the side feel right. They are also the
     most work of anything here.
+16. **Keys and the mouse, the rest.** What the column and row are when the
+    mouse is over a bar beside the grid. How a key held with Shift is named
+    (`Shift+g` or `G`), and the full list of key names. Whether a script can
+    read the window's size in pixels, which it needs to make sense of x and y in
+    a window that can be dragged to any size. Whether a thing's own script gets
+    `when I am clicked`.
