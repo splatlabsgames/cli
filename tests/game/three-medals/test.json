@@ -9,19 +9,19 @@
     "rock",
     "rock",
     "rock",
-    "rock",
     "talk",
     "middle middle",
-    "top left",
-    "top right",
     "bottom left",
+    "top left",
+    "bottom right",
     "talk",
     "50",
-    "75",
-    "88",
-    "94",
-    "91",
-    "92"
+    "25",
+    "37",
+    "43",
+    "46",
+    "44",
+    "45"
   ],
   "prints": [
     {
@@ -76,7 +76,7 @@
       "text": "3. scissors"
     },
     {
-      "text": "We both picked rock. Again!"
+      "text": "Your rock beats my scissors. You 1, me 0."
     },
     {
       "text": "Your hand?"
@@ -91,22 +91,7 @@
       "text": "3. scissors"
     },
     {
-      "text": "My paper beats your rock. You 0, me 1."
-    },
-    {
-      "text": "Your hand?"
-    },
-    {
-      "text": "1. rock"
-    },
-    {
-      "text": "2. paper"
-    },
-    {
-      "text": "3. scissors"
-    },
-    {
-      "text": "Your rock beats my scissors. You 1, me 1."
+      "text": "My paper beats your rock. You 1, me 1."
     },
     {
       "text": "Your hand?"
@@ -166,49 +151,49 @@
       "text": "Where? Say a row and a column, like: top left"
     },
     {
-      "text": ". . ."
+      "text": ". O ."
     },
     {
-      "text": "O X ."
+      "text": ". X ."
     },
     {
       "text": ". . ."
     },
     {
       "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": ". O O"
+    },
+    {
+      "text": ". X ."
     },
     {
       "text": "X . ."
     },
     {
+      "text": "Where? Say a row and a column, like: top left"
+    },
+    {
+      "text": "X O O"
+    },
+    {
       "text": "O X ."
     },
     {
-      "text": ". . O"
+      "text": "X . ."
     },
     {
       "text": "Where? Say a row and a column, like: top left"
     },
     {
-      "text": "X O X"
+      "text": "X O O"
     },
     {
       "text": "O X ."
     },
     {
-      "text": ". . O"
-    },
-    {
-      "text": "Where? Say a row and a column, like: top left"
-    },
-    {
-      "text": "X O X"
-    },
-    {
-      "text": "O X ."
-    },
-    {
-      "text": "X . O"
+      "text": "X . X"
     },
     {
       "text": "Three in a row! I never saw it coming."
@@ -244,7 +229,7 @@
       "text": "Guess 1 of 7:"
     },
     {
-      "text": "Higher."
+      "text": "Lower."
     },
     {
       "text": "Guess 2 of 7:"
@@ -262,16 +247,22 @@
       "text": "Guess 4 of 7:"
     },
     {
-      "text": "Lower."
+      "text": "Higher."
     },
     {
       "text": "Guess 5 of 7:"
     },
     {
-      "text": "Higher."
+      "text": "Lower."
     },
     {
       "text": "Guess 6 of 7:"
+    },
+    {
+      "text": "Higher."
+    },
+    {
+      "text": "Guess 7 of 7:"
     },
     {
       "text": "Remarkable! You have the mind of a king."

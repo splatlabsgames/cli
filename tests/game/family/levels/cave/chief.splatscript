@@ -8,6 +8,6 @@ when the {Hero} talks to me
 end
 
 when I get hurt
-  trigger my family
+  parent
   say "Ow!"
 end

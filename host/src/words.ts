@@ -31,6 +31,7 @@ import {
   capital,
   changeBag,
   countOf,
+  GAME,
   type Happening,
   HERO,
   isTesting,
@@ -67,7 +68,7 @@ export type Stagehand = {
   /**
    * A test, or one of the rules around the tests, was still going when
    * another rule took over from it. "waiting": it was put by then, for a
-   * rule it had started with a trigger or a spy, and that rule is the one
+   * rule it had started with a broadcast or a spy, and that rule is the one
    * that was taken over from.
    */
   cut: false | "going" | "waiting";
@@ -378,6 +379,14 @@ export function createWords(
     sender: (turn) => {
       const ref = turn.world.id ?? "";
       return { name: hand.nameOf(ref), id: hand.find(ref)?.id ?? ref, ref };
+    },
+    // A rule that nobody's line started is sent by the game: `{sender}` is
+    // the {Game} there. A script that is run alone has no game to name.
+    starter: () => {
+      const game = hand.find(GAME);
+      return game
+        ? { name: hand.nameOf(game.ref), id: game.id, ref: game.ref }
+        : { name: "The game", id: "The game" };
     },
     things: {
       find(_turn, ref) {

@@ -1,4 +1,4 @@
 when the {Hero} looks at me
   say "You strike a match, and the lamp hums."
-  trigger "visit" with @place = "lamp"
+  broadcast "visit" with @place = "lamp"
 end

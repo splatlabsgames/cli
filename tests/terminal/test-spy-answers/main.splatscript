@@ -10,13 +10,13 @@ end
 
 when "thirsty"
   @drink = the answer to "Tea or coffee?" with "tea", "coffee"
-  trigger "seconds"
+  broadcast "seconds"
 end
 
 when testing "a spy answers for the player"
   @spy = spy on when I start
   @spy.answers = ["Sean", "coffee", "extra"]
-  trigger @spy
+  do @spy
   test "the start was happy" if @spy.happy
   test "it got the name" if @name == "Sean"
   test "it got the drink" if @drink == "coffee"
@@ -30,7 +30,7 @@ end
 when testing "an answer is taken as a typed one is"
   @spy = spy on when I start
   @spy.answers = ["  Ann  ", "1"]
-  trigger @spy
+  do @spy
   test "the name is tidied" if @name == "Ann"
   test "a number picks by its place" if @drink == "tea"
 end
@@ -38,7 +38,7 @@ end
 when testing "the answers are also for a rule it waits for"
   @spy = spy on when "thirsty"
   @spy.answers = ["tea", "yes"]
-  trigger @spy
+  do @spy
   test "the rule was happy" if @spy.happy
   test "its own question was answered" if @drink == "tea"
   test "and the question of the rule it set off" if @more == yes

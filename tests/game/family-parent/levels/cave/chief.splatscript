@@ -1,0 +1,25 @@
+my family = {goblins}
+my name = "the Chief"
+
+when I start
+  parent
+  say "The Chief wakes too."
+end
+
+when the {Hero} talks to me
+  parent
+  parent when I get hurt
+  parent cheer with "goblins"
+  cheer with "chiefs"
+  if {grunt} is in {Family}
+    say "The grunt is family."
+  end
+  repeat for @other in {Siblings}
+    say "A sibling: @other"
+  end
+  do when I start
+end
+
+learn to cheer with @word
+  say "The Chief cheers for @word."
+end

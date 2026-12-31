@@ -1,0 +1,10 @@
+when I start
+  log "working"
+  do when "bell"
+  log "back to work"
+end
+when "bell"
+  log "ding"
+  wait 0.3 seconds
+  log "dong"
+end

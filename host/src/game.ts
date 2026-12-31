@@ -225,7 +225,7 @@ const isBusy = (state: ScriptState<Words> | undefined) =>
     state.telling ||
     state.heard ||
     state.paused ||
-    state.triggering ||
+    state.broadcasting ||
     state.asking ||
     state.loading,
   );

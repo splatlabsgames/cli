@@ -8,7 +8,7 @@ end
 
 when testing "grok wakes as a goblin does"
   @spy = spy on when "wake"
-  trigger @spy
+  do @spy
   test "the family's rule was happy" if @spy.happy
   test "and grok is awake" if @awake
 end
@@ -16,6 +16,6 @@ end
 when testing "grok snores for good"
   @spy = spy on when "snore"
   @spy.timeout = 2
-  trigger @spy
+  do @spy
   test "the snoring was stopped" if @spy.error == "Timed out"
 end

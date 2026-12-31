@@ -24,7 +24,7 @@ when "race"
   end
   if @at == "snowman"
     say "You slap the snowman on the belly. First!"
-    trigger "color found" with @color = "blue"
+    broadcast "color found" with @color = "blue"
   else
     say "Too slow! Penny is there already. Talk to her to try again."
   end

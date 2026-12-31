@@ -1,6 +1,6 @@
 when I start
   @foo = 1
-  trigger "alarm"
+  broadcast "alarm"
   log "\@foo is still @foo"
 end
 

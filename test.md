@@ -8,6 +8,12 @@ this command** (see the next part). What was built before that put
 `when testing` among the command's own words, so it has to move. "Where it
 stands" says what is built, and "In what order" what comes next.
 
+**The words for starting a rule changed after this was built.** `trigger @spy` is
+now `do @spy`, `trigger "alarm"` is `broadcast "alarm"`, and what a message
+brought is `message 1st value`, where this plan has `trigger 1st value`. A spy
+gives its values to any rule, and not only to a `when "alarm"`. The plan below
+keeps the words it was built with. The [README](README.md) has today's.
+
 ## The aim
 
 A script can test itself, and the command runs its tests:

@@ -1,5 +1,5 @@
 {
-  "about": "A test waits, and goes on after a trigger whose rule has a check of its own",
+  "about": "A test waits, and goes on after a broadcast whose rule has a check of its own",
   "seconds": 3,
   "test": true,
   "tested": [
@@ -17,7 +17,7 @@
               "is": "passed"
             },
             {
-              "text": "goes on after a trigger",
+              "text": "goes on after a broadcast",
               "line": 10,
               "is": "passed"
             }

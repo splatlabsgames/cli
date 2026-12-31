@@ -11,7 +11,7 @@ end
 
 when testing "a question with no answer left stops the rule"
   @spy = spy on when I start
-  trigger @spy
+  do @spy
   test "the start wasn't happy" if not @spy.happy
   test "for want of an answer" if @spy.error == "No answer"
   test "the question counts as asked" if @spy.asked.1 == "What is your name?"
@@ -21,7 +21,7 @@ end
 when testing "an answer that is no choice stops the rule"
   @spy = spy on when "drink"
   @spy.answers = ["milk", "tea"]
-  trigger @spy
+  do @spy
   test "the rule wasn't happy" if not @spy.happy
   test "for its wrong answer" if @spy.error == "Wrong answer"
   test "which is used up" if the number of @spy.answers == 1

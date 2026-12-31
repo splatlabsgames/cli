@@ -6,7 +6,7 @@ when the {Hero} talks to me
     speak with "Penny", "done"
   else
     speak with "Penny", "race"
-    trigger "race"
+    broadcast "race"
   end
 end
 

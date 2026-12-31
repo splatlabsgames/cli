@@ -1,0 +1,11 @@
+when I start
+  @waker = sender name
+  say "The bat wakes, sent by @waker."
+end
+
+when the {Hero} looks at me
+  if {bat} is not in {goblins}
+    say "No family for a bat."
+  end
+  do when I start
+end

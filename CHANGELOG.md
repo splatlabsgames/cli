@@ -5,6 +5,34 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs the Splat Script that has new words about messages. `trigger "alarm"` is now
+  `broadcast "alarm"`, `trigger @spy` is `do @spy`, `trigger my family` is `parent`, what
+  a message brought is `message 1st value` and `message @count`, who sent it is
+  `sender name` and `sender id`, and `stop triggering` is `stop the message`. The old
+  words are no longer read. `splat-script-migrate`, which comes with the language,
+  rewrites a script.
+
+- `parent when I get hurt` runs another of the family's rules, by its first line, and
+  `parent cheer` runs the family's own `cheer` where the thing has one too. `{Family}` is
+  a thing's own family after `is in`, and `{Siblings}` is the list of the others in it.
+  Only a thing in a level can be in a family, so these are errors in the game's script,
+  the hero's and a level's, and in a script that is run alone.
+
+- `do when I start` starts one of a script's own rules, by its first line, and waits
+  until it is over.
+
+- Every rule has a sender. A rule that the game starts by itself, like `when I start`,
+  is sent by the game: `{sender}` is the `{Game}` there. A script that is run alone has
+  the name "The game" for it.
+
+- A spy gives its values to any rule. `do @spy with 3` on a `when I start` starts it, and
+  the rule reads them as `message 1st value`. Before, only a `when "alarm"` took them.
+
+- Nothing in a game's folder can be named `sender`, `message target`, `family` or
+  `siblings`, which scripts use already. A name that starts with `trigger` is fine now.
+
+- The same seed gives other chances than it did.
+
 ## 0.10.0 (2026-12-31)
 
 - `splat test --json` writes the results for another program to read, like an editor: each test with its file and line, and how each check went.

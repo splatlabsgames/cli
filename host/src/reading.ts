@@ -22,7 +22,7 @@ import {
   scriptRuleKey,
   type ScriptScopes,
   type ScriptStatement,
-  scriptTriggerIndex,
+  scriptMessageIndex,
   type ScriptTypeIndex,
   scriptVariableSets,
   scriptWindowOpening,
@@ -159,7 +159,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
       owner: ANYONE,
     })),
   ];
-  const triggers = scriptTriggerIndex(all.map(({ source }) => source));
+  const messages = scriptMessageIndex(all.map(({ source }) => source));
   const scopes = familyScopes(splat, plan, sources);
   const contexts = all.map(
     ({
@@ -169,7 +169,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
     }): ScriptReadContext & { owner: ScriptOwner } => ({
       owner,
       sources,
-      triggers,
+      messages,
       ids: idsFor(splat, plan, member),
       ...(member ? { self: member.id } : {}),
       ...(family ? { scopes: { isFamily: true } } : {}),
