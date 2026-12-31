@@ -369,7 +369,7 @@ before the game is kept. The game is kept as it was before the rule.
 ### Options
 
 - `--new` begins again, without what the game kept and wrote. It asks first.
-- `--debug` shows what the scripts `log`, and remarks about their steps, like
+- `--debug` shows what the scripts `log` and `dump`, and remarks about their steps, like
   dividing by 0. Players don't see those.
 - `--level second` begins at that level, to try it out. The game and the hero still
   start first. It neither uses nor changes the kept game.

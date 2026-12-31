@@ -1,0 +1,21 @@
+{
+  "about": "dump writes a value as a script writes it, a long one over several lines",
+  "seconds": 1,
+  "prints": [
+    {
+      "text": "{{\n  name: \"Cellar\",\n  exits: [\"up\", \"down\"],\n  \"Mill door\": {{ locked: yes, key: \"brass\" }},\n}}"
+    },
+    {
+      "text": "[\"up\", \"down\"]"
+    },
+    {
+      "text": "\"\"\"\n  Keep out.\n    That means \"you\".\n  \"\"\""
+    },
+    {
+      "text": "nothing"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

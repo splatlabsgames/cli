@@ -1,0 +1,30 @@
+{
+  "about": "An example on 06-steps",
+  "seconds": 3,
+  "prints": [
+    {
+      "text": "\"Alice\""
+    },
+    {
+      "text": "{{ name: \"Alice\", age: 23, met: no }}"
+    },
+    {
+      "text": "[\"Jan\", \"Feb\", \"Mar\"]"
+    },
+    {
+      "text": "24"
+    },
+    {
+      "text": "nothing"
+    },
+    {
+      "text": "\"ALICE\""
+    },
+    {
+      "text": "Alice"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

@@ -1,0 +1,12 @@
+when I start
+  @name = "Alice"
+  @baker = {{ name: @name, age: 23, met: no }}
+  @months = ["Jan", "Feb", "Mar"]
+  dump @name
+  dump @baker
+  dump @months
+  dump @baker.age + 1
+  dump @nobody
+  dump @name then upper case
+  log "@name"
+end

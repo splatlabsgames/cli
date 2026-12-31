@@ -5,7 +5,13 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
-- It runs Splat Script 0.12.0, in which `local` goes in a rule. `local @count = 0`
+- It runs Splat Script 0.13.0, which has `dump`. `dump @room` writes what a value holds
+  the way a script writes it: words in their quotes, a list in square brackets and a
+  record in two curly brackets, and a long one with a value to a line. It is shown where
+  `log` is: when one script is run, and for a game with `--debug`. This command needed
+  no change to run it.
+
+- `local` goes in a rule, as of Splat Script 0.12.0. `local @count = 0`
   makes `@count` the rule's own until the rule ends. In the five rules for testing, a
   variable that one of them makes `local` is all five's, and is kept from one to the
   next: `before test` can set up what a test needs without changing a variable of the

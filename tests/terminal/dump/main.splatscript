@@ -1,0 +1,15 @@
+when I start
+  @room = {{
+    name: "Cellar",
+    exits: ["up", "down"],
+    "Mill door": {{ locked: yes, key: "brass" }},
+  }}
+  @sign = """
+    Keep out.
+      That means "you".
+    """
+  dump @room
+  dump @room.exits
+  dump @sign
+  dump @never
+end
