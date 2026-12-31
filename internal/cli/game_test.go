@@ -188,6 +188,10 @@ func TestNewerFile(t *testing.T) {
 // a program that is then stopped with no warning leaves nothing to ask of.
 func TestNotGoingOn(t *testing.T) {
 	program := filepath.Join(t.TempDir(), "splat")
+	if runtime.GOOS == "windows" {
+		// Windows only starts a program whose name says it is one.
+		program += ".exe"
+	}
 	if out, err := exec.Command("go", "build", "-o", program, "../../cmd/splat").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
