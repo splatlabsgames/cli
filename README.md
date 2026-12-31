@@ -32,6 +32,7 @@ splat run hello.splatscript     Runs one script
 splat check my-game             Lists the problems, and runs nothing
 splat test my-game              Runs the tests in every script of a folder
 splat test maths.splatscript    Runs the tests in one script
+splat words                     Lists the words for a terminal and a game
 splat format my-game            Formats every script in a folder
 ```
 
@@ -743,6 +744,7 @@ functions.splatscript
 splat test                      Tests every script in the folder you are in
 splat test my-game              Tests every script in that folder
 splat test hero.splatscript     Tests one script
+splat test --line 5 hero.splatscript    Runs only its test that begins on line 5
 ```
 
 A folder is done with the folders in it, in the order of the files' names. Only the
@@ -795,6 +797,37 @@ itself.
 - **A game that is won or lost under a test** stops it. Then the test has failed, and
   says so, unless it was done.
 - **No window is opened.** A window's script is there all the same, and can be tested.
+
+### For an editor
+
+`splat test --json` writes the results for another program to read. Each line is one
+object, written as soon as it is known, and its `is` says what it is:
+
+| `is`      | What it tells                                                                          |
+| --------- | -------------------------------------------------------------------------------------- |
+| `tested`  | How the `tests` of one script went, and the `skipped` checks                           |
+| `problem` | An error in a script, which then isn't tested                                          |
+| `line`    | What a script says or logs, with `--debug`                                             |
+| `end`     | How many tests `passed` and `failed`. It is last, unless the command had to be stopped |
+
+```json
+{"is":"tested","file":"hero.splatscript","tests":[{"name":"hero","file":"hero.splatscript","line":8,"passed":false,"checks":[{"text":"doubles","went":"failed","file":"hero.splatscript","line":10}]}],"skipped":[]}
+{"is":"end","passed":0,"failed":1,"around":0,"notTested":[]}
+```
+
+- A `file` is written from the folder you are in. Lines and columns count from 1.
+- A test's `line` is its `when testing`, which `--line` takes. Its `file` is another than
+  the script's when the test is its family's.
+- A check `went` "passed", "failed", "unchecked" or "skipped". One in a library's
+  function has no `line`.
+- `why` says what else went wrong in a test, and `around` that it isn't a test but
+  `before testing` or `after testing`, which are listed only when they failed.
+
+`splat words --json` writes the words in "Its words" as a vocabulary for
+[`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script), so an
+editor can check scripts made for this command. A few lines about the hero's coins and
+bag need code to be read, like `{Game} give 3 coins to the {Hero}`, and look wrong
+without it.
 
 ## Formatting
 

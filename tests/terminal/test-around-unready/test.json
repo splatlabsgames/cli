@@ -17,6 +17,7 @@
         {
           "script": "main",
           "name": "before testing",
+          "line": 1,
           "around": true,
           "passed": false,
           "checks": [],
@@ -25,6 +26,7 @@
         {
           "script": "main",
           "name": "the first",
+          "line": 11,
           "passed": false,
           "checks": [
             {
@@ -38,6 +40,7 @@
         {
           "script": "main",
           "name": "the second",
+          "line": 16,
           "passed": false,
           "checks": [],
           "why": "It wasn't started: \"before testing\" didn't get done. It was still going after 10 seconds, so it was stopped."

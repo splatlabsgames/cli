@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "a question with no answer left stops the rule",
+          "line": 12,
           "passed": true,
           "checks": [
             {
@@ -35,6 +36,7 @@
         {
           "script": "main",
           "name": "an answer that is no choice stops the rule",
+          "line": 21,
           "passed": true,
           "checks": [
             {
@@ -62,6 +64,7 @@
         {
           "script": "main",
           "name": "a question outside a spy has nobody to answer it",
+          "line": 31,
           "passed": false,
           "checks": [
             {

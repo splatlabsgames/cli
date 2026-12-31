@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "a trigger's rule gets the spy's values as what a trigger brought",
+          "line": 14,
           "passed": true,
           "checks": [
             {
@@ -35,6 +36,7 @@
         {
           "script": "main",
           "name": "values that can't be given start nothing",
+          "line": 24,
           "passed": true,
           "checks": [
             {

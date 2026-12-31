@@ -10,6 +10,7 @@
         {
           "script": "levels/cellar/rat",
           "name": "rat",
+          "line": 13,
           "passed": true,
           "checks": [
             {

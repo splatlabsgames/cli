@@ -5,6 +5,10 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `splat test --json` writes the results for another program to read, like an editor: each test with its file and line, and how each check went.
+- `splat test --line 5 hero.splatscript` runs only the test that begins on that line.
+- `splat words` lists the words this command adds to the language, and `splat words --json` writes them as a vocabulary, so an editor can check scripts made for it.
+
 ## 0.9.0 (2026-12-31)
 
 - It runs Splat Script 0.15.0, in which a spy answers for the player. A test gives a

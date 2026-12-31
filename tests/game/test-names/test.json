@@ -8,6 +8,7 @@
         {
           "script": "game",
           "name": "nothing has started",
+          "line": 7,
           "passed": true,
           "checks": [
             {
@@ -25,6 +26,7 @@
         {
           "script": "game",
           "name": "the game is won",
+          "line": 16,
           "passed": false,
           "checks": [
             {
@@ -38,6 +40,7 @@
         {
           "script": "game",
           "name": "a new game after that",
+          "line": 21,
           "passed": true,
           "checks": [
             {
@@ -55,6 +58,7 @@
         {
           "script": "levels/den/grok",
           "name": "bites",
+          "line": 4,
           "passed": true,
           "checks": [
             {
@@ -67,6 +71,7 @@
         {
           "script": "levels/den/grok",
           "name": "is a goblin",
+          "line": 8,
           "passed": true,
           "checks": [
             {
@@ -79,6 +84,8 @@
         {
           "script": "levels/den/grok",
           "name": "grok",
+          "line": 4,
+          "from": "families/goblins",
           "passed": true,
           "checks": [
             {
@@ -97,6 +104,8 @@
         {
           "script": "levels/den/snik",
           "name": "snik",
+          "line": 4,
+          "from": "families/goblins",
           "passed": true,
           "checks": [
             {
@@ -110,6 +119,8 @@
         {
           "script": "levels/den/snik",
           "name": "bites",
+          "line": 8,
+          "from": "families/goblins",
           "passed": true,
           "checks": [
             {

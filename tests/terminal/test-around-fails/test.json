@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "before testing",
+          "line": 3,
           "around": true,
           "passed": false,
           "checks": [
@@ -21,6 +22,7 @@
         {
           "script": "main",
           "name": "the first",
+          "line": 11,
           "passed": true,
           "checks": [
             {
@@ -43,6 +45,7 @@
         {
           "script": "main",
           "name": "the second",
+          "line": 16,
           "passed": false,
           "checks": [
             {
@@ -65,6 +68,7 @@
         {
           "script": "main",
           "name": "after testing",
+          "line": 24,
           "around": true,
           "passed": false,
           "checks": [

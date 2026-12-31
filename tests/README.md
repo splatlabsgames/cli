@@ -25,7 +25,7 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
 - `only`: the scripts of a game to test, by their files' names without the ending,
   like `["levels/cellar/rat"]`. Without it, all that have a test are tested.
 - `tested`: how that went, for each script that was tested, in that order. Its `tests`
-  each have the `script`, a `name` (its own, or else its script's), whether it `passed`, and its `checks`: the `text`
+  each have the `script`, a `name` (its own, or else its script's), the `line` its rule begins on (and in `from` its family's script, when it is in that one), whether it `passed`, and its `checks`: the `text`
   of a `test if` line, its `line`, and whether it `is` `passed`, `failed` or
   `unchecked`. A check in a library's function has line 0, and one in another script of
   the game has its `script`. A test that failed for another reason says `why`. A

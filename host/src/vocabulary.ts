@@ -17,6 +17,7 @@ import {
   type ScriptOwner,
   scriptWordFits,
   scriptWordOf,
+  vocabularyData,
   wordAt,
   type WordDef,
 } from "@splatlabsgames/splat-script";
@@ -674,3 +675,9 @@ const vocabulary = (windowed: boolean) =>
 export const TERMINAL = vocabulary(false);
 /** And in a game with a window.splatscript, where the window is one more. */
 export const WINDOWED = vocabulary(true);
+
+/**
+ * All of the words, as JSON, for a tool that reads scripts. What it needs a
+ * hook for it can't check: a hook is code.
+ */
+export const WORDS_AS_DATA = JSON.stringify(vocabularyData(WINDOWED));

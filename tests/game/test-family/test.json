@@ -10,6 +10,7 @@
         {
           "script": "levels/den/grok",
           "name": "grok",
+          "line": 7,
           "passed": false,
           "checks": [
             {
@@ -33,6 +34,8 @@
         {
           "script": "levels/den/snik",
           "name": "snik",
+          "line": 3,
+          "from": "families/goblins",
           "passed": false,
           "checks": [
             {

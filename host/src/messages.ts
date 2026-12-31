@@ -46,6 +46,11 @@ export type StartRequest = {
    * one that has a test.
    */
   only?: readonly string[];
+  /**
+   * For "test" of one script: only its test that begins on this line, the
+   * one with that `when testing`. Absent: all of them.
+   */
+  line?: number;
 };
 
 export type GoOnRequest = {
@@ -108,7 +113,11 @@ export type FileAnswer = {
  */
 export type FormatRequest = { do: "format"; source: string };
 
-export type Request = StartRequest | GoOnRequest | KeepRequest | FormatRequest;
+/** Asks for the words this command adds to the language, as data. */
+export type WordsRequest = { do: "words" };
+
+export type Request =
+  StartRequest | GoOnRequest | KeepRequest | FormatRequest | WordsRequest;
 
 export type Problem = {
   /** The script it is in, as in ScriptFile. "" for one that is in none. */
@@ -280,6 +289,10 @@ export type Test = {
   script: string;
   /** What it is called: its own name, or else its script's. */
   name: string;
+  /** The line its rule begins on, the first of them when it has several. */
+  line: number;
+  /** The script that rule is in, when it is the family's (ScriptFile). */
+  from?: string;
   /**
    * It is no test, but the script's `before testing` or its `after testing`,
    * whose words are its `name`. One of them is only listed when it failed,
@@ -322,8 +335,22 @@ export type Kept = { is: "kept"; text: string };
 export type Changed = { is: "changed" };
 /** A script's file as it should be written. */
 export type Formatted = { is: "formatted"; source: string };
+/**
+ * The words this command adds to the language: a vocabulary as JSON, for a
+ * tool that reads scripts, like an editor. Its hooks are code, and so are
+ * not in it.
+ */
+export type WordList = { is: "words"; vocabulary: string };
 /** Something went wrong in here, not in the script. */
 export type Failed = { is: "failed"; why: string };
 
 export type Response =
-  Need | Checked | Refused | Going | Kept | Changed | Formatted | Failed;
+  | Need
+  | Checked
+  | Refused
+  | Going
+  | Kept
+  | Changed
+  | Formatted
+  | WordList
+  | Failed;

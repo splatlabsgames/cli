@@ -23,6 +23,7 @@
         {
           "script": "main",
           "name": "main",
+          "line": 1,
           "passed": true,
           "checks": [
             {

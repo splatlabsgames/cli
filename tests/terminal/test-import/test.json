@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "main",
+          "line": 3,
           "passed": true,
           "checks": [
             {

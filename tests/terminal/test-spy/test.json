@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "the start greets",
+          "line": 6,
           "passed": true,
           "checks": [
             {
@@ -45,6 +46,7 @@
         {
           "script": "main",
           "name": "nothing starts without a spy",
+          "line": 16,
           "passed": true,
           "checks": [
             {

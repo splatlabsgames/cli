@@ -65,6 +65,7 @@
         {
           "script": "main",
           "name": "one that is stopped",
+          "line": 13,
           "passed": false,
           "checks": [],
           "why": "It was still going after 10 seconds, so it was stopped."
@@ -72,6 +73,7 @@
         {
           "script": "main",
           "name": "one that asks",
+          "line": 19,
           "passed": false,
           "checks": [
             {
@@ -90,6 +92,7 @@
         {
           "script": "main",
           "name": "one that ends it all",
+          "line": 26,
           "passed": true,
           "checks": [
             {
@@ -102,6 +105,7 @@
         {
           "script": "main",
           "name": "the last",
+          "line": 32,
           "passed": true,
           "checks": [
             {

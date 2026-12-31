@@ -135,6 +135,16 @@ func (e *Engine) Format(source string) (string, error) {
 	return answer.Source, err
 }
 
+// Words gives the words this command adds to the language: a vocabulary as
+// JSON, for a tool that reads scripts.
+func (e *Engine) Words() (string, error) {
+	answer, err := e.ask(wordsRequest{Do: "words"})
+	if err == nil && answer.Is != words {
+		err = fmt.Errorf("the engine said something odd: %q", answer.Is)
+	}
+	return answer.Vocabulary, err
+}
+
 type startRequest struct {
 	Do string `json:"do"`
 	Start
@@ -153,6 +163,10 @@ type goOnRequest struct {
 }
 
 type keepRequest struct {
+	Do string `json:"do"`
+}
+
+type wordsRequest struct {
 	Do string `json:"do"`
 }
 

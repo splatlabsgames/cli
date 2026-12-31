@@ -27,6 +27,11 @@ type Options struct {
 	Seed int32
 	// Debug shows what the scripts say and log, which a test leaves out.
 	Debug bool
+	// Line is where the only test to run begins, in the one script that is
+	// named. 0 runs them all.
+	Line int
+	// JSON writes it all for another program to read (report.go).
+	JSON bool
 }
 
 const (
@@ -72,6 +77,9 @@ func Path(out *screen.Screen, path string, options Options) int {
 	if err != nil {
 		return scripts.Fail(out, err)
 	}
+	if options.Line > 0 && !one {
+		return scripts.Fail(out, files.Mistake("--line needs the name of one script."))
+	}
 	host, err := engine.New()
 	if err != nil {
 		return scripts.Fail(out, err)
@@ -108,6 +116,7 @@ func (t *tester) test(tested files.Tested) error {
 	defer script.Close()
 	script.Start.Seed = t.options.Seed
 	script.Start.Debug = t.options.Debug
+	script.Start.Line = t.options.Line
 	switch {
 	case tested.Only != "":
 		script.Start.Only = []string{tested.Only}
@@ -130,7 +139,11 @@ func (t *tester) test(tested files.Tested) error {
 		if !t.one && answer.Untested {
 			return nil
 		}
-		script.Show(t.out, answer.Problems)
+		if t.options.JSON {
+			t.tellProblems(script, answer.Problems)
+		} else {
+			script.Show(t.out, answer.Problems)
+		}
 		t.code = max(t.code, 1)
 		t.broken = append(t.broken, files.Short(script.ShownPath(strings.TrimSuffix(nameOf(script, tested), "/"))))
 		return nil
@@ -182,6 +195,12 @@ func nameOf(script *scripts.Script, tested files.Tested) string {
 // A test doesn't clear the screen or move about on it.
 func (t *tester) show(lines []engine.Line) {
 	for _, line := range lines {
+		if t.options.JSON {
+			if line.Kind != "clear" && line.Kind != "cursor" {
+				t.tell(jsonLine{Is: "line", Kind: line.Kind, Text: line.Text})
+			}
+			continue
+		}
 		switch line.Kind {
 		case "out":
 			if line.Parts != nil {
@@ -231,24 +250,26 @@ func (t *tester) report(script *scripts.Script, tested engine.Tested) {
 		return
 	}
 	shown := func(name string) string { return files.Short(script.Shown(name)) }
+	if t.options.JSON {
+		for _, test := range tested.Tests {
+			t.count(test)
+		}
+		t.tellTested(tested, shown)
+		return
+	}
 	if t.shown {
 		t.out.Say("")
 	}
 	t.shown = true
 	t.out.Say(shown(tested.Tests[0].Script))
 	for _, test := range tested.Tests {
+		t.count(test)
 		if test.Passed {
 			if test.Around {
 				continue
 			}
-			t.passed++
 			t.out.SayParts(marked("  ", "passed", "green", "  "+test.Name))
 			continue
-		}
-		if test.Around {
-			t.around++
-		} else {
-			t.failed++
 		}
 		t.out.SayParts(marked("  ", "failed", "red", "  "+test.Name))
 		if test.Why != "" {
@@ -263,9 +284,26 @@ func (t *tester) report(script *scripts.Script, tested engine.Tested) {
 	}
 }
 
+// count adds a test to the ones so far.
+func (t *tester) count(test engine.Test) {
+	switch {
+	case test.Passed && !test.Around:
+		t.passed++
+	case !test.Passed && test.Around:
+		t.around++
+	case !test.Passed:
+		t.failed++
+	}
+}
+
 // end writes how many tests passed and failed, and gives the exit code.
 func (t *tester) end(path string) int {
+	if t.options.Line > 0 && t.code == 0 && t.passed+t.failed+t.around == 0 {
+		return scripts.Fail(t.out, files.Mistake(fmt.Sprintf("No test begins on line %d of %s. %s", t.options.Line, path, whatItIs)))
+	}
 	switch {
+	case t.options.JSON:
+		t.tell(jsonEnd{Is: "end", Passed: t.passed, Failed: t.failed, Around: t.around, NotTested: append([]string{}, t.broken...)})
 	case t.passed+t.failed > 0:
 		t.out.Say("")
 		t.out.Say(summary(t.passed, t.failed, t.around))
@@ -276,7 +314,7 @@ func (t *tester) end(path string) int {
 	default:
 		t.out.Say(fmt.Sprintf("There are no tests in %s. %s", files.ShownFolder(path), whatItIs))
 	}
-	if !t.one && len(t.broken) > 0 {
+	if !t.options.JSON && !t.one && len(t.broken) > 0 {
 		whose := "its"
 		if len(t.broken) > 1 {
 			whose = "their"

@@ -22,6 +22,7 @@
         {
           "script": "game",
           "name": "game",
+          "line": 7,
           "passed": true,
           "checks": [
             {

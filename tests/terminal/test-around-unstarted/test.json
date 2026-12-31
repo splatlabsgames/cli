@@ -23,6 +23,7 @@
         {
           "script": "main",
           "name": "the first",
+          "line": 6,
           "passed": false,
           "checks": [
             {
@@ -36,6 +37,7 @@
         {
           "script": "main",
           "name": "the second",
+          "line": 11,
           "passed": false,
           "checks": [],
           "why": "It wasn't started: \"before test\" didn't get done. It asked a question, and nobody answers in a test."

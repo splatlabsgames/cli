@@ -8,6 +8,7 @@
         {
           "script": "game",
           "name": "game",
+          "line": 5,
           "passed": false,
           "checks": [
             {
@@ -26,6 +27,7 @@
         {
           "script": "levels/den/grok",
           "name": "grok",
+          "line": 7,
           "passed": false,
           "checks": [
             {
@@ -49,6 +51,7 @@
         {
           "script": "levels/den/level",
           "name": "level",
+          "line": 1,
           "passed": false,
           "checks": [
             {
@@ -67,6 +70,8 @@
         {
           "script": "levels/den/snik",
           "name": "snik",
+          "line": 3,
+          "from": "families/goblins",
           "passed": false,
           "checks": [
             {
@@ -91,6 +96,7 @@
         {
           "script": "window",
           "name": "window",
+          "line": 8,
           "passed": true,
           "checks": [
             {

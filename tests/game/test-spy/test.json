@@ -13,6 +13,7 @@
         {
           "script": "levels/den/grok",
           "name": "grok wakes as a goblin does",
+          "line": 9,
           "passed": true,
           "checks": [
             {
@@ -36,6 +37,7 @@
         {
           "script": "levels/den/grok",
           "name": "grok snores for good",
+          "line": 16,
           "passed": true,
           "checks": [
             {

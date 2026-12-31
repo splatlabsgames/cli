@@ -192,27 +192,43 @@ export type Written = {
   name?: string;
   /** The script it is written in: the subject's own, or its family's. */
   from: Source;
+  /** The lines its rules begin on. */
+  lines: number[];
 };
+
+/** The one test that is wanted: the script it is in, and its rule's line. */
+export type Place = { file: string; line: number };
 
 /**
  * A script's tests, in the order they are written: one for each name a
  * `when testing` rule has, and one for those with none. A thing's own come
  * before its family's, and one of its own stands for its family's with the
- * same name, as its rules do in a game.
+ * same name, as its rules do in a game. `at` picks one of them.
  */
-export function testsOf(read: readonly Source[]): Written[] {
+export function testsOf(read: readonly Source[], at?: Place): Written[] {
   const tests: Written[] = [];
   for (const from of read)
     for (const rule of from.parsed.rules.filter(isTest)) {
       const name = nameOf(rule);
-      if (!tests.some((test) => test.name === name))
-        tests.push({ ...(name === undefined ? {} : { name }), from });
+      const known = tests.find((test) => test.name === name);
+      if (!known)
+        tests.push({
+          ...(name === undefined ? {} : { name }),
+          from,
+          lines: [rule.event.line],
+        });
+      else if (known.from === from) known.lines.push(rule.event.line);
     }
-  return tests;
+  return at
+    ? tests.filter(
+        ({ from, lines }) => from.file === at.file && lines.includes(at.line),
+      )
+    : tests;
 }
 
 /** Whether a script has a test. */
-export const hasTest = (read: readonly Source[]) => testsOf(read).length > 0;
+export const hasTest = (read: readonly Source[], at?: Place) =>
+  testsOf(read, at).length > 0;
 
 /** The part of a script that has one of the rules around its tests, if any has. */
 const whereIs = (read: readonly Source[], rule: TestRule) =>
@@ -311,13 +327,15 @@ export function both(one: Run | undefined, other: Run): Run {
  * have taken the other side of an `if`. A line that ran in another script
  * counts for the test too: `other` finds that script, by who it is.
  * `before testing` and `after testing` are listed like a test when one
- * failed, and not when it went well.
+ * failed, and not when it went well. `at` is the one test that was wanted,
+ * and then what the others would have made run isn't said to be skipped.
  */
 export function testedOf(
   who: string,
   read: readonly Source[],
   went: Went,
   other: (who: string) => Source | undefined = () => undefined,
+  at?: Place,
 ): Tested {
   const { file } = read[0]!;
   const how = (passed: boolean) => (passed ? "passed" : "failed");
@@ -341,6 +359,7 @@ export function testedOf(
   const skipped = lines
     .filter(
       ({ from, under, text }) =>
+        !at &&
         from.file === file &&
         !under &&
         !runs.some(({ ran }) => ran.get(who)?.has(text)),
@@ -352,6 +371,7 @@ export function testedOf(
    */
   const listed = (
     name: string,
+    begins: { line: number; from: Source },
     run: Run,
     own: (line: Written) => boolean,
     around = false,
@@ -397,6 +417,8 @@ export function testedOf(
     return {
       script: file,
       name,
+      line: begins.line,
+      ...(begins.from.file === file ? {} : { from: begins.from.file }),
       ...(around ? { around } : {}),
       passed:
         run.why === undefined && checks.every((check) => check.is === "passed"),
@@ -405,18 +427,29 @@ export function testedOf(
     };
   };
   /** One of the two rules around all the tests, when it didn't go well. */
-  const around = (rule: TestRule, run: Run | undefined): Test[] =>
-    run
-      ? [
-          listed(wordsOf(rule), run, (line) => isUnder(rule, line), true),
-        ].filter(({ passed }) => !passed)
-      : [];
-  const tests = testsOf(read).flatMap((test, at): Test[] => {
-    const run = went.tests[at];
+  const around = (rule: TestRule, run: Run | undefined): Test[] => {
+    const from = whereIs(read, rule);
+    if (!run || !from) return [];
+    const { line } = from.parsed.rules.find(
+      ({ event }) => event.word === rule,
+    )!.event;
+    return [
+      listed(
+        wordsOf(rule),
+        { line, from },
+        run,
+        (each) => isUnder(rule, each),
+        true,
+      ),
+    ].filter(({ passed }) => !passed);
+  };
+  const tests = testsOf(read, at).flatMap((test, index): Test[] => {
+    const run = went.tests[index];
     if (!run) return [];
     return [
       listed(
         test.name ?? file.split("/").at(-1)!,
+        { line: test.lines[0]!, from: test.from },
         run,
         (line) =>
           (line.under?.rule === TESTING &&

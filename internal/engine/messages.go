@@ -40,6 +40,9 @@ type Start struct {
 	// Only are the scripts of a game to test, by name. Nil is every one that
 	// has a test.
 	Only []string `json:"only,omitempty"`
+	// Line is where the one test to run begins, in the one script that is
+	// tested. 0 is all of its tests.
+	Line int `json:"line,omitempty"`
 }
 
 // Turn is what a script is given to go on.
@@ -165,6 +168,10 @@ type Test struct {
 	// Script is the one it is in, by the name an import would use.
 	Script string `json:"script"`
 	Name   string `json:"name"`
+	// Line is where its rule begins, and From the script that is in, when it
+	// is the family's. "" when it isn't.
+	Line int    `json:"line"`
+	From string `json:"from,omitempty"`
 	// Around says that it is no test, but the script's "before testing" or
 	// its "after testing", whose words are its Name. One of them is only
 	// listed when it failed, and isn't counted as a test.
@@ -243,7 +250,9 @@ const (
 	Changed = "changed"
 	// formatted is a script's file laid out the standard way.
 	formatted = "formatted"
-	failed    = "failed"
+	// words are the ones this command adds to the language.
+	words  = "words"
+	failed = "failed"
 )
 
 // Answer is what the game host says back. Is tells which fields it has.
@@ -287,5 +296,7 @@ type Answer struct {
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.
 	Source string `json:"source"`
-	Why    string `json:"why"`
+	// Vocabulary is JSON, for Words.
+	Vocabulary string `json:"vocabulary"`
+	Why        string `json:"why"`
 }

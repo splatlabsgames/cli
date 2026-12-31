@@ -8,6 +8,7 @@
         {
           "script": "main",
           "name": "the alarm rings",
+          "line": 10,
           "passed": false,
           "checks": [
             {

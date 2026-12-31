@@ -16,6 +16,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/run"
 	"github.com/splatlabsgames/cli/internal/screen"
 	"github.com/splatlabsgames/cli/internal/test"
+	"github.com/splatlabsgames/cli/internal/words"
 )
 
 // Version is set when a release is built.
@@ -35,6 +36,7 @@ const help = `splat runs games written in Splat Script.
   splat check my-game             Lists the problems, and runs nothing
   splat test my-game              Runs the tests in every script of a folder
   splat test maths.splatscript    Runs the tests in a script: "when testing"
+  splat words                     Lists the words for a terminal and a game
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
   splat help                      Shows this
@@ -51,6 +53,10 @@ Options for run and test:
                           same ones every time anyway, as if this were 1
   --debug                 Shows what a game's scripts log, and in a test what
                           the scripts say too
+Options for test:
+  --line 5                Runs one test of a script: the one that begins there
+Options for test and words:
+  --json                  Writes it for another program to read, like an editor
 Options for run:
   --new                   Begins again, without what the game kept and wrote
   --level second          Begins at that level, to try it out
@@ -82,13 +88,19 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fine
 	}
 	switch asked.command {
-	case "run", "check", "test":
+	case "run", "check", "test", "words":
 	case "format":
 		if asked.onlyRun != "" {
 			return wrong("%s is only for run.", asked.onlyRun)
 		}
 		if asked.runOrTest != "" {
 			return wrong("%s is only for run and test.", asked.runOrTest)
+		}
+		if asked.onlyTest != "" {
+			return wrong("%s is only for test.", asked.onlyTest)
+		}
+		if asked.json {
+			return wrong("--json is only for test and words.")
 		}
 		if asked.disable != nil {
 			return wrong("--disable is only for run, check and test.")
@@ -108,6 +120,25 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	if asked.check {
 		return wrong("--check is only for format.")
+	}
+	if asked.command != "test" && asked.onlyTest != "" {
+		return wrong("%s is only for test.", asked.onlyTest)
+	}
+	if asked.command == "words" {
+		switch {
+		case asked.onlyRun != "":
+			return wrong("%s is only for run.", asked.onlyRun)
+		case asked.runOrTest != "":
+			return wrong("%s is only for run and test.", asked.runOrTest)
+		case asked.disable != nil:
+			return wrong("--disable is only for run, check and test.")
+		case len(asked.paths) > 0:
+			return wrong("words needs no name after it.")
+		}
+		return words.List(out, asked.json)
+	}
+	if asked.command != "test" && asked.json {
+		return wrong("--json is only for test and words.")
 	}
 	if len(asked.paths) > 1 {
 		return wrong("Only one script or folder can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
@@ -131,7 +162,7 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		if asked.seed != nil {
 			seed = *asked.seed
 		}
-		return test.Path(out, path, test.Options{Disable: asked.disable, Seed: seed, Debug: asked.debug})
+		return test.Path(out, path, test.Options{Disable: asked.disable, Seed: seed, Debug: asked.debug, Line: asked.line, JSON: asked.json})
 	}
 	seed := rand.Int32()
 	if asked.seed != nil {
@@ -159,9 +190,12 @@ type request struct {
 	check         bool
 	level         string
 	help, version bool
-	// onlyRun is an option that was given and is only for run, and runOrTest
-	// one that is for run and for test.
-	onlyRun, runOrTest string
+	// line is where the one test to run begins. 0 is every test.
+	line int
+	json bool
+	// onlyRun is an option that was given and is only for run, onlyTest one
+	// that is for test, and runOrTest one that is for both.
+	onlyRun, onlyTest, runOrTest string
 }
 
 // parse reads the words of the command line. Options can go anywhere. After
@@ -206,6 +240,18 @@ func parse(args []string) (request, error) {
 			asked.debug, asked.runOrTest = true, name
 		case "--no-window":
 			asked.noWindow, asked.onlyRun = true, name
+		case "--json":
+			asked.json = true
+		case "--line":
+			text, err := next("the number of a line")
+			if err != nil {
+				return asked, err
+			}
+			line, err := strconv.Atoi(text)
+			if err != nil || line < 1 {
+				return asked, fmt.Errorf("--line needs the number of a line, not %q.", text)
+			}
+			asked.line, asked.onlyTest = line, name
 		case "--level":
 			level, err := next("the name of a level")
 			if err != nil {

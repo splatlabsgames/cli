@@ -99,6 +99,8 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   A test that was stopped ends its game without a `tested`, once its `after test` and
   the script's `after testing` have had their go. The answer has `again`, and the
   script's other tests run in the next game, which starts with `before testing` again.
+- **Editors read `splat test --json`,** which is in `internal/test/report.go`. The VS Code
+  extension does, and people don't update both at once: add to it, and take nothing away.
 - **The host stops what a stopped test was doing**, as the next rule starts: its rule,
   those going beside it, and what it asked. The language has no word for that, and
   needs none: it is what a tool that tests does, like not answering.

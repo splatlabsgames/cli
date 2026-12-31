@@ -16,7 +16,7 @@ import type {
 } from "./messages";
 import { isError, type Read, readFolder, readScript } from "./reading";
 import { hasTest, readSubject, type Subject, subjectsOf } from "./testing";
-import { ownerOf } from "./vocabulary";
+import { ownerOf, WORDS_AS_DATA } from "./vocabulary";
 
 export type Host = { ask(request: Request): Response };
 
@@ -59,13 +59,17 @@ export function createHost(): Host {
               problems: errors,
               ...(hasTests(read, request.only) ? {} : { untested: true }),
             };
-          const { seed, ticksPerSecond, debug = false } = request;
+          const { seed, ticksPerSecond, debug = false, line } = request;
+          const file = request.only?.[0] ?? request.script?.name;
           const options = {
             sources: read.sources,
             seed,
             ticksPerSecond,
             debug,
             testing: true,
+            ...(line === undefined || file === undefined
+              ? {}
+              : { at: { file, line } }),
             // No window is opened, but its script is there for the others.
             ...(read.window ? { window: read.window } : {}),
           };
@@ -87,6 +91,8 @@ export function createHost(): Host {
             : { is: "failed", why: "No script has started." };
         case "format":
           return { is: "formatted", source: formatFile(request.source) };
+        case "words":
+          return { is: "words", vocabulary: WORDS_AS_DATA };
         default:
           return { is: "failed", why: "That isn't a request." };
       }

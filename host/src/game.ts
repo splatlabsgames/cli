@@ -40,6 +40,7 @@ import {
   both,
   hasRule,
   hasTest,
+  type Place as TestPlace,
   type Ran,
   readSubject,
   type Source,
@@ -95,6 +96,8 @@ export type GameOptions = {
   testing?: boolean;
   /** The one of a game's scripts that is tested. */
   subject?: Subject;
+  /** The only test to run, when it isn't all of them. */
+  at?: TestPlace;
   /**
    * How the script's tests went so far, to which each one that is over is
    * added. The game starts with the first test that isn't in it.
@@ -269,7 +272,7 @@ export function test(
   const subjects: (Subject | undefined)[] =
     "levels" in what
       ? subjectsOf(what, only).filter((subject) =>
-          hasTest(readSubject(splat, subject, options.sources)),
+          hasTest(readSubject(splat, subject, options.sources), options.at),
         )
       : [undefined];
   let at = 0;
@@ -920,7 +923,7 @@ function play(
   const idle = () =>
     !world.happened[subject!.ref]?.length && !isBusy(stage.state(subject!.ref));
   /** The script's tests, and how those that are over went. */
-  const tests = read ? testsOf(read) : [];
+  const tests = read ? testsOf(read, options.at) : [];
   const went: Went = options.went ?? { tests: [] };
   /** The one of the five rules that is going, once the first has started. */
   let phase: TestRule | undefined;
@@ -952,7 +955,7 @@ function play(
    */
   function test(request: GoOnRequest): Going {
     const report = () => {
-      tested = testedOf(`{${subject!.ref}}`, read!, went, other);
+      tested = testedOf(`{${subject!.ref}}`, read!, went, other, options.at);
       over = { code: tested.tests.every(({ passed }) => passed) ? 0 : 1 };
     };
     /** The `test if` lines that ran since this was last asked. */
