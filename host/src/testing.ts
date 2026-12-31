@@ -4,6 +4,7 @@
  */
 import {
   eachScriptStatement,
+  SCRIPT_CORE_WORDS,
   type ParsedScript,
   scriptIdKey,
   type ScriptOwner,
@@ -15,8 +16,11 @@ import { membersOf, type Plan } from "./folder";
 import type { Check, Tested } from "./messages";
 import { ANYONE, ownerOf } from "./vocabulary";
 
-/** The rule a test is, by its word's id (vocabulary.ts): `when testing`. */
-export const TESTING = "testing";
+/**
+ * The rule a test is, `when testing`, by the id of the language's word for
+ * it. The word is the language's: this command only starts its rule.
+ */
+export const TESTING = SCRIPT_CORE_WORDS.testing.id;
 
 /** How long a test can go on, in the game's own time. */
 export const TEST_SECONDS = 10;

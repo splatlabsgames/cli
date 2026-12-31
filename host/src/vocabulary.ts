@@ -86,20 +86,6 @@ const STARTS: readonly WordDef[] = [
   },
 ];
 
-/**
- * The rule that "splat test" starts, in any script. Nothing else starts it:
- * to a game that is played, it isn't there.
- */
-const TESTS: readonly WordDef[] = [
-  {
-    id: "testing",
-    kind: "event",
-    patterns: ["when testing"],
-    example: "when testing",
-    help: "When “splat test” tests the script. Put the “test if” lines here.",
-  },
-];
-
 const HAPPENS: readonly WordDef[] = [
   {
     id: "talked_to",
@@ -647,7 +633,6 @@ const vocabulary = (windowed: boolean) =>
     words: [
       windowed ? whenStart("window") : whenStart(),
       ...STARTS,
-      ...TESTS,
       ...HAPPENS,
       ...TALKS,
       ...SETTINGS,

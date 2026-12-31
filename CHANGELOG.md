@@ -5,6 +5,11 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs Splat Script 0.11.0, in which `when testing` is a word of the language's own.
+  It was a word of this command's before, so only `splat` knew it. A script with a test
+  is written and tested as it was. A library that has a test no longer gets the warning
+  that only its functions come in.
+
 ## 0.6.0 (2026-12-31)
 
 - `splat test maths.splatscript` runs the test a script has of itself: a rule that

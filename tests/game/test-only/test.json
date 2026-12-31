@@ -4,7 +4,6 @@
   "seconds": 5,
   "test": true,
   "only": ["levels/cellar/rat"],
-  "problems": ["hero:1 warning import.only-functions"],
   "tested": [
     {
       "tests": [

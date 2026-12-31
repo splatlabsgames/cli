@@ -79,6 +79,10 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   the thread it started on. The game is played on another while a window is open.
 - **A test that plays a game with a window uses `--no-window`**, or it would open one
   on the computer it runs on.
+- **The words for testing are the language's.** `when testing` and the rules around
+  it are in [splat-script](https://github.com/splatlabsgames/splat-script), with their
+  part of the specification. This command has no word of its own for testing, and gets
+  none: a new one goes in the language first, and comes here with its next version.
 - **`splat test` is a game that starts one rule.** `internal/test` asks the host to
   `test` and not to `start`, and `host/src/game.ts` then tells the script that it is
   `testing` where it would have started it. `host/src/testing.ts` makes the list from

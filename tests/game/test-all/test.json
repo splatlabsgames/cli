@@ -2,7 +2,6 @@
   "about": "Each script of a game that has a test is tested in a game of its own, which doesn't start",
   "seconds": 20,
   "test": true,
-  "problems": ["hero:1 warning import.only-functions"],
   "tested": [
     {
       "tests": [

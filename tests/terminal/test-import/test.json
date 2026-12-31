@@ -2,7 +2,6 @@
   "about": "A check in a library's function counts for the test that calls it, and the library's own test doesn't run",
   "seconds": 1,
   "test": true,
-  "problems": ["main:1 warning import.only-functions"],
   "tested": [
     {
       "tests": [
