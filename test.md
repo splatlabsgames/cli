@@ -84,6 +84,13 @@ this plan weighed that before, it no longer counts.
   words changed.
 - **Released, in 0.8.0:** this command's half of step 8, with the language
   at 0.14.0.
+- **Written, and committed:** the scripting guide's Testing page, in the
+  chickensplat repo, on 2026-12-31. With it: the link left in "Getting
+  started", the two pages after it moved one on, the table in "Every word",
+  the guide's part on `local`, which still said it was only for functions,
+  the page's picture, and the links to the part that moved, the blog post's
+  among them. Splat Labs was raised to the language 0.14.0 and the vocabulary
+  0.12.0 for it, and that raise is committed and pushed there.
 - **Not built:** the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
@@ -967,7 +974,12 @@ page. A page's place comes from `order` in its front matter.
   as the builder's help buttons and two other pages point at them.
 - **What is new is added:** `when testing`, the four rules around it, `local`,
   spies and their record, and `splat test`.
-- **"Every word"** gets the new words too.
+- **"Every word"** gets the new words too. **Found out:** its tables are made
+  from the Splat Labs vocabulary's word list, and the vocabulary keeps the
+  five rules and the spy out of that list on purpose, as no game starts them.
+  That list is also what the builder's script window offers. So the page got
+  a short table of its own under the made ones, "Words only for testing",
+  written by hand, and the vocabulary is as it was.
 
 **Proposed:**
 
