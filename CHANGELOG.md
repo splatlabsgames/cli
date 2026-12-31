@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.8.0 (2026-12-31)
+
 - It runs Splat Script 0.14.0, which has spies. In a rule for testing,
   `@spy = spy on when I start` makes a spy on one of the script's other rules, and
   `trigger @spy` starts that rule and waits until it is over. Then the spy says how it
