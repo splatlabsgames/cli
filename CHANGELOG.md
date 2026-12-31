@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.6.0 (2026-12-31)
+
 - `splat test maths.splatscript` runs the test a script has of itself: a rule that
   begins with `when testing`, which nothing else starts. Each `test if` line in it is a
   check. The test passes when every one ran and was true, and the command ends with
