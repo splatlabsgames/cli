@@ -82,8 +82,8 @@ this plan weighed that before, it no longer counts.
 - **Renamed on 2026-12-31,** at Sean's word: what was built as a mock,
   `@m = mock when I start`, is a spy, `@spy = spy on when I start`. Only the
   words changed.
-- **Built here, and committed:** this command's half of step 8, with the
-  language at 0.14.0.
+- **Released, in 0.8.0:** this command's half of step 8, with the language
+  at 0.14.0.
 - **Not built:** the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
@@ -880,11 +880,13 @@ In [splatscript.com](https://splatscript.com)'s own repo:
 
 - **The specification** is copied there by `pnpm spec`, once the new version is
   out.
-- **The manual** has a page for each word. `test`, `local` and `trigger` have
-  one already, and each needs the new part. New pages: `spy on`, `when testing`,
-  `before test`, `after test`, `before testing` and `after testing`.
-  `pnpm manual:check` runs every example, so the site needs the new versions of
-  the language and of this command first.
+- **The manual** has a page for each word. **Written, and live since
+  2026-12-31:** new pages for `spy on`, `when testing`, `before test`,
+  `after test`, `before testing` and `after testing`, and the new parts in
+  `test`, `local` and `trigger`. The page for `local` still said it was an
+  error outside a function, which 0.12.0 had changed. `pnpm manual:check`
+  could only play an example, so it got one more form, "Tested, it says:",
+  which runs an example's tests with `splat test`.
 
 ### Tutorials
 
@@ -893,7 +895,13 @@ needs a poster picture, 1200 by 675, which is also what shows when it is
 shared, and a picture of its tests running in a terminal
 (`assets/tutorials/<slug>-run.webp`).
 
-**Proposed:** three, in this order.
+**Written, and live since 2026-12-31:** one tutorial, at Sean's word, and
+not the three below: "Put it to the test", the 17th, at
+`/tutorial/put-it-to-the-test/`. It has what the three would have had, but
+for `local`. The site took in the language 0.14.0 with its specification,
+the highlighter 0.12.0 and this command 0.8.0 with it.
+
+**Proposed before that:** three, in this order.
 
 1. **Test a function.** `when testing`, `test if`, and `splat test`. What
    passed, failed and not checked look like.
@@ -930,7 +938,14 @@ test, then `before test` and `after test`, then a spy on a rule. It links to
 the tutorials for the rest. It comes out with the release that has spies, so
 nothing in it is still to come.
 
-**To find out:** how the blog goes live.
+**Written, and live since 2026-12-31:** "New in Splat Script: Scripts That
+Test Themselves", `_posts/2026-12-31-scripts-that-test-themselves.md`, with
+its picture, the picture's source and its prompt. It follows one script
+about a hero's hearts, and links to the tutorial.
+
+**Found out:** the blog goes live when chickensplat's `main` is pushed. The
+post was there about two minutes after the push. Nothing in the repo says
+so.
 
 ### The scripting guide on Splat Labs
 
