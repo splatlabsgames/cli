@@ -1,0 +1,10 @@
+my family = {goblins}
+my @bite = 2
+
+when testing "bites"
+  test "grok bites harder" if @bite == 2
+end
+
+when testing "is a goblin"
+  test "has a goblin's health" if my health == 3
+end

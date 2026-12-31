@@ -244,12 +244,18 @@ export type Going = {
    */
   cursor?: true;
   /**
-   * After "test": how the test of one script went, as it is over. A game has
-   * one for each script that is tested. When none of them has a test, it
-   * has one with no tests in it. What the script wrote to files is gone from
-   * here on.
+   * After "test": how the tests of one script went, as they are over. A game
+   * has one for each script that is tested. When none of them has a test,
+   * it has one with no tests in it. What the script wrote to files is gone
+   * from here on.
    */
   tested?: Tested;
+  /**
+   * After "test": the script's tests go on in a new game, as one of them
+   * left the last game so that it couldn't be gone on with. What the script
+   * wrote to files is gone from here on.
+   */
+  again?: true;
 };
 
 /** One `test if` line, and how it went. */
@@ -264,11 +270,14 @@ export type Check = {
   is: "passed" | "failed" | "unchecked";
 };
 
-/** One test, which is a `when testing` rule, and all that it checked. */
+/**
+ * One test, and all that it checked: a script's rules for `when testing`
+ * with one name, or those with none.
+ */
 export type Test = {
   /** The script it is in, as in ScriptFile. */
   script: string;
-  /** What it is called: its script's name. */
+  /** What it is called: its own name, or else its script's. */
   name: string;
   /** Every check ran and was true, and nothing else went wrong. */
   passed: boolean;

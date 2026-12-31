@@ -1,0 +1,10 @@
+my health = 3
+my @bite = 1
+
+when testing
+  test "a goblin has health" if my health == 3
+end
+
+when testing "bites"
+  test "a goblin bites" if @bite == 1
+end

@@ -34,7 +34,7 @@ const help = `splat runs games written in Splat Script.
   splat run hello.splatscript     Runs one script
   splat check my-game             Lists the problems, and runs nothing
   splat test my-game              Runs the tests in every script of a folder
-  splat test maths.splatscript    Runs the test in a script: "when testing"
+  splat test maths.splatscript    Runs the tests in a script: "when testing"
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
   splat help                      Shows this

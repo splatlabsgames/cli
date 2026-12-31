@@ -18,17 +18,17 @@ a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has
   for `thinks`.
 - `level`: the level to begin a game at.
 - `debug`: whether a game shows what its scripts log.
-- `test`: true when it is run as `splat test` runs it, and not played: only a
-  `when testing` rule is started. In a game, each script that has one is tested in a
-  game of its own, in the order of their files' names.
+- `test`: true when it is run as `splat test` runs it, and not played: only the
+  `when testing` rules are started, one test after the other. In a game, each script
+  that has one is tested in a game of its own, in the order of their files' names.
 - `only`: the scripts of a game to test, by their files' names without the ending,
   like `["levels/cellar/rat"]`. Without it, all that have a test are tested.
 - `tested`: how that went, for each script that was tested, in that order. Its `tests`
-  each have the `script`, a `name`, whether it `passed`, and its `checks`: the `text`
+  each have the `script`, a `name` (its own, or else its script's), whether it `passed`, and its `checks`: the `text`
   of a `test if` line, its `line`, and whether it `is` `passed`, `failed` or
   `unchecked`. A check in a library's function has line 0, and one in another script of
   the game has its `script`. A test that failed for another reason says `why`.
-  `skipped` has the checks under other rules that the test never got to. A script or a
+  `skipped` has the checks under other rules that no test got to. A script or a
   game with no test has one, with no `tests` in it. When there is no `tested`, it wasn't
   tested.
 - `problems`: what checking it finds, in order, as the script, line and problem:

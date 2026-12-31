@@ -24,6 +24,8 @@ func TestTest(t *testing.T) {
 		"asks.splatscript":     "when testing\n  @name = the typed answer to \"Who?\"\n  test \"has a name\" if @name == \"Ada\"\nend\n",
 		"forever.splatscript":  "when testing\n  repeat forever\n    wait 1 second\n  end\nend\n",
 		"files.splatscript":    "when testing\n  write the json of 5 to \"n.json\"\n  @n = the json of \"n.json\"\n  test \"reads what it wrote\" if @n == 5\n  @t = the text of \"notes.txt\"\n  test \"reads a file\" if @t == \"Hello\"\n  @kept = the json of \"kept.json\"\n  test \"doesn't read what a game kept\" if @kept == nothing\nend\n",
+		"names.splatscript":    "my @n = 0\n\nwhen testing \"counts up\"\n  @n = @n + 1\n  write the json of @n to \"n.json\"\n  test if @n == 1\nend\n\nwhen testing\n  @was = the json of \"n.json\"\n  test \"goes on from the last\" if @n == 1 and @was == 1\n  wait 20 seconds\nend\n\nwhen testing \"begins again\"\n  @was = the json of \"n.json\"\n  test if @n == 0\n  test \"its files are gone\" if @was == nothing\n  test \"fails\" if @n == 1\nend\n",
+		"twice.splatscript":    "when testing \"same\"\n  test \"first\" if 1 == 1\nend\n\nwhen testing \"same\"\n  test \"second\" if 1 == 2\nend\n",
 		"notes.txt":            "Hello",
 		".save/kept.json":      "7",
 		"lib/more.splatscript": start(`say "Hi"`),
@@ -47,6 +49,15 @@ func TestTest(t *testing.T) {
 			"            not checked  has a name (line 3)\n\n1 test: 1 failed\n"},
 		{args: "test forever.splatscript", code: 1, out: "forever.splatscript\n  failed  forever\n" +
 			"            It was still going after 10 seconds, so it was stopped.\n\n1 test: 1 failed\n"},
+		{args: "test names.splatscript", code: 1, out: "names.splatscript\n  passed  counts up\n  failed  names\n" +
+			"            It was still going after 10 seconds, so it was stopped.\n" +
+			"            passed       goes on from the last\n" +
+			"  failed  begins again\n" +
+			"            passed       @n == 0\n" +
+			"            passed       its files are gone\n" +
+			"            failed       fails (line 19)\n\n3 tests: 1 passed, 2 failed\n"},
+		{args: "test twice.splatscript", out: "twice.splatscript\n  passed  same\n\n1 test: 1 passed\n"},
+		{args: "check twice.splatscript", has: "There's already a"},
 		{args: "test none.splatscript", out: "none.splatscript has no tests. A test is a rule that begins with: when testing\n"},
 		{args: "test files.splatscript", out: "files.splatscript\n  passed  files\n\n1 test: 1 passed\n"},
 		{args: "test wrong.splatscript", code: 1, has: "wrong.splatscript:2:3: error: "},

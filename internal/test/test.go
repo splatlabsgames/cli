@@ -1,6 +1,6 @@
-// Package test is "splat test": it runs the test a script has of itself,
-// the rule "when testing", and says how each "test if" line went. It tests
-// one script, or every script of a folder.
+// Package test is "splat test": it runs the tests a script has of itself,
+// the rules that begin with "when testing", and says how each "test if"
+// line went. It tests one script, or every script of a folder.
 package test
 
 import (
@@ -132,9 +132,9 @@ func (t *tester) test(tested files.Tested) error {
 		t.broken = append(t.broken, files.Short(script.ShownPath(strings.TrimSuffix(nameOf(script, tested), "/"))))
 		return nil
 	}
-	// The files a test wrote, by name. They are kept here and not in the
-	// game's folder, so a test changes nothing. Each script's test begins
-	// with none.
+	// The files a script's tests wrote, by name. They are kept here and not
+	// in the game's folder, so a test changes nothing. Each script's tests
+	// begin with none, and so does each new game they get.
 	written := map[string]string{}
 	var turn engine.Turn
 	for t.stop.Err() == nil {
@@ -147,6 +147,8 @@ func (t *tester) test(tested files.Tested) error {
 		turn = engine.Turn{Files: answerFiles(script, written, answer.Files)}
 		if answer.Tested != nil {
 			t.report(script, *answer.Tested)
+		}
+		if answer.Tested != nil || answer.Again {
 			written = map[string]string{}
 		}
 		if answer.Over == nil {

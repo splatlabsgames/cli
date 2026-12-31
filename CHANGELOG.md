@@ -5,6 +5,13 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- A test can have a name, so a script can have several: `when testing "a meal heals"`.
+  `splat test` lists each by its name, and one without a name by its script's, as
+  before. A script's tests run in the order they are written, in one game, so what one
+  changes is still changed for the next. After a test that was stopped, or that ended
+  the game, the rest begin in a new one. A thing now has its family's tests besides its
+  own, but for those with a name that one of its own has.
+
 - It runs Splat Script 0.11.0, in which `when testing` is a word of the language's own.
   It was a word of this command's before, so only `splat` knew it. A script with a test
   is written and tested as it was. A library that has a test no longer gets the warning

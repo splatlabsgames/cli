@@ -6,13 +6,7 @@
 import { scriptIdKey } from "@splatlabsgames/splat-script";
 
 import { formatFile } from "./format";
-import {
-  type Game,
-  playFolder,
-  playScript,
-  readKept,
-  testFolder,
-} from "./game";
+import { type Game, playFolder, playScript, readKept, test } from "./game";
 import type {
   Need,
   Problem,
@@ -75,9 +69,12 @@ export function createHost(): Host {
             // No window is opened, but its script is there for the others.
             ...(read.window ? { window: read.window } : {}),
           };
-          game = read.plan
-            ? testFolder(read.splat, read.plan, options, request.only)
-            : playScript(read.splat, read.script!, options);
+          game = test(
+            read.splat,
+            read.plan ?? read.script!,
+            options,
+            request.only,
+          );
           return { is: "going", lines: [], ticks: 0 };
         }
         case "go-on":

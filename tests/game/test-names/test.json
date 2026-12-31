@@ -1,0 +1,130 @@
+{
+  "about": "A game's scripts have a test for each name, and a thing has its own and then its family's",
+  "seconds": 40,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "game",
+          "name": "nothing has started",
+          "passed": true,
+          "checks": [
+            {
+              "text": "no plays yet",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "the other rule of that name",
+              "line": 13,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "game",
+          "name": "the game is won",
+          "passed": false,
+          "checks": [
+            {
+              "text": "the test before was here",
+              "line": 17,
+              "is": "passed"
+            }
+          ],
+          "why": "The game was over before it was done."
+        },
+        {
+          "script": "game",
+          "name": "a new game after that",
+          "passed": true,
+          "checks": [
+            {
+              "text": "no plays again",
+              "line": 22,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/grok",
+          "name": "bites",
+          "passed": true,
+          "checks": [
+            {
+              "text": "grok bites harder",
+              "line": 5,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "levels/den/grok",
+          "name": "is a goblin",
+          "passed": true,
+          "checks": [
+            {
+              "text": "has a goblin's health",
+              "line": 9,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "levels/den/grok",
+          "name": "grok",
+          "passed": true,
+          "checks": [
+            {
+              "text": "a goblin has health",
+              "line": 5,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/snik",
+          "name": "snik",
+          "passed": true,
+          "checks": [
+            {
+              "text": "a goblin has health",
+              "line": 5,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        },
+        {
+          "script": "levels/den/snik",
+          "name": "bites",
+          "passed": true,
+          "checks": [
+            {
+              "text": "a goblin bites",
+              "line": 9,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

@@ -83,15 +83,19 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   it are in [splat-script](https://github.com/splatlabsgames/splat-script), with their
   part of the specification. This command has no word of its own for testing, and gets
   none: a new one goes in the language first, and comes here with its next version.
-- **`splat test` is a game that starts one rule.** `internal/test` asks the host to
-  `test` and not to `start`, and `host/src/game.ts` then tells the script that it is
-  `testing` where it would have started it. `host/src/testing.ts` makes the list from
-  the `test if` lines that ran. The files a test writes are kept in `internal/test`,
-  and never reach `.save`.
+- **`splat test` is a game that starts one rule at a time.** `internal/test` asks the
+  host to `test` and not to `start`, and `host/src/game.ts` then tells the script that
+  it is `testing` where it would have started it, once for each test: its rules for
+  `when testing` with one name. `host/src/testing.ts` finds those, and makes the list
+  from the `test if` lines that ran while each was going. The language says who ran a
+  line and not which line it was, so lines are told apart by their words. The files a
+  script's tests write are kept in `internal/test`, and never reach `.save`.
 - **A game is tested in one request.** `Tests` in `internal/files` finds what a path
-  names: a script by itself, or the game that reads it. `testFolder` in
+  names: a script by itself, or the game that reads it. `test` in
   `host/src/game.ts` then plays a new game for each script that has a test, with
   everyone on the stage and nobody started, and answers with `tested` as each is over.
+  A test that was stopped ends its game without a `tested`. The answer has `again`,
+  and the script's other tests run in the next game.
 - **All that a script writes goes through `screen.Clean`**, which takes out what
   could do more to a terminal than be read.
 - **What a script does is tested in [`tests`](tests/README.md)**, which both

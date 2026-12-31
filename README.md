@@ -31,7 +31,7 @@ splat run my-game               Plays the game in a folder
 splat run hello.splatscript     Runs one script
 splat check my-game             Lists the problems, and runs nothing
 splat test my-game              Runs the tests in every script of a folder
-splat test maths.splatscript    Runs the test in one script
+splat test maths.splatscript    Runs the tests in one script
 splat format my-game            Formats every script in a folder
 ```
 
@@ -395,8 +395,9 @@ to come. `--seed` and `--disable` work here too.
 
 ## Testing
 
-A script can have a test of itself: a rule that begins with `when testing`. Only
-`splat test` starts it. `splat run` never does, and neither does a game.
+A script can have tests of itself: rules that begin with `when testing`. They are
+part of Splat Script, and no game starts them. `splat test` does, and `splat run`
+never.
 
 ```splatscript
 learn double with @n
@@ -448,8 +449,54 @@ maths.splatscript
 - **Nobody answers.** A test that asks a question has failed.
 - **What the script says isn't shown.** `--debug` shows it, with what it logs.
 - **Nothing is kept.** A test can read the files beside the script, and what it wrote
-  itself. What it writes is gone when it is over, and it never reads or changes `.save`.
+  itself. What it writes is gone when the script's tests are over, and it never reads
+  or changes `.save`.
 - **The same chances each time**, unless `--seed` gives another number.
+
+### More than one test
+
+A test can have a name, in quotes after `when testing`. Each name is a test of its own,
+so a script can have as many as it needs:
+
+```splatscript
+my @coins = 0
+
+learn pay with @n
+  @coins = @coins + @n
+end
+
+when testing "starts with no coins"
+  test if @coins == 0
+end
+
+when testing "a payment adds up"
+  pay with 2
+  pay with 3
+  test if @coins == 5
+end
+```
+
+```
+purse.splatscript
+  passed  starts with no coins
+  passed  a payment adds up
+
+2 tests: 2 passed
+```
+
+- **A test without a name is called by its script's name.** A script can have one of
+  those beside the ones with names.
+- **They run in the order they are written, in one game.** What a test changes is still
+  changed for the next one, and what it wrote to a file is still there.
+- **A test that was stopped leaves that game behind.** That is one that took too long,
+  asked a question, had another rule take over from it, or ended the game. The tests
+  after it begin again, with the script as it is written and no files from before.
+- **A check counts for the test that ran it.** One in a function counts for each test
+  that calls it, and is `skipped` only when none did.
+- **Two tests can't have the same name**, like any two rules with the same first line:
+  only the first is used, and `splat check` says so. In a game's, a hero's or a level's
+  script, where rules run side by side, the two are one test.
+- **A name is its words.** A `@variable` in one isn't filled in.
 
 `splat test` ends with code 1 when a test failed, and 0 when all passed or there are
 none.
@@ -463,7 +510,7 @@ splat test hero.splatscript     Tests one script
 ```
 
 A folder is done with the folders in it, in the order of the files' names. Only the
-scripts with a `when testing` rule are run, and each is listed:
+scripts with a `when testing` rule are run, and each is listed with its tests:
 
 ```
 game.splatscript
@@ -491,8 +538,8 @@ for a script in a game's folder or in any folder in it, also when it is named by
 itself: `splat test levels/cellar/rat.splatscript`. Any other script is tested by
 itself.
 
-- **Each script has a game of its own,** begun afresh. What one test changes or writes,
-  the next doesn't see.
+- **Each script has a game of its own,** begun afresh. What one script's tests change or
+  write, the next script's don't see.
 - **The game doesn't start.** The window, the game and the hero are there, with their
   settings, but no `when the game starts`, `when I join` or `when I start` has run.
 - **A level's script, or a thing's, is tested with the hero in that level.** The level
@@ -505,8 +552,10 @@ itself.
   it is in.
 - **A library can have a test.** It is put in the game for that, and can name what the
   game has.
-- **A family's test is each of its things' test,** unless a thing has one of its own.
-  `splat test families/goblins.splatscript` tests each of the goblins.
+- **A family's tests are each of its things' tests,** after the thing's own. A thing's
+  test stands for its family's with the same name, and one without a name for the
+  family's without one. `splat test families/goblins.splatscript` tests each of the
+  goblins.
 - **A game that is won or lost under a test** stops it. Then the test has failed, and
   says so, unless it was done.
 - **No window is opened.** A window's script is there all the same, and can be tested.

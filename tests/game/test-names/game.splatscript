@@ -1,0 +1,23 @@
+my @plays = 0
+
+when the game starts
+  play the {den}
+end
+
+when testing "nothing has started"
+  test "no plays yet" if @plays == 0
+  @plays = 1
+end
+
+when testing "nothing has started"
+  test "the other rule of that name" if 1 == 1
+end
+
+when testing "the game is won"
+  test "the test before was here" if @plays == 1
+  {Game} is won with "Hooray"
+end
+
+when testing "a new game after that"
+  test "no plays again" if @plays == 0
+end

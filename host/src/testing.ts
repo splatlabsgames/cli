@@ -1,6 +1,6 @@
 /**
- * What "splat test" makes of a script: which `test if` lines it has, and
- * how its test went, from the ones that ran.
+ * What "splat test" makes of a script: which tests and `test if` lines it
+ * has, and how each test went, from the lines that ran while it was going.
  */
 import {
   eachScriptStatement,
@@ -13,12 +13,13 @@ import {
 } from "@splatlabsgames/splat-script";
 
 import { membersOf, type Plan } from "./folder";
-import type { Check, Tested } from "./messages";
+import type { Check, Test, Tested } from "./messages";
 import { ANYONE, ownerOf } from "./vocabulary";
 
 /**
- * The rule a test is, `when testing`, by the id of the language's word for
- * it. The word is the language's: this command only starts its rule.
+ * The rule a test is, `when testing` or `when testing "its name"`, by the id
+ * of the language's word for it. The word is the language's: this command
+ * only starts its rules.
  */
 export const TESTING = SCRIPT_CORE_WORDS.testing.id;
 
@@ -114,8 +115,16 @@ export function subjectsOf(plan: Plan, only?: readonly string[]): Subject[] {
 /** A script as it is read, for which of its lines are tests. */
 export type Source = { file: string; parsed: ParsedScript };
 
-const isTest = ({ event }: ParsedScript["rules"][number]) =>
-  event.word === TESTING;
+type Rule = ParsedScript["rules"][number];
+
+const isTest = ({ event }: Rule) => event.word === TESTING;
+
+/**
+ * The name a test's rule gives it, as it is written. None for a plain
+ * `when testing`.
+ */
+const nameOf = ({ event }: Rule): string | undefined =>
+  typeof event.args.text === "string" ? event.args.text : undefined;
 
 /**
  * A subject as it is read: its own script, and then its family's, whose
@@ -141,34 +150,60 @@ export const readSubject = (
     : []),
 ];
 
+/** One test of a script: its rules for `when testing` with one name. */
+export type Written = {
+  /** None for the one that is a plain `when testing`. */
+  name?: string;
+  /** The script it is written in: the subject's own, or its family's. */
+  from: Source;
+};
+
 /**
- * Where a script's test is written: in the first of these that has a rule
- * for `when testing`. A thing's own comes before its family's, as it does
- * in a game.
+ * A script's tests, in the order they are written: one for each name a
+ * `when testing` rule has, and one for those with none. A thing's own come
+ * before its family's, and one of its own stands for its family's with the
+ * same name, as its rules do in a game.
  */
-const testOf = (read: readonly Source[]) =>
-  read.find(({ parsed }) => parsed.rules.some(isTest));
+export function testsOf(read: readonly Source[]): Written[] {
+  const tests: Written[] = [];
+  for (const from of read)
+    for (const rule of from.parsed.rules.filter(isTest)) {
+      const name = nameOf(rule);
+      if (!tests.some((test) => test.name === name))
+        tests.push({ ...(name === undefined ? {} : { name }), from });
+    }
+  return tests;
+}
 
 /** Whether a script has a test. */
-export const hasTest = (read: readonly Source[]) => testOf(read) !== undefined;
+export const hasTest = (read: readonly Source[]) => testsOf(read).length > 0;
 
-/** A `test if` line as it is written. `own`: it is in a `when testing` rule. */
-type Written = Pick<Check, "text" | "line"> & { own: boolean };
+/**
+ * A `test if` line as it is written. `test`: it is in a rule for
+ * `when testing`, which has this name.
+ */
+type Line = Pick<Check, "text" | "line"> & { test?: { name?: string } };
 
 /** Every `test if` line of a script, from the top. */
-function written({ rules, words }: ParsedScript): Written[] {
-  const lines: Written[] = [];
-  const add = (body: readonly ScriptStatement[], own: boolean) =>
+function written({ rules, words }: ParsedScript): Line[] {
+  const lines: Line[] = [];
+  const add = (body: readonly ScriptStatement[], test?: Line["test"]) =>
     eachScriptStatement(body, (statement) => {
       if (statement.type === "command" && statement.word === "test")
         lines.push({
           text: statement.args.text ?? "",
           line: statement.line,
-          own,
+          ...(test ? { test } : {}),
         });
     });
-  for (const rule of rules) add(rule.body, isTest(rule));
-  for (const { body } of words) add(body, false);
+  for (const rule of rules) {
+    const name = nameOf(rule);
+    add(
+      rule.body,
+      isTest(rule) ? (name === undefined ? {} : { name }) : undefined,
+    );
+  }
+  for (const { body } of words) add(body);
   return lines.sort((one, other) => one.line - other.line);
 }
 
@@ -179,81 +214,92 @@ function written({ rules, words }: ParsedScript): Written[] {
  */
 export type Ran = ReadonlyMap<string, ReadonlyMap<string, boolean>>;
 
+/** How one test went: the lines that ran while it was going, and why it failed otherwise. */
+export type Run = { ran: Ran; why?: string };
+
 /**
- * How a script's test went. `read` is the script as readSubject gives it,
- * and `who` is what the stage calls it. A line of the test's own rule that
- * never ran is not checked, and that fails the test. Under another rule it
- * was skipped, which fails nothing: the test may have taken the other side
- * of an `if`. A line that ran in another script counts for the test too:
- * `other` finds that script, by who it is.
+ * How a script's tests went. `read` is the script as readSubject gives it,
+ * `who` is what the stage calls it, and `runs` has each of its tests, in
+ * the order of testsOf. A line of a test's own rule that never ran is not
+ * checked, and that fails the test. Under a rule that is no test it was
+ * skipped when no test made it run, which fails nothing: a test may have
+ * taken the other side of an `if`. A line that ran in another script
+ * counts for the test too: `other` finds that script, by who it is.
  */
 export function testedOf(
   who: string,
   read: readonly Source[],
-  ran: Ran,
+  runs: readonly Run[],
   other: (who: string) => Source | undefined = () => undefined,
-  why?: string,
 ): Tested {
   const { file } = read[0]!;
-  const test = testOf(read);
   const how = (passed: boolean) => (passed ? "passed" : "failed");
   /** The file a line is in, when it isn't the script's own. */
   const where = (from: string) => (from === file ? {} : { script: from });
-  const mine = ran.get(who) ?? new Map<string, boolean>();
-  const lines = read.flatMap((source) =>
-    written(source.parsed).map((line) => ({
-      ...line,
-      file: source.file,
-      // A thing with a test of its own doesn't run its family's.
-      own: line.own && source === test,
-    })),
+  const lines = read.flatMap((from) =>
+    written(from.parsed).map((line) => ({ ...line, from })),
   );
   const skipped = lines
-    .filter((line) => line.file === file && !line.own && !mine.has(line.text))
+    .filter(
+      ({ from, test, text }) =>
+        from.file === file &&
+        !test &&
+        !runs.some(({ ran }) => ran.get(who)?.has(text)),
+    )
     .map(({ text, line }) => ({ script: file, text, line }));
-  if (!test) return { tests: [], skipped };
-  const known = new Set(lines.map(({ text }) => text));
-  const checks: Check[] = [
-    ...lines.flatMap(({ text, line, own, file: from }): Check[] => {
-      const passed = mine.get(text);
-      if (passed !== undefined)
-        return [{ text, line, is: how(passed), ...where(from) }];
-      return own ? [{ text, line, is: "unchecked", ...where(from) }] : [];
-    }),
-    // Those of a library's functions, which have no line here.
-    ...[...mine]
-      .filter(([text]) => !known.has(text))
-      .map(([text, passed]): Check => ({ text, line: 0, is: how(passed) })),
-    // And those another script ran, as the test told it to do something.
-    ...[...ran]
-      .filter(([theirs]) => theirs !== who)
-      .flatMap(([theirs, texts]) => {
-        const from = other(theirs);
-        const at = new Map(
-          (from ? written(from.parsed) : []).map(({ text, line }) => [
-            text,
-            line,
-          ]),
-        );
-        return [...texts].map(([text, passed]): Check => ({
-          text,
-          line: at.get(text) ?? 0,
-          is: how(passed),
-          ...(from ? { script: from.file } : {}),
-        }));
+  const tests = testsOf(read).flatMap((test, at): Test[] => {
+    const run = runs[at];
+    if (!run) return [];
+    const mine = run.ran.get(who) ?? new Map<string, boolean>();
+    // The lines of another test are nothing to this one.
+    const its = lines.filter(
+      (line) =>
+        !line.test || (line.test.name === test.name && line.from === test.from),
+    );
+    const known = new Set(its.map(({ text }) => text));
+    const checks: Check[] = [
+      ...its.flatMap(({ text, line, test: own, from }): Check[] => {
+        const passed = mine.get(text);
+        if (passed !== undefined)
+          return [{ text, line, is: how(passed), ...where(from.file) }];
+        return own
+          ? [{ text, line, is: "unchecked", ...where(from.file) }]
+          : [];
       }),
-  ];
-  return {
-    tests: [
+      // Those of a library's functions, which have no line here.
+      ...[...mine]
+        .filter(([text]) => !known.has(text))
+        .map(([text, passed]): Check => ({ text, line: 0, is: how(passed) })),
+      // And those another script ran, as the test told it to do something.
+      ...[...run.ran]
+        .filter(([theirs]) => theirs !== who)
+        .flatMap(([theirs, texts]) => {
+          const from = other(theirs);
+          const at = new Map(
+            (from ? written(from.parsed) : []).map(({ text, line }) => [
+              text,
+              line,
+            ]),
+          );
+          return [...texts].map(([text, passed]): Check => ({
+            text,
+            line: at.get(text) ?? 0,
+            is: how(passed),
+            ...(from ? { script: from.file } : {}),
+          }));
+        }),
+    ];
+    return [
       {
         script: file,
-        name: file.split("/").at(-1)!,
+        name: test.name ?? file.split("/").at(-1)!,
         passed:
-          why === undefined && checks.every((check) => check.is === "passed"),
+          run.why === undefined &&
+          checks.every((check) => check.is === "passed"),
         checks,
-        ...(why === undefined ? {} : { why }),
+        ...(run.why === undefined ? {} : { why: run.why }),
       },
-    ],
-    skipped,
-  };
+    ];
+  });
+  return { tests, skipped };
 }

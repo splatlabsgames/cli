@@ -158,7 +158,8 @@ const (
 	Unchecked = "unchecked"
 )
 
-// Test is one test, which is a "when testing" rule, and all that it checked.
+// Test is one test, and all that it checked: a script's "when testing" rules
+// with one name, or those with none. Name is its own, or else its script's.
 type Test struct {
 	// Script is the one it is in, by the name an import would use.
 	Script string  `json:"script"`
@@ -274,6 +275,9 @@ type Answer struct {
 	// A game has one for each script that is tested, and the last comes
 	// with Over.
 	Tested *Tested `json:"tested"`
+	// Again says, after Test, that the script's tests go on in a new game:
+	// what it wrote to files is gone from here on.
+	Again bool `json:"again"`
 	// Text is the kept game, for Keep.
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.

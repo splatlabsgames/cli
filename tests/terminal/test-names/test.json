@@ -1,0 +1,109 @@
+{
+  "about": "A script has a test for each name, which go on in one game until one is stopped",
+  "seconds": 40,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "main",
+          "passed": true,
+          "checks": [
+            {
+              "text": "has been paid",
+              "line": 5,
+              "is": "passed"
+            },
+            {
+              "text": "starts with none",
+              "line": 13,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the next one goes on in the same game",
+          "passed": false,
+          "checks": [
+            {
+              "text": "keeps the coins",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "never reached",
+              "line": 20,
+              "is": "unchecked"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "one that is stopped",
+          "passed": false,
+          "checks": [
+            {
+              "text": "has been paid",
+              "line": 5,
+              "is": "passed"
+            },
+            {
+              "text": "has three",
+              "line": 26,
+              "is": "passed"
+            },
+            {
+              "text": "after the wait",
+              "line": 28,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "main",
+          "name": "the one after it gets a new game",
+          "passed": true,
+          "checks": [
+            {
+              "text": "starts with none",
+              "line": 32,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "one that asks",
+          "passed": false,
+          "checks": [],
+          "why": "It asked a question, and nobody answers in a test."
+        },
+        {
+          "script": "main",
+          "name": "a name with @coins in it is its words",
+          "passed": true,
+          "checks": [
+            {
+              "text": "starts with none",
+              "line": 40,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": [
+        {
+          "script": "main",
+          "text": "at the start",
+          "line": 9
+        }
+      ]
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

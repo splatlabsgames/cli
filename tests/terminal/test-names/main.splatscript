@@ -1,0 +1,41 @@
+my @coins = 0
+
+learn pay with @n
+  @coins = @coins + @n
+  test "has been paid" if @coins > 0
+end
+
+when I start
+  test "at the start" if 1 == 1
+end
+
+when testing
+  test "starts with none" if @coins == 0
+  pay with 2
+end
+
+when testing "the next one goes on in the same game"
+  test "keeps the coins" if @coins == 2
+  if @coins == 5
+    test "never reached" if 1 == 1
+  end
+end
+
+when testing "one that is stopped"
+  pay with 1
+  test "has three" if @coins == 3
+  wait 20 seconds
+  test "after the wait" if 1 == 1
+end
+
+when testing "the one after it gets a new game"
+  test "starts with none" if @coins == 0
+end
+
+when testing "one that asks"
+  @name = the typed answer to "Who?"
+end
+
+when testing "a name with @coins in it is its words"
+  test "starts with none" if @coins == 0
+end

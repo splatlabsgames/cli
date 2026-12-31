@@ -293,6 +293,12 @@ export function createWords(
             each.is,
             (rule) => turn.thing(turn.ruleArgs(rule).id ?? "") === each.who,
           );
+        else if (each.is === TESTING)
+          // By its name as it is written, which is what a test is known by.
+          turn.fire(
+            each.is,
+            (rule) => turn.program.rules[rule]?.args.text === each.name,
+          );
         else turn.fire(each.is);
       }
     },

@@ -34,12 +34,14 @@ import type {
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
 import {
   hasTest,
+  type Run,
   readSubject,
   type Source,
   type Subject,
   subjectsOf,
   TEST_SECONDS,
   testedOf,
+  testsOf,
   TESTING,
   WHY,
 } from "./testing";
@@ -85,6 +87,11 @@ export type GameOptions = {
   testing?: boolean;
   /** The one of a game's scripts that is tested. */
   subject?: Subject;
+  /**
+   * How the script's tests went so far, to which each one that is over is
+   * added. The game starts with the first test that isn't in it.
+   */
+  runs?: Run[];
 };
 
 export type Game = {
@@ -219,28 +226,37 @@ const scriptOf = ({ source }: { source: string }) => ({
 });
 
 /**
- * "splat test" of a game: each of its scripts that has a test gets a game
- * of its own, begun afresh, one after the other in the order of their
- * files' names. `only` names the ones to test, when it isn't all of them.
- * Each go-on answers for the game that is tested now, and says how a
- * script's test went as that is over. The last of them is `over`.
+ * "splat test": a script by itself, or each of a game's scripts that has a
+ * test, one after the other in the order of their files' names. `only`
+ * names the ones of a game to test, when it isn't all of them. Each script
+ * gets a game of its own, begun afresh, and its tests run in that one, in
+ * the order they are written. A test that was stopped, or that ended its
+ * game, leaves a game that can't be gone on with: the script's tests after
+ * it get a new one, and the answer says so with `again`. Each go-on answers
+ * for the game that is tested now, and says how a script's tests went as
+ * they are over. The last of them is `over`.
  */
-export function testFolder(
+export function test(
   splat: SplatScript,
-  plan: Plan,
+  what: Plan | { name: string; source: string },
   options: GameOptions,
   only?: readonly string[],
 ): Game {
-  const subjects = subjectsOf(plan, only).filter((subject) =>
-    hasTest(readSubject(splat, subject, options.sources)),
-  );
+  /** A script by itself is its own subject, which `play` works out. */
+  const subjects: (Subject | undefined)[] =
+    "levels" in what
+      ? subjectsOf(what, only).filter((subject) =>
+          hasTest(readSubject(splat, subject, options.sources)),
+        )
+      : [undefined];
   let at = 0;
   let game: Game | undefined;
+  /** How the tests of the script at hand went, in all its games so far. */
+  let runs: Run[] = [];
   let failed = false;
   return {
     goOn(request) {
-      const subject = subjects[at];
-      if (!subject)
+      if (at >= subjects.length)
         return {
           is: "going",
           lines: [],
@@ -248,13 +264,22 @@ export function testFolder(
           tested: { tests: [], skipped: [] },
           over: { code: 0 },
         };
+      const subject = subjects[at];
       // What the last game asked for is nothing to this one.
       const first = game === undefined;
-      game ??= play(splat, plan, { ...options, testing: true, subject });
+      game ??= play(splat, what, {
+        ...options,
+        testing: true,
+        runs,
+        ...(subject ? { subject } : {}),
+      });
       const going = game.goOn(first ? { ...request, files: [] } : request);
       if (!going.over) return going;
-      failed ||= going.over.code !== 0;
       game = undefined;
+      // It has tests left, which its next game runs.
+      if (!going.tested) return { ...going, over: undefined, again: true };
+      failed ||= going.over.code !== 0;
+      runs = [];
       at += 1;
       return at < subjects.length
         ? { ...going, over: undefined }
@@ -865,7 +890,10 @@ function play(
       (ref) => world.happened[ref]?.length,
     );
   }
-  /** The test has been started, and the ticks it has had since. */
+  /** The script's tests, and how those that are over went. */
+  const tests = read ? testsOf(read) : [];
+  const runs: Run[] = options.runs ?? [];
+  /** A test has been started, and the ticks the one going has had. */
   let begun = false;
   let spent = 0;
   /** The ticks in a row that nothing was going on. */
@@ -873,19 +901,40 @@ function play(
   let tested: Tested | undefined;
 
   /**
-   * "splat test": starts the script's test, and goes on until nothing is
-   * going on any more, or it has had its time. Then it says how it went.
-   * Nobody picks from a menu, and nobody answers what is asked.
+   * "splat test": starts the script's tests, one after the other. Each goes
+   * on until nothing is going on any more, or it has had its time. After
+   * the last, it says how they went. Nobody picks from a menu, and nobody
+   * answers what is asked.
    */
   function test(request: GoOnRequest): Going {
-    const done = (why?: string) => {
-      tested = testedOf(`{${subject!.ref}}`, read!, ran, other, why);
+    const report = () => {
+      tested = testedOf(`{${subject!.ref}}`, read!, runs, other);
       over = { code: tested.tests.every(({ passed }) => passed) ? 0 : 1 };
+    };
+    const start = () => {
+      const { name } = tests[runs.length]!;
+      spent = 0;
+      calm = 0;
+      tell(subject!.ref, {
+        is: TESTING,
+        ...(name === undefined ? {} : { name }),
+      });
+    };
+    /**
+     * A test is over. `spoiled`: this game can't be gone on with, so it is
+     * over too, and the tests that are left get another (`test` above).
+     */
+    const done = (why?: string, spoiled = why !== undefined) => {
+      runs.push({ ran: new Map(ran), ...(why === undefined ? {} : { why }) });
+      ran.clear();
+      if (runs.length >= tests.length) report();
+      else if (spoiled) over = { code: 1 };
+      else start();
     };
     if (!begun) {
       begun = true;
-      if (hasTest(read!)) tell(subject!.ref, { is: TESTING });
-      else done();
+      if (runs.length < tests.length) start();
+      else report();
     }
     const until = Date.now() + LONGEST_CALL;
     let ticks = 0;
@@ -901,8 +950,9 @@ function play(
       if (hand.question) done(WHY.asked);
       else if (hand.cut) done(WHY.cut);
       else if (world.ending !== undefined)
-        done(isBusy(stage.state(subject!.ref)) ? WHY.over : undefined);
-      else if (stage.ended || calm > 1) done();
+        done(isBusy(stage.state(subject!.ref)) ? WHY.over : undefined, true);
+      else if (stage.ended) done(undefined, true);
+      else if (calm > 1) done();
       else if (spent >= TEST_SECONDS * options.ticksPerSecond) done(WHY.long);
       if (asks.length || Date.now() > until) break;
     }

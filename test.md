@@ -65,10 +65,12 @@ this plan weighed that before, it no longer counts.
   command's, and the language didn't have it.
 - **Released, in the language 0.11.0:** the five rules as the language's own
   words, with their part of the specification (step 3).
-- **Built here, not committed:** this command with the language at 0.11.0 and
-  no `testing` word of its own (step 4).
-- **Not built:** running a script's tests by their names, starting the four
-  rules around them, `local` in a rule, mocks, and the stand-ins.
+- **Built here, and committed:** this command with the language at 0.11.0
+  and no `testing` word of its own (step 4).
+- **Built here, not committed:** a script's tests run by their names (step
+  5).
+- **Not built:** starting the four rules around the tests, `local` in a
+  rule, mocks, and the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
   command's words, and a start on the five rules in the splat-script repo,
@@ -664,31 +666,42 @@ in steps 3 and 4.
      written twice, a name without quotes, a word after `before` that isn't
      known.
 4. **This command takes that in.** It raises the language's version and takes
-   `testing` out of its own words. **Built, not committed.** `pnpm check`
-   passes with the language at 0.11.0.
+   `testing` out of its own words. **Built.** `pnpm check` passes with the
+   language at 0.11.0.
    - A script written for 0.6.0 is tested as before.
    - A library with a test no longer gets the import warning, so four of the
      shared tests no longer expect it.
-   - **Until steps 5 and 6, this command reads more than it runs.** The
-     language now reads a test's name and the four rules, so `splat check`
-     finds no problem with them. But `splat test` still starts every
-     `when testing` rule of a script at once and calls them one test, and it
-     starts none of the four. Tried: a script whose test needs its
-     `before test` fails. So this step should not be released by itself.
+   - **Until step 6, this command reads more than it runs.** The language
+     reads the four rules around the tests, so `splat check` finds no problem
+     with them, but `splat test` starts none of them. Tried: a script whose
+     test needs its `before test` fails. So this command should not be
+     released before step 6.
 5. **Names for tests.** A script's tests run one after the other and are
-   listed by their names. From the first try, to be looked at again and not
-   taken as settled:
-   - A test is the rules for `when testing` with one name, or those with
-     none. A game's, a hero's and a level's script run rules side by side, so
-     two rules with one name there would be one test.
-   - A check counts for the test that was going when it ran. The language
+   listed by their names. **Built, not committed**, and in the README under
+   "More than one test". What was settled in building it, after looking again
+   at the first try:
+   - **A test is the rules for `when testing` with one name,** or those with
+     none. A lone script and a thing have one rule for each. A game's, a
+     hero's and a level's script run rules side by side, so two rules with
+     one name there are one test, and both run.
+   - **A test is started by its name as it is written,** which is what the
+     specification says a name is. A `@variable` in one isn't filled in.
+   - **One game for each script.** Its tests run in it in the order they are
+     written, as the specification has it, so what one changes is still
+     changed for the next.
+   - **A check counts for the test that was going when it ran.** The language
      says who ran a `test if` line and not which line it was, so the lines
-     that ran have to be kept apart test by test.
-   - A test that was stopped leaves a game that can't be gone on with: one
-     that took too long, asked, had a rule take over from it, or ended the
-     game. The tests after it would need a new one.
-   - A thing's own tests and its family's: whether it has both, and which
-     stands for which when their names are the same.
+     that ran are kept apart test by test, and told apart by their words
+     within one. A check under another rule is skipped only when no test of
+     the script got to it.
+   - **A test that was stopped ends its game:** one that took too long, asked,
+     had a rule take over from it, or ended the game. Its rule may still be
+     going, so nothing after it could be trusted there. The tests after it
+     get a new game, with none of the files the script wrote before.
+   - **A thing has its family's tests after its own,** but for those with a
+     name one of its own has, as the language joins a family's rules to its
+     things'. Before, a thing with any test of its own had none of its
+     family's.
 6. **The four rules around the tests,** started in the order the
    specification gives.
 7. **`local` in a rule,** in splat-script first, with how far it reaches in the
@@ -881,14 +894,18 @@ In this order, as each later one needs the one before:
 - **A rule that takes over from a test.** As built, the test fails. The other
   way is that nothing takes over from a testing rule, which would make a script
   behave differently under test than when it runs.
-- **Scripts written for 0.6.0.** They say `when testing`, which stays as it is
-  written, so they should go on working when the word moves. To be tried.
 - **What is counted.** A test as a `when testing` rule, as built, or as a
   `test if` line, as in Splat Labs. The list counts the rules, and shows the
   lines of one that failed.
-- **One game for each script, or for each test** (see above).
-- **A test that was stopped:** whether the tests after it get a new game, and
-  whether they still read the files it wrote.
+- **One game for each script, or for each test.** As built, one for each
+  script, so a test starts with what the tests before it left. A game for
+  each test would start each one clean, and `before test` is the language's
+  way to do that.
+- **A test that was stopped.** As built, the tests after it get a new game,
+  with none of the files the script wrote before.
+- **A thing's tests and its family's.** As built, a thing has both, but for a
+  family's test with a name one of its own has. In 0.6.0 a thing with any
+  test of its own had none of its family's.
 - **Whose `before test` runs** in a game: the script's own and the game's, as
   proposed, or every script's.
 - **The other words `error` can hold,** besides `"Timed out"`.
