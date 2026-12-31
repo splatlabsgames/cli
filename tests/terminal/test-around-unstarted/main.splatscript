@@ -1,0 +1,19 @@
+before test
+  say "before test"
+  @name = the typed answer to "Who?"
+end
+
+when testing "the first"
+  say "the first"
+  test "is never come to" if 1 == 1
+end
+
+when testing "the second"
+  say "the second"
+end
+
+after test
+  say "after test"
+  wait 20 seconds
+  say "never said"
+end

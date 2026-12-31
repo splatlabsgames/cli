@@ -498,8 +498,77 @@ purse.splatscript
   script, where rules run side by side, the two are one test.
 - **A name is its words.** A `@variable` in one isn't filled in.
 
-`splat test` ends with code 1 when a test failed, and 0 when all passed or there are
-none.
+### Before and after a test
+
+Four more rules go around a script's tests. They are Splat Script's too, and
+`splat test` starts them in the order the language gives:
+
+| Rule             | Starts                               |
+| ---------------- | ------------------------------------ |
+| `before testing` | Once, before the script's first test |
+| `before test`    | Before each test                     |
+| `after test`     | After each test                      |
+| `after testing`  | Once, after the script's last test   |
+
+```splatscript
+my @coins = 0
+
+before test
+  @coins = 10
+end
+
+when testing "a payment takes coins"
+  @coins = @coins - 3
+  test if @coins == 7
+end
+
+when testing "starts with ten again"
+  test if @coins == 10
+end
+```
+
+```
+purse.splatscript
+  passed  a payment takes coins
+  passed  starts with ten again
+
+2 tests: 2 passed
+```
+
+- **Each is over before the next starts.** Like a test, one goes on until nothing is
+  going on any more, and is stopped after 10 seconds of its own time.
+- **`before test` and `after test` are part of the test.** A check in one counts for
+  the test, and one that failed or was never reached fails it. A test whose
+  `before test` didn't get done isn't started, and has failed.
+- **`after test` and `after testing` start whatever happened,** also after a test that
+  failed or was stopped. What the script was still doing is stopped first. Only after
+  `exit` they don't, as no script does anything after that.
+- **`before testing` and `after testing` are listed when one failed:** a check in it
+  failed or was never reached, or it was stopped. It is no test, so it is counted by
+  itself:
+
+  ```
+  purse.splatscript
+    failed  before testing
+              failed       has a purse (line 4)
+    passed  a payment takes coins
+    passed  starts with ten again
+
+  2 tests: 2 passed, and 1 rule around them failed
+  ```
+
+- **No test starts when `before testing` didn't get done.** Each has failed, and says
+  so. `after testing` starts all the same.
+- **A test that was stopped still leaves its game behind.** Its `after test` and the
+  script's `after testing` start in that game first. The tests after it begin again in
+  a new one, where `before testing` starts once more, and `after testing` at its end.
+- **In a game, only the rules of the script that is tested start.** The game's
+  `before test` is for the game's own tests, and not for the hero's. A thing has its
+  family's four rules, but for those it has itself.
+- **A script with no test** has none of them started.
+
+`splat test` ends with code 1 when a test failed, or one of the rules around them, and
+0 when all passed or there are none.
 
 ### A folder
 

@@ -1,0 +1,193 @@
+{
+  "about": "A script of a game has its own rules around its tests started, and a thing its family's",
+  "seconds": 60,
+  "test": true,
+  "debug": true,
+  "prints": [
+    {
+      "text": "game: before testing"
+    },
+    {
+      "text": "game: before test"
+    },
+    {
+      "text": "game: one that is stopped"
+    },
+    {
+      "text": "game: after test"
+    },
+    {
+      "text": "game: after testing"
+    },
+    {
+      "text": "game: before testing"
+    },
+    {
+      "text": "game: before test"
+    },
+    {
+      "text": "game: the game is won"
+    },
+    {
+      "text": "game: after test"
+    },
+    {
+      "text": "game: after testing"
+    },
+    {
+      "text": "game: before testing"
+    },
+    {
+      "text": "game: before test"
+    },
+    {
+      "text": "game: a new game after that"
+    },
+    {
+      "text": "game: after test"
+    },
+    {
+      "text": "game: after testing"
+    },
+    {
+      "text": "grok: before test"
+    },
+    {
+      "text": "grok: is ready its own way"
+    },
+    {
+      "text": "goblins: after test"
+    },
+    {
+      "text": "grok: before test"
+    },
+    {
+      "text": "goblins: a goblin"
+    },
+    {
+      "text": "goblins: after test"
+    },
+    {
+      "text": "den: before test"
+    },
+    {
+      "text": "den: a den"
+    },
+    {
+      "text": "goblins: before test"
+    },
+    {
+      "text": "goblins: a goblin"
+    },
+    {
+      "text": "goblins: after test"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "game",
+          "name": "one that is stopped",
+          "passed": false,
+          "checks": [],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "game",
+          "name": "the game is won",
+          "passed": false,
+          "checks": [
+            {
+              "text": "is in a new game",
+              "line": 23,
+              "is": "passed"
+            }
+          ],
+          "why": "The game was over before it was done."
+        },
+        {
+          "script": "game",
+          "name": "a new game after that",
+          "passed": true,
+          "checks": [
+            {
+              "text": "is in a new game",
+              "line": 29,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/grok",
+          "name": "is ready its own way",
+          "passed": true,
+          "checks": [
+            {
+              "text": "by its own before test",
+              "line": 10,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "levels/den/grok",
+          "name": "grok",
+          "passed": true,
+          "checks": [
+            {
+              "text": "a goblin is ready",
+              "line": 11,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/level",
+          "name": "level",
+          "passed": true,
+          "checks": [
+            {
+              "text": "is a den",
+              "line": 11,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    },
+    {
+      "tests": [
+        {
+          "script": "levels/den/snik",
+          "name": "snik",
+          "passed": true,
+          "checks": [
+            {
+              "text": "a goblin is ready",
+              "line": 11,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

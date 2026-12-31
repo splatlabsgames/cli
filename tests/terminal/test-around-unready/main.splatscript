@@ -1,0 +1,26 @@
+before testing
+  say "before testing"
+  wait 20 seconds
+  say "never said"
+end
+
+before test
+  say "before test"
+end
+
+when testing "the first"
+  say "the first"
+  test "is never come to" if 1 == 1
+end
+
+when testing "the second"
+  say "the second"
+end
+
+after test
+  say "after test"
+end
+
+after testing
+  say "after testing"
+end

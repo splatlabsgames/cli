@@ -1,0 +1,40 @@
+my @tidied = 0
+
+when the game starts
+  play the {den}
+end
+
+before testing
+  say "game: before testing"
+end
+
+before test
+  say "game: before test"
+end
+
+when testing "one that is stopped"
+  say "game: one that is stopped"
+  wait 12 seconds
+  say "game: never said"
+end
+
+when testing "the game is won"
+  say "game: the game is won"
+  test "is in a new game" if @tidied == 0
+  {Game} is won with "Hooray"
+end
+
+when testing "a new game after that"
+  say "game: a new game after that"
+  test "is in a new game" if @tidied == 0
+end
+
+after test
+  say "game: after test"
+  @tidied = @tidied + 1
+  wait 3 seconds
+end
+
+after testing
+  say "game: after testing"
+end

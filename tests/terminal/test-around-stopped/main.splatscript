@@ -1,0 +1,45 @@
+my @made = 0
+my @tidied = 0
+
+before testing
+  say "before testing"
+  @made = @made + 1
+end
+
+before test
+  say "before test"
+end
+
+when testing "one that is stopped"
+  say "one that is stopped"
+  wait 20 seconds
+  say "never said"
+end
+
+when testing "one that asks"
+  say "one that asks"
+  test "is in a new game" if @tidied == 0
+  test "which was made too" if @made == 1
+  @name = the typed answer to "Who?"
+end
+
+when testing "one that ends it all"
+  say "one that ends it all"
+  test "is in a new game" if @tidied == 0
+  exit
+end
+
+when testing "the last"
+  say "the last"
+  test "is in a new game" if @tidied == 0
+end
+
+after test
+  say "after test"
+  @tidied = @tidied + 1
+end
+
+after testing
+  say "after testing"
+  test "was tidied after its test" if @tidied == 1
+end

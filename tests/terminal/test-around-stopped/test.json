@@ -1,0 +1,121 @@
+{
+  "about": "The rules for after start for a test that was stopped, and the tests left get a new game",
+  "seconds": 40,
+  "test": true,
+  "debug": true,
+  "prints": [
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "one that is stopped"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "after testing"
+    },
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "one that asks"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "after testing"
+    },
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "one that ends it all"
+    },
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "the last"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "after testing"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "one that is stopped",
+          "passed": false,
+          "checks": [],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "main",
+          "name": "one that asks",
+          "passed": false,
+          "checks": [
+            {
+              "text": "is in a new game",
+              "line": 21,
+              "is": "passed"
+            },
+            {
+              "text": "which was made too",
+              "line": 22,
+              "is": "passed"
+            }
+          ],
+          "why": "It asked a question, and nobody answers in a test."
+        },
+        {
+          "script": "main",
+          "name": "one that ends it all",
+          "passed": true,
+          "checks": [
+            {
+              "text": "is in a new game",
+              "line": 28,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the last",
+          "passed": true,
+          "checks": [
+            {
+              "text": "is in a new game",
+              "line": 34,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

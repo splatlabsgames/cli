@@ -1,0 +1,85 @@
+{
+  "about": "A check under a rule around the tests counts, for the test or for the rule",
+  "seconds": 5,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "before testing",
+          "around": true,
+          "passed": false,
+          "checks": [
+            {
+              "text": "starts with a coin",
+              "line": 4,
+              "is": "failed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the first",
+          "passed": true,
+          "checks": [
+            {
+              "text": "has no coins before each",
+              "line": 8,
+              "is": "passed"
+            },
+            {
+              "text": "has a coin",
+              "line": 13,
+              "is": "passed"
+            },
+            {
+              "text": "has a coin after each",
+              "line": 21,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the second",
+          "passed": false,
+          "checks": [
+            {
+              "text": "has no coins before each",
+              "line": 8,
+              "is": "failed"
+            },
+            {
+              "text": "has a coin still",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "has a coin after each",
+              "line": 21,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "after testing",
+          "around": true,
+          "passed": false,
+          "checks": [
+            {
+              "text": "is never come to",
+              "line": 26,
+              "is": "unchecked"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

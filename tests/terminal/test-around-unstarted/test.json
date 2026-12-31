@@ -1,0 +1,50 @@
+{
+  "about": "A test doesn't start when its before test didn't get done, and its after test does",
+  "seconds": 80,
+  "test": true,
+  "debug": true,
+  "prints": [
+    {
+      "text": "before test"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "after test"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "the first",
+          "passed": false,
+          "checks": [
+            {
+              "text": "is never come to",
+              "line": 8,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It wasn't started: \"before test\" didn't get done. It asked a question, and nobody answers in a test."
+        },
+        {
+          "script": "main",
+          "name": "the second",
+          "passed": false,
+          "checks": [],
+          "why": "It wasn't started: \"before test\" didn't get done. It asked a question, and nobody answers in a test."
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

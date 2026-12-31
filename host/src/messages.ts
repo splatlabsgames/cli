@@ -272,16 +272,26 @@ export type Check = {
 
 /**
  * One test, and all that it checked: a script's rules for `when testing`
- * with one name, or those with none.
+ * with one name, or those with none, with its `before test` and its
+ * `after test`, which are part of it.
  */
 export type Test = {
   /** The script it is in, as in ScriptFile. */
   script: string;
   /** What it is called: its own name, or else its script's. */
   name: string;
+  /**
+   * It is no test, but the script's `before testing` or its `after testing`,
+   * whose words are its `name`. One of them is only listed when it failed,
+   * and isn't counted as a test.
+   */
+  around?: true;
   /** Every check ran and was true, and nothing else went wrong. */
   passed: boolean;
-  /** Its own `test if` lines, and those of other rules that it made run. */
+  /**
+   * Its own `test if` lines, those of its `before test` and `after test`,
+   * and those of other rules that it made run.
+   */
   checks: Check[];
   /** What went wrong that no check says, like a question nobody answers. */
   why?: string;
@@ -289,7 +299,11 @@ export type Test = {
 
 /** How a script's tests went. */
 export type Tested = {
-  /** None when the script has no `when testing`. */
+  /**
+   * In the order they started. None when the script has no `when testing`.
+   * `before testing` is before them and `after testing` after them, each
+   * only when it failed.
+   */
   tests: Test[];
   /** `test if` lines under other rules that no test made run. */
   skipped: (Pick<Check, "text" | "line"> & { script: string })[];

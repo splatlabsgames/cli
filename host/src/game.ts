@@ -33,8 +33,14 @@ import type {
 } from "./messages";
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
 import {
+  AFTER_TEST,
+  AFTER_TESTING,
+  BEFORE_TEST,
+  BEFORE_TESTING,
+  both,
+  hasRule,
   hasTest,
-  type Run,
+  type Ran,
   readSubject,
   type Source,
   type Subject,
@@ -43,6 +49,7 @@ import {
   testedOf,
   testsOf,
   TESTING,
+  type Went,
   WHY,
 } from "./testing";
 import { type Kind, ownerOf } from "./vocabulary";
@@ -54,6 +61,7 @@ import {
   type Happening,
   HERO,
   newWorld,
+  type TestRule,
   WINDOW,
   windowEvents,
   type World,
@@ -91,7 +99,7 @@ export type GameOptions = {
    * How the script's tests went so far, to which each one that is over is
    * added. The game starts with the first test that isn't in it.
    */
-  runs?: Run[];
+  went?: Went;
 };
 
 export type Game = {
@@ -230,9 +238,12 @@ const scriptOf = ({ source }: { source: string }) => ({
  * test, one after the other in the order of their files' names. `only`
  * names the ones of a game to test, when it isn't all of them. Each script
  * gets a game of its own, begun afresh, and its tests run in that one, in
- * the order they are written. A test that was stopped, or that ended its
- * game, leaves a game that can't be gone on with: the script's tests after
- * it get a new one, and the answer says so with `again`. Each go-on answers
+ * the order they are written, with the rules around them as the language
+ * has them: `before testing`, then each test between its `before test` and
+ * its `after test`, then `after testing`. A test that was stopped, or that
+ * ended its game, leaves a game that can't be gone on with: it is finished
+ * off with those two rules for after, the script's tests after it get a new
+ * one, and the answer says so with `again`. Each go-on answers
  * for the game that is tested now, and says how a script's tests went as
  * they are over. The last of them is `over`.
  */
@@ -252,7 +263,7 @@ export function test(
   let at = 0;
   let game: Game | undefined;
   /** How the tests of the script at hand went, in all its games so far. */
-  let runs: Run[] = [];
+  let went: Went = { tests: [] };
   let failed = false;
   return {
     goOn(request) {
@@ -270,7 +281,7 @@ export function test(
       game ??= play(splat, what, {
         ...options,
         testing: true,
-        runs,
+        went,
         ...(subject ? { subject } : {}),
       });
       const going = game.goOn(first ? { ...request, files: [] } : request);
@@ -279,7 +290,7 @@ export function test(
       // It has tests left, which its next game runs.
       if (!going.tested) return { ...going, over: undefined, again: true };
       failed ||= going.over.code !== 0;
-      runs = [];
+      went = { tests: [] };
       at += 1;
       return at < subjects.length
         ? { ...going, over: undefined }
@@ -374,8 +385,10 @@ function play(
     answer: undefined,
     show: (line) => {
       if (quiet) return;
-      // (A window that is closed after the game ended can still say goodbye.)
-      if (world.ending === undefined || closing !== undefined) lines.push(line);
+      // (A window that is closed after the game ended can still say goodbye,
+      // and so can the rules of a test that go on after it.)
+      if (world.ending === undefined || closing !== undefined || testing)
+        lines.push(line);
     },
     cursor: cursorNow,
     stir: () => {
@@ -890,50 +903,128 @@ function play(
       (ref) => world.happened[ref]?.length,
     );
   }
+  /** Whether the script that is tested has nothing under way itself. */
+  const idle = () =>
+    !world.happened[subject!.ref]?.length && !isBusy(stage.state(subject!.ref));
   /** The script's tests, and how those that are over went. */
   const tests = read ? testsOf(read) : [];
-  const runs: Run[] = options.runs ?? [];
-  /** A test has been started, and the ticks the one going has had. */
-  let begun = false;
+  const went: Went = options.went ?? { tests: [] };
+  /** The one of the five rules that is going, once the first has started. */
+  let phase: TestRule | undefined;
+  /** The ticks the rule that is going has had. */
   let spent = 0;
   /** The ticks in a row that nothing was going on. */
   let calm = 0;
+  /** Why the test at hand failed, when it isn't for a check. */
+  let why: string | undefined;
+  /**
+   * This game can't be gone on with: a rule was stopped, or the game is
+   * over. No test starts in it any more, only the rules for after.
+   */
+  let spoiled = false;
+  /** What the script is doing is stopped as the next rule starts. */
+  let halting = false;
+  /** The game has been won or lost, which is taken in once. */
+  let ended = false;
   let tested: Tested | undefined;
 
   /**
-   * "splat test": starts the script's tests, one after the other. Each goes
-   * on until nothing is going on any more, or it has had its time. After
-   * the last, it says how they went. Nobody picks from a menu, and nobody
-   * answers what is asked.
+   * "splat test": starts the script's rules for testing, one after the
+   * other, in the order the language gives: `before testing`; then for each
+   * test `before test`, the test and `after test`; then `after testing`.
+   * Each goes on until nothing is going on any more, or it has had its
+   * time, and is over before the next starts. The rules for after start
+   * whatever happened. After the last, it says how the tests went. Nobody
+   * picks from a menu, and nobody answers what is asked.
    */
   function test(request: GoOnRequest): Going {
     const report = () => {
-      tested = testedOf(`{${subject!.ref}}`, read!, runs, other);
+      tested = testedOf(`{${subject!.ref}}`, read!, went, other);
       over = { code: tested.tests.every(({ passed }) => passed) ? 0 : 1 };
     };
-    const start = () => {
-      const { name } = tests[runs.length]!;
-      spent = 0;
-      calm = 0;
-      tell(subject!.ref, {
-        is: TESTING,
-        ...(name === undefined ? {} : { name }),
-      });
+    /** The `test if` lines that ran since this was last asked. */
+    const taken = (): Ran => {
+      const lines = new Map(ran);
+      ran.clear();
+      return lines;
     };
     /**
-     * A test is over. `spoiled`: this game can't be gone on with, so it is
-     * over too, and the tests that are left get another (`test` above).
+     * Starts one of the five rules. One the script doesn't have is over at
+     * once, and so is any when a script has ended the game with `exit`, as
+     * no script has a turn from then on.
      */
-    const done = (why?: string, spoiled = why !== undefined) => {
-      runs.push({ ran: new Map(ran), ...(why === undefined ? {} : { why }) });
-      ran.clear();
-      if (runs.length >= tests.length) report();
-      else if (spoiled) over = { code: 1 };
-      else start();
+    const begin = (rule: TestRule): void => {
+      phase = rule;
+      spent = 0;
+      calm = 0;
+      if (stage.ended || !(rule === TESTING || hasRule(read!, rule)))
+        return end();
+      const name =
+        rule === TESTING ? tests[went.tests.length]!.name : undefined;
+      tell(subject!.ref, {
+        is: rule,
+        ...(name === undefined ? {} : { name }),
+        ...(halting ? { halt: true } : {}),
+      });
+      halting = false;
     };
-    if (!begun) {
-      begun = true;
-      if (runs.length < tests.length) start();
+    /**
+     * The rule that is going is over, and the next one starts. `stopped`:
+     * it didn't get done, and why. `spoil`: this game can't be gone on
+     * with, as it is when a rule was stopped: what it was doing may still
+     * be going.
+     */
+    const end = (stopped?: string, spoil = stopped !== undefined): void => {
+      // In a game that was spoiled before, a rule for after that doesn't
+      // get done may be held up by what spoiled it.
+      const blame = spoiled ? undefined : stopped;
+      const whose = blame === undefined ? {} : { why: blame };
+      if (spoil) {
+        spoiled = true;
+        halting = true;
+      }
+      hand.cut = false;
+      if (phase === BEFORE_TESTING) {
+        went.before = both(went.before, { ran: taken(), ...whose });
+        if (!spoiled) return begin(BEFORE_TEST);
+        // What its tests need may not be there, in this game or in another.
+        while (went.tests.length < tests.length)
+          went.tests.push({
+            ran: new Map(),
+            why: WHY.unstarted(BEFORE_TESTING, blame),
+          });
+        return begin(AFTER_TESTING);
+      }
+      if (phase === BEFORE_TEST) {
+        if (!spoiled) return begin(TESTING);
+        why = WHY.unstarted(BEFORE_TEST, blame);
+        return begin(AFTER_TEST);
+      }
+      if (phase === TESTING) {
+        why = blame;
+        return begin(AFTER_TEST);
+      }
+      if (phase === AFTER_TEST) {
+        why ??= blame === undefined ? undefined : WHY.after(blame);
+        went.tests.push({
+          ran: taken(),
+          ...(why === undefined ? {} : { why }),
+        });
+        why = undefined;
+        return begin(
+          spoiled || went.tests.length >= tests.length
+            ? AFTER_TESTING
+            : BEFORE_TEST,
+        );
+      }
+      went.after = both(went.after, { ran: taken(), ...whose });
+      if (went.tests.length >= tests.length) report();
+      // The tests that are left get another game (`test` above).
+      else over = { code: 1 };
+    };
+    // A script with no test has none of the rules around them started.
+    if (phase === undefined && !over) {
+      if (went.tests.length < tests.length) begin(BEFORE_TESTING);
       else report();
     }
     const until = Date.now() + LONGEST_CALL;
@@ -945,15 +1036,20 @@ function play(
       spent += 1;
       if (plan && !hand.question && world.ending === undefined)
         advance(othersSettled());
+      // What a spoiled game has going on beside the script is left to go
+      // on, and what is asked in it is no rule's fault.
+      if (spoiled) hand.question = undefined;
       // Two ticks, as a rule can start in the tick after what started it.
-      calm = still() ? calm + 1 : 0;
-      if (hand.question) done(WHY.asked);
-      else if (hand.cut) done(WHY.cut);
-      else if (world.ending !== undefined)
-        done(isBusy(stage.state(subject!.ref)) ? WHY.over : undefined, true);
-      else if (stage.ended) done(undefined, true);
-      else if (calm > 1) done();
-      else if (spent >= TEST_SECONDS * options.ticksPerSecond) done(WHY.long);
+      calm = (spoiled ? idle() : still()) ? calm + 1 : 0;
+      if (stage.ended) end(undefined, true);
+      else if (world.ending !== undefined && !ended) {
+        // As in a game, where nothing goes on once it is won or lost.
+        ended = true;
+        end(idle() ? undefined : WHY.over, true);
+      } else if (hand.question) end(WHY.asked);
+      else if (hand.cut) end(WHY.cut);
+      else if (calm > 1) end();
+      else if (spent >= TEST_SECONDS * options.ticksPerSecond) end(WHY.long);
       if (asks.length || Date.now() > until) break;
     }
     const going: Going = {

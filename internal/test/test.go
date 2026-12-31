@@ -52,6 +52,9 @@ type tester struct {
 	one bool
 	// passed and failed count the tests so far.
 	passed, failed int
+	// around counts the rules around the tests that failed: a script's
+	// "before testing" and its "after testing".
+	around int
 	// shown says that a script's tests have been listed already.
 	shown bool
 	// broken are the scripts and games that have errors, so that they
@@ -235,11 +238,18 @@ func (t *tester) report(script *scripts.Script, tested engine.Tested) {
 	t.out.Say(shown(tested.Tests[0].Script))
 	for _, test := range tested.Tests {
 		if test.Passed {
+			if test.Around {
+				continue
+			}
 			t.passed++
 			t.out.SayParts(marked("  ", "passed", "green", "  "+test.Name))
 			continue
 		}
-		t.failed++
+		if test.Around {
+			t.around++
+		} else {
+			t.failed++
+		}
 		t.out.SayParts(marked("  ", "failed", "red", "  "+test.Name))
 		if test.Why != "" {
 			t.out.Say(under + test.Why)
@@ -258,7 +268,7 @@ func (t *tester) end(path string) int {
 	switch {
 	case t.passed+t.failed > 0:
 		t.out.Say("")
-		t.out.Say(summary(t.passed, t.failed))
+		t.out.Say(summary(t.passed, t.failed, t.around))
 	case t.code != 0:
 		// What went wrong is said already.
 	case t.one:
@@ -273,7 +283,7 @@ func (t *tester) end(path string) int {
 		}
 		t.out.Say(fmt.Sprintf("Not tested, for %s errors: %s", whose, strings.Join(t.broken, ", ")))
 	}
-	if t.failed > 0 {
+	if t.failed > 0 || t.around > 0 {
 		return max(t.code, 1)
 	}
 	return t.code
@@ -314,8 +324,10 @@ func marked(before, word, color, after string) []engine.Part {
 	return []engine.Part{{Text: before}, {Text: word, Color: color}, {Text: after}}
 }
 
-// summary counts the tests: "3 tests: 2 passed, 1 failed".
-func summary(passed, failed int) string {
+// summary counts the tests: "3 tests: 2 passed, 1 failed". A script's "before
+// testing" and "after testing" are no tests, so one that failed is counted
+// after them: "3 tests: 3 passed, and 1 rule around them failed".
+func summary(passed, failed, around int) string {
 	tests := "tests"
 	if passed+failed == 1 {
 		tests = "test"
@@ -327,5 +339,17 @@ func summary(passed, failed int) string {
 	if failed > 0 {
 		parts = append(parts, fmt.Sprintf("%d failed", failed))
 	}
-	return fmt.Sprintf("%d %s: %s", passed+failed, tests, strings.Join(parts, ", "))
+	counted := fmt.Sprintf("%d %s: %s", passed+failed, tests, strings.Join(parts, ", "))
+	them := "them"
+	if passed+failed == 1 {
+		them = "it"
+	}
+	switch around {
+	case 0:
+		return counted
+	case 1:
+		return fmt.Sprintf("%s, and 1 rule around %s failed", counted, them)
+	default:
+		return fmt.Sprintf("%s, and %d rules around %s failed", counted, around, them)
+	}
 }

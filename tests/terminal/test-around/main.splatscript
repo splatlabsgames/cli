@@ -1,0 +1,39 @@
+my @made = 0
+my @ready = 0
+my @tidied = 0
+
+before testing
+  say "before testing"
+  @made = @made + 1
+end
+
+before test
+  say "before test"
+  @ready = 1
+end
+
+when testing "the first"
+  say "the first"
+  test "was made once" if @made == 1
+  test "is set up" if @ready == 1
+  test "has nothing tidied yet" if @tidied == 0
+  @ready = 5
+end
+
+when testing "the second"
+  say "the second"
+  test "was made once" if @made == 1
+  test "is set up again" if @ready == 1
+  test "was tidied after the first" if @tidied == 1
+end
+
+after test
+  say "after test"
+  @ready = 0
+  @tidied = @tidied + 1
+end
+
+after testing
+  say "after testing"
+  test "was tidied after each" if @tidied == 2
+end

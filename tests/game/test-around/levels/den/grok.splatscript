@@ -1,0 +1,11 @@
+my family = {goblins}
+
+before test
+  say "grok: before test"
+  @ready = 2
+end
+
+when testing "is ready its own way"
+  say "grok: is ready its own way"
+  test "by its own before test" if @ready == 2
+end

@@ -4,6 +4,7 @@
  * JSON and gone on with.
  */
 import {
+  SCRIPT_TEST_RULES,
   SCRIPT_WINDOW_EVENTS,
   scriptIdKey,
 } from "@splatlabsgames/splat-script";
@@ -19,16 +20,34 @@ import type { Place } from "./messages";
 export type WindowEvent =
   (typeof SCRIPT_WINDOW_EVENTS)[keyof typeof SCRIPT_WINDOW_EVENTS];
 
+/**
+ * The language's five rules for testing a script, by the ids of its words
+ * for them: `before testing`, `before test`, `when testing`, `after test` and
+ * `after testing`.
+ */
+export type TestRule =
+  "before_testing" | "before_test" | "testing" | "after_test" | "after_testing";
+
+/**
+ * `splat test` starts one of a script's rules for testing. `name`: of its
+ * tests, the one with this name, and without it the one that has none.
+ * `halt`: what the script was doing is stopped first, as it was a test that
+ * didn't get done.
+ */
+export type Testing = { is: TestRule; name?: string; halt?: true };
+
 /** Something that happened to one of them, for its script's next turn. */
 export type Happening =
   | {
       is: "talked_to" | "looked_at" | "hurt" | "beaten" | "hero_enters";
     }
-  // `splat test` starts one of a script's tests: the one with this name, or
-  // the one that has none.
-  | { is: "testing"; name?: string }
+  | Testing
   | { is: "thing_beaten"; who: string }
   | { is: WindowEvent };
+
+/** Whether what happened is one of the rules for testing being started. */
+export const isTesting = (happening: Happening): happening is Testing =>
+  SCRIPT_TEST_RULES.has(happening.is);
 
 export type Body = {
   /** What `my name = …` says. */

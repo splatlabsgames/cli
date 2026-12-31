@@ -1,0 +1,16 @@
+my health = 3
+my @ready = 0
+
+before test
+  say "goblins: before test"
+  @ready = 1
+end
+
+when testing
+  say "goblins: a goblin"
+  test "a goblin is ready" if @ready > 0
+end
+
+after test
+  say "goblins: after test"
+end

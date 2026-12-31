@@ -5,6 +5,7 @@
 import {
   isScriptList,
   NOTHING,
+  SCRIPT_TEST_RULES,
   scriptPointer,
   scriptValueText,
   type ScriptWindowSettings,
@@ -32,6 +33,7 @@ import {
   countOf,
   type Happening,
   HERO,
+  isTesting,
   WINDOW,
   windowEvents,
   type World,
@@ -62,7 +64,10 @@ export type Stagehand = {
    * for the start is started.
    */
   unstarted: ReadonlySet<string>;
-  /** A test was still going when another rule took over from it. */
+  /**
+   * A test, or one of the rules around the tests, was still going when
+   * another rule took over from it.
+   */
   cut: boolean;
   /** How the game's window is laid out. Absent: it has none. */
   mode: Mode | undefined;
@@ -293,17 +298,28 @@ export function createWords(
             each.is,
             (rule) => turn.thing(turn.ruleArgs(rule).id ?? "") === each.who,
           );
-        else if (each.is === TESTING)
-          // By its name as it is written, which is what a test is known by.
-          turn.fire(
-            each.is,
-            (rule) => turn.program.rules[rule]?.args.text === each.name,
-          );
-        else turn.fire(each.is);
+        else if (isTesting(each)) {
+          if (each.halt) {
+            // Nothing of what was stopped goes on beside what starts now:
+            // not its rule, nor those beside it, nor what it asked.
+            turn.stop();
+            turn.state.tracks = undefined;
+            hand.question = undefined;
+          }
+          // A test by its name as it is written, which is what it is known
+          // by. The rules around the tests have none.
+          if (each.is === TESTING)
+            turn.fire(
+              each.is,
+              (rule) => turn.program.rules[rule]?.args.text === each.name,
+            );
+          else turn.fire(each.is);
+        } else turn.fire(each.is);
       }
     },
     letGo({ state: { run }, program }) {
-      if (run && program.rules[run.rule]?.event === TESTING) hand.cut = true;
+      if (run && SCRIPT_TEST_RULES.has(program.rules[run.rule]?.event ?? ""))
+        hand.cut = true;
     },
     only: ({ world: { id = "" } }) =>
       hand.world.bodies[id]?.beaten ? "beaten" : undefined,

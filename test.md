@@ -67,10 +67,11 @@ this plan weighed that before, it no longer counts.
   words, with their part of the specification (step 3).
 - **Built here, and committed:** this command with the language at 0.11.0
   and no `testing` word of its own (step 4).
-- **Built here, not committed:** a script's tests run by their names (step
+- **Built here, and committed:** a script's tests run by their names (step
   5).
-- **Not built:** starting the four rules around the tests, `local` in a
-  rule, mocks, and the stand-ins.
+- **Built here, not committed:** the four rules around the tests are started
+  (step 6).
+- **Not built:** `local` in a rule, mocks, and the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
   command's words, and a start on the five rules in the splat-script repo,
@@ -463,9 +464,10 @@ when its questions are in one rule and its sums are in functions.
   itself.
 - **A folder runs every script that has a `when testing`,** in the order of
   their names, each in its own game.
-- **A script's own four rules run for its tests,** and so do those in
-  `game.splatscript`, which are for the whole game. Another thing's
-  `before test` does not run.
+- **A script's own four rules run for its tests,** and no other script's.
+  As first proposed, those in `game.splatscript` ran for every script's
+  tests too. That is not what the specification says, so it is not built
+  (see step 6 of "In what order").
 - **A library can have tests.** `splat test treasure.splatscript` tests its
   functions, and the scripts that import it are not bothered (see below).
 
@@ -677,8 +679,8 @@ in steps 3 and 4.
      test needs its `before test` fails. So this command should not be
      released before step 6.
 5. **Names for tests.** A script's tests run one after the other and are
-   listed by their names. **Built, not committed**, and in the README under
-   "More than one test". What was settled in building it, after looking again
+   listed by their names. **Built**, and in the README under "More than one
+   test". What was settled in building it, after looking again
    at the first try:
    - **A test is the rules for `when testing` with one name,** or those with
      none. A lone script and a thing have one rule for each. A game's, a
@@ -703,7 +705,37 @@ in steps 3 and 4.
      things'. Before, a thing with any test of its own had none of its
      family's.
 6. **The four rules around the tests,** started in the order the
-   specification gives.
+   specification gives. **Built, not committed**, and in the README under
+   "Before and after a test". This command only starts the rules: it adds no
+   word. What was settled in building it:
+   - **Each rule is over before the next starts,** as the specification
+     says: when nothing is going on any more, or after 10 seconds of its own
+     time, as for a test.
+   - **Only the rules of the script that is tested start.** The
+     specification says the four go around "a script's tests", so the game's
+     `before test` does not start for the hero's tests. Starting the game's
+     too, as this plan proposed, would be this command adding to the
+     language. If it is wanted, the specification says so first. A thing has
+     its family's four rules, but for those it has itself, as with any rule.
+   - **`before test` and `after test` are part of the test.** Their checks
+     count for it, and one that was never come to fails it.
+   - **`before testing` and `after testing` are listed only when one
+     failed,** and counted apart from the tests: "2 tests: 2 passed, and 1
+     rule around them failed".
+   - **A rule that didn't get done.** After `before testing`, no test starts,
+     and each has failed. After `before test`, its test doesn't start. Either
+     way the rules for after start.
+   - **The rules for after start whatever happened,** as the specification
+     asks. What the script was still doing is stopped first, by the host:
+     its rule, those beside it, and what it asked. Only after `exit` nothing
+     starts, as the language gives no script a turn then.
+   - **A game per run of the order.** A test that was stopped still ends its
+     game (step 5), once its `after test` and `after testing` are done there.
+     The next game starts with `before testing` again. So "once" is once in
+     each game, which is more than once for a script whose test was stopped.
+   - **A game that is won or lost under a test** fails it unless it was
+     done, as in 0.6.0, and the rules for after still start. So a test whose
+     last step wins the game fails. This is as it was, and is open below.
 7. **`local` in a rule,** in splat-script first, with how far it reaches in the
    five rules. Then this command takes it in.
 8. **A mock of a rule,** in splat-script first: `mock`, `trigger @m` and the
@@ -906,8 +938,16 @@ In this order, as each later one needs the one before:
 - **A thing's tests and its family's.** As built, a thing has both, but for a
   family's test with a name one of its own has. In 0.6.0 a thing with any
   test of its own had none of its family's.
-- **Whose `before test` runs** in a game: the script's own and the game's, as
-  proposed, or every script's.
+- **Whose `before test` runs** in a game. As built, only the tested script's
+  own. Rules in `game.splatscript` that go around every script's tests would
+  be a change to the specification first.
+- **`before testing` more than once.** As built, it starts again in each new
+  game a script's tests need. The other way is to go on in one game after a
+  stopped test, now that the host can stop what it was doing, and to begin a
+  new one only when the game is over.
+- **A test that wins the game as its last step.** As built since 0.6.0, it
+  has failed: "The game was over before it was done." It could count as
+  done.
 - **The other words `error` can hold,** besides `"Timed out"`.
 - **What else a mock's record holds,** later.
 - **A mock that is triggered twice:** whether it knows both runs, or the last.

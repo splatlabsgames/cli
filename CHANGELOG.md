@@ -12,6 +12,14 @@ with `0.`, any release may change how it works.
   the game, the rest begin in a new one. A thing now has its family's tests besides its
   own, but for those with a name that one of its own has.
 
+- `splat test` starts the four rules that go around a script's tests, in the order the
+  language gives: `before testing` once before the first test, `before test` and
+  `after test` around each, and `after testing` once after the last. A check in
+  `before test` or `after test` counts for the test. `before testing` and
+  `after testing` are listed when one failed, and counted apart from the tests. The two
+  rules for after start whatever happened, also after a test that was stopped. In a
+  game, only the rules of the script that is tested start.
+
 - It runs Splat Script 0.11.0, in which `when testing` is a word of the language's own.
   It was a word of this command's before, so only `splat` knew it. A script with a test
   is written and tested as it was. A library that has a test no longer gets the warning

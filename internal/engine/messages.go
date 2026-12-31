@@ -159,11 +159,16 @@ const (
 )
 
 // Test is one test, and all that it checked: a script's "when testing" rules
-// with one name, or those with none. Name is its own, or else its script's.
+// with one name, or those with none, with its "before test" and its "after
+// test". Name is its own, or else its script's.
 type Test struct {
 	// Script is the one it is in, by the name an import would use.
-	Script string  `json:"script"`
-	Name   string  `json:"name"`
+	Script string `json:"script"`
+	Name   string `json:"name"`
+	// Around says that it is no test, but the script's "before testing" or
+	// its "after testing", whose words are its Name. One of them is only
+	// listed when it failed, and isn't counted as a test.
+	Around bool    `json:"around,omitempty"`
 	Passed bool    `json:"passed"`
 	Checks []Check `json:"checks"`
 	// Why is what went wrong that no check says. "" when nothing did.
@@ -177,8 +182,8 @@ type Skipped struct {
 	Line   int    `json:"line"`
 }
 
-// Tested is how a script's tests went. It has no Tests when the script has
-// no "when testing".
+// Tested is how a script's tests went, in the order they started. It has no
+// Tests when the script has no "when testing".
 type Tested struct {
 	Tests   []Test    `json:"tests"`
 	Skipped []Skipped `json:"skipped"`

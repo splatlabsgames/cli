@@ -1,0 +1,52 @@
+{
+  "about": "No test starts when before testing didn't get done, and after testing does",
+  "seconds": 40,
+  "test": true,
+  "debug": true,
+  "prints": [
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "after testing"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "before testing",
+          "around": true,
+          "passed": false,
+          "checks": [],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "main",
+          "name": "the first",
+          "passed": false,
+          "checks": [
+            {
+              "text": "is never come to",
+              "line": 13,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It wasn't started: \"before testing\" didn't get done. It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "main",
+          "name": "the second",
+          "passed": false,
+          "checks": [],
+          "why": "It wasn't started: \"before testing\" didn't get done. It was still going after 10 seconds, so it was stopped."
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

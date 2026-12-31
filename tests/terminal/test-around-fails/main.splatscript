@@ -1,0 +1,28 @@
+my @coins = 0
+
+before testing
+  test "starts with a coin" if @coins == 1
+end
+
+before test
+  test "has no coins before each" if @coins == 0
+end
+
+when testing "the first"
+  @coins = 1
+  test "has a coin" if @coins == 1
+end
+
+when testing "the second"
+  test "has a coin still" if @coins == 1
+end
+
+after test
+  test "has a coin after each" if @coins == 1
+end
+
+after testing
+  if @coins == 5
+    test "is never come to" if 1 == 1
+  end
+end

@@ -26,6 +26,8 @@ func TestTest(t *testing.T) {
 		"files.splatscript":    "when testing\n  write the json of 5 to \"n.json\"\n  @n = the json of \"n.json\"\n  test \"reads what it wrote\" if @n == 5\n  @t = the text of \"notes.txt\"\n  test \"reads a file\" if @t == \"Hello\"\n  @kept = the json of \"kept.json\"\n  test \"doesn't read what a game kept\" if @kept == nothing\nend\n",
 		"names.splatscript":    "my @n = 0\n\nwhen testing \"counts up\"\n  @n = @n + 1\n  write the json of @n to \"n.json\"\n  test if @n == 1\nend\n\nwhen testing\n  @was = the json of \"n.json\"\n  test \"goes on from the last\" if @n == 1 and @was == 1\n  wait 20 seconds\nend\n\nwhen testing \"begins again\"\n  @was = the json of \"n.json\"\n  test if @n == 0\n  test \"its files are gone\" if @was == nothing\n  test \"fails\" if @n == 1\nend\n",
 		"twice.splatscript":    "when testing \"same\"\n  test \"first\" if 1 == 1\nend\n\nwhen testing \"same\"\n  test \"second\" if 1 == 2\nend\n",
+		"around.splatscript":   "my @coins = 0\nmy @tidied = 0\n\nbefore testing\n  @coins = 10\nend\n\nbefore test\n  @coins = @coins + 1\nend\n\nwhen testing \"has what was set up\"\n  test if @coins == 11\nend\n\nwhen testing \"is set up again\"\n  test \"was tidied\" if @tidied == 1\n  test if @coins == 11\nend\n\nafter test\n  @coins = 10\n  @tidied = @tidied + 1\nend\n\nafter testing\n  test \"was tidied after each\" if @tidied == 3\nend\n",
+		"unready.splatscript":  "before testing\n  wait 20 seconds\nend\n\nwhen testing \"never starts\"\n  test if 1 == 1\nend\n",
 		"notes.txt":            "Hello",
 		".save/kept.json":      "7",
 		"lib/more.splatscript": start(`say "Hi"`),
@@ -58,6 +60,15 @@ func TestTest(t *testing.T) {
 			"            failed       fails (line 19)\n\n3 tests: 1 passed, 2 failed\n"},
 		{args: "test twice.splatscript", out: "twice.splatscript\n  passed  same\n\n1 test: 1 passed\n"},
 		{args: "check twice.splatscript", has: "There's already a"},
+		{args: "test around.splatscript", code: 1, out: "around.splatscript\n  passed  has what was set up\n  passed  is set up again\n" +
+			"  failed  after testing\n            failed       was tidied after each (line 27)\n" +
+			"\n2 tests: 2 passed, and 1 rule around them failed\n"},
+		{args: "test unready.splatscript", code: 1, out: "unready.splatscript\n  failed  before testing\n" +
+			"            It was still going after 10 seconds, so it was stopped.\n" +
+			"  failed  never starts\n" +
+			"            It wasn't started: \"before testing\" didn't get done. It was still going after 10 seconds, so it was stopped.\n" +
+			"            not checked  1 == 1 (line 6)\n" +
+			"\n1 test: 1 failed, and 1 rule around it failed\n"},
 		{args: "test none.splatscript", out: "none.splatscript has no tests. A test is a rule that begins with: when testing\n"},
 		{args: "test files.splatscript", out: "files.splatscript\n  passed  files\n\n1 test: 1 passed\n"},
 		{args: "test wrong.splatscript", code: 1, has: "wrong.splatscript:2:3: error: "},

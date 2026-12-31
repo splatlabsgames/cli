@@ -1,0 +1,86 @@
+{
+  "about": "The rules around a script's tests start in the language's order",
+  "seconds": 5,
+  "test": true,
+  "debug": true,
+  "prints": [
+    {
+      "text": "before testing"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "the first"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "before test"
+    },
+    {
+      "text": "the second"
+    },
+    {
+      "text": "after test"
+    },
+    {
+      "text": "after testing"
+    }
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "the first",
+          "passed": true,
+          "checks": [
+            {
+              "text": "was made once",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "is set up",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "has nothing tidied yet",
+              "line": 19,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the second",
+          "passed": true,
+          "checks": [
+            {
+              "text": "was made once",
+              "line": 25,
+              "is": "passed"
+            },
+            {
+              "text": "is set up again",
+              "line": 26,
+              "is": "passed"
+            },
+            {
+              "text": "was tidied after the first",
+              "line": 27,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}
