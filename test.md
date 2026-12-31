@@ -92,11 +92,13 @@ this plan weighed that before, it no longer counts.
   the page's picture, and the links to the part that moved, the blog post's
   among them. Splat Labs was raised to the language 0.14.0 and the vocabulary
   0.12.0 for it, and that raise is committed and pushed there.
-- **Built on 2026-12-31:** step 9, mocked answers and spies on functions.
-  The language's half is released: the language 0.15.0, the vocabulary and
-  the highlighter 0.13.0, and the VS Code extension 0.12.0. This command's
-  half is committed on that version, for 0.9.0. Still to come for it:
-  splatscript.com and the Testing page in Splat Labs' guide. Mocks for files
+- **Built and released on 2026-12-31:** step 9, mocked answers and spies on
+  functions. The language is 0.15.0, the vocabulary and the highlighter
+  0.13.0, the VS Code extension 0.12.0, and this command 0.9.0. Written for
+  it: on splatscript.com the specification, the manual's pages for
+  `spy on`, `trigger`, `when testing` and `learn`, and a step in the tutorial
+  "Put it to the test"; in Splat Labs' guide the Testing page and the table
+  in "Every word", with Splat Labs raised to those versions. Mocks for files
   and the clock are not designed.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
