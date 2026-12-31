@@ -1,0 +1,116 @@
+{
+  "about": "What the rules for testing make local is theirs alone, and kept from one to the next",
+  "seconds": 40,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a payment takes the tests' coins",
+          "passed": true,
+          "checks": [
+            {
+              "text": "@coins == 7",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "what before testing made is there",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "a function sees the script's own",
+              "line": 19,
+              "is": "passed"
+            },
+            {
+              "text": "the script's own coins are as they were",
+              "line": 44,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "starts with ten again",
+          "passed": true,
+          "checks": [
+            {
+              "text": "@coins == 10",
+              "line": 23,
+              "is": "passed"
+            },
+            {
+              "text": "the script's own coins are as they were",
+              "line": 44,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "has what the test before made",
+          "passed": true,
+          "checks": [
+            {
+              "text": "@held == \"kept\"",
+              "line": 28,
+              "is": "passed"
+            },
+            {
+              "text": "a local of its own",
+              "line": 31,
+              "is": "passed"
+            },
+            {
+              "text": "the script's own coins are as they were",
+              "line": 44,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "one that is stopped",
+          "passed": false,
+          "checks": [
+            {
+              "text": "the script's own coins are as they were",
+              "line": 44,
+              "is": "passed"
+            }
+          ],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        },
+        {
+          "script": "main",
+          "name": "a new game has none of them",
+          "passed": true,
+          "checks": [
+            {
+              "text": "nothing held",
+              "line": 39,
+              "is": "passed"
+            },
+            {
+              "text": "made again",
+              "line": 40,
+              "is": "passed"
+            },
+            {
+              "text": "the script's own coins are as they were",
+              "line": 44,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

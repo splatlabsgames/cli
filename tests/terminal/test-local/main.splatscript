@@ -1,0 +1,45 @@
+my @coins = 3
+
+learn peek
+  give back @coins
+end
+
+before testing
+  local @made = 1
+end
+
+before test
+  local @coins = 10
+end
+
+when testing "a payment takes the tests' coins"
+  @coins = @coins - 3
+  test if @coins == 7
+  test "what before testing made is there" if @made == 1
+  test "a function sees the script's own" if (peek) == 3
+end
+
+when testing "starts with ten again"
+  test if @coins == 10
+  local @held = "kept"
+end
+
+when testing "has what the test before made"
+  test if @held == "kept"
+  local @count = 1
+  @count = @count + 1
+  test "a local of its own" if @count == 2
+end
+
+when testing "one that is stopped"
+  wait 20 seconds
+end
+
+when testing "a new game has none of them"
+  test "nothing held" if @held == nothing
+  test "made again" if @made == 1
+end
+
+after test
+  test "the script's own coins are as they were" if (peek) == 3
+end

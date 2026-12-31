@@ -69,9 +69,13 @@ this plan weighed that before, it no longer counts.
   and no `testing` word of its own (step 4).
 - **Built here, and committed:** a script's tests run by their names (step
   5).
-- **Built here, not committed:** the four rules around the tests are started
+- **Built here, and committed:** the four rules around the tests are started
   (step 6).
-- **Not built:** `local` in a rule, mocks, and the stand-ins.
+- **Released, in the language 0.12.0:** `local` in a rule, and how far it
+  reaches in the five rules (the language's half of step 7).
+- **Built here, not committed:** this command with the language at 0.12.0
+  (the other half of step 7).
+- **Not built:** mocks, and the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
   command's words, and a start on the five rules in the splat-script repo,
@@ -705,7 +709,7 @@ in steps 3 and 4.
      things'. Before, a thing with any test of its own had none of its
      family's.
 6. **The four rules around the tests,** started in the order the
-   specification gives. **Built, not committed**, and in the README under
+   specification gives. **Built**, and in the README under
    "Before and after a test". This command only starts the rules: it adds no
    word. What was settled in building it:
    - **Each rule is over before the next starts,** as the specification
@@ -737,7 +741,32 @@ in steps 3 and 4.
      done, as in 0.6.0, and the rules for after still start. So a test whose
      last step wins the game fails. This is as it was, and is open below.
 7. **`local` in a rule,** in splat-script first, with how far it reaches in the
-   five rules. Then this command takes it in.
+   five rules. Then this command takes it in. **The language's half is
+   released, in 0.12.0**: the reader, the checks, the player, the
+   specification (chapters 2, 3, 6 and 11), and tests. The vocabulary and
+   the highlighter were not released again, and still ask for the language
+   at 0.11. **This command's half is built, not committed:** the language
+   at 0.12.0, the README, a shared test, and the test from the
+   specification's new example. What was settled in building it:
+   - **In a rule, `local` works as in a function.** The variable is the
+     rule's from that line until the rule ends, each start makes a new one,
+     and a function the rule calls doesn't see it.
+   - **In the five rules it is kept in the script's state,** apart from the
+     script's own and the shared variables. Only the lines of the five rules
+     read and set it. A function one of them calls doesn't, like any
+     function with any local, and nor does a rule a test sets off.
+   - **It is there from the line that makes it,** as in a function, and not
+     from the start of testing. A `local` line for one that is there already
+     only sets it, so `before test` can set it afresh for each test.
+   - **A tool starts with none of them,** the specification says. This
+     command does, as each of its games starts afresh. So what the tests
+     made local is gone too after a test that was stopped (step 5).
+   - **The error keeps its code,** `local.outside-function`, for a `local`
+     outside any rule or function. Its message now names both.
+   - **Nothing changes in the vocabulary, the highlighter or VS Code:**
+     `local` was colored wherever it is written.
+   - **This command needed no change to run it,** only the new version of
+     the language.
 8. **A mock of a rule,** in splat-script first: `mock`, `trigger @m` and the
    record. Then this command takes it in.
 9. **Stand-ins for answers, files and the clock,** once their words are

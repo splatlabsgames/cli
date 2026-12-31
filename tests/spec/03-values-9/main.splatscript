@@ -1,0 +1,11 @@
+when I start
+  @foo = 1
+  trigger "alarm"
+  log "\@foo is still @foo"
+end
+
+when "alarm"
+  local @foo = "bar"
+  @foo = "bee"
+  log "@foo"
+end

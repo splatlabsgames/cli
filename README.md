@@ -567,6 +567,35 @@ purse.splatscript
   family's four rules, but for those it has itself.
 - **A script with no test** has none of them started.
 
+`local` keeps what the tests set up apart from the script's own variables. In these
+five rules, a variable that one of them makes `local` is theirs together:
+
+```splatscript
+my @coins = 3
+
+before test
+  local @coins = 10
+end
+
+when testing "a payment takes coins"
+  @coins = @coins - 3
+  test if @coins == 7
+end
+
+when testing "starts with ten again"
+  test if @coins == 10
+end
+```
+
+- **All five rules read and set it,** and it is kept from one to the next. What a test
+  should not get from the one before is set again in `before test`, as here.
+- **No other rule sees it, and no function.** They have the script's own `@coins`,
+  which is 3 all along.
+- **It is gone with its game.** After a test that was stopped, the tests begin again
+  without it.
+- **In any other rule, `local` makes a variable that rule's own,** until the rule ends,
+  as it does in a function.
+
 `splat test` ends with code 1 when a test failed, or one of the rules around them, and
 0 when all passed or there are none.
 

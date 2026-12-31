@@ -5,6 +5,12 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs Splat Script 0.12.0, in which `local` goes in a rule. `local @count = 0`
+  makes `@count` the rule's own until the rule ends. In the five rules for testing, a
+  variable that one of them makes `local` is all five's, and is kept from one to the
+  next: `before test` can set up what a test needs without changing a variable of the
+  script's or the game's.
+
 - A test can have a name, so a script can have several: `when testing "a meal heals"`.
   `splat test` lists each by its name, and one without a name by its script's, as
   before. A script's tests run in the order they are written, in one game, so what one
