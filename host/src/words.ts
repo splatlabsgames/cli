@@ -66,9 +66,17 @@ export type Stagehand = {
   unstarted: ReadonlySet<string>;
   /**
    * A test, or one of the rules around the tests, was still going when
-   * another rule took over from it.
+   * another rule took over from it. "waiting": it was put by then, for a
+   * rule it had started with a trigger or a spy, and that rule is the one
+   * that was taken over from.
    */
-  cut: boolean;
+  cut: false | "going" | "waiting";
+  /**
+   * The scripts, by ID, that had a rule for testing put by as their last
+   * turn ended. The language drops what is put by before it says that a
+   * rule is let go, so this is how it is known then.
+   */
+  held: Set<string>;
   /** How the game's window is laid out. Absent: it has none. */
   mode: Mode | undefined;
   /** Where the window is, as far as is known, and how. */
@@ -104,6 +112,12 @@ export type Stagehand = {
   /** The last rule of one that was beaten is over. */
   gone(ref: string): void;
 };
+
+/** Whether a run is of one of the five rules for testing. */
+const isForTesting = (
+  program: { rules: readonly { event: string }[] },
+  run: { rule: number },
+) => SCRIPT_TEST_RULES.has(program.rules[run.rule]?.event ?? "");
 
 const MOST_COINS = 999_999;
 
@@ -317,13 +331,24 @@ export function createWords(
         } else turn.fire(each.is);
       }
     },
-    letGo({ state: { run }, program }) {
-      if (run && SCRIPT_TEST_RULES.has(program.rules[run.rule]?.event ?? ""))
-        hand.cut = true;
+    letGo({ state: { run, paused }, program, world: { id = "" } }) {
+      // Nothing was going: what was put by was stopped, and not taken over.
+      if (!run) return;
+      if (isForTesting(program, run)) hand.cut = "going";
+      // A rule that a test waits for, where the test is let go with it. A
+      // spy whose time is up lets its rule go too, and the test goes on.
+      else if (
+        hand.held.has(id) &&
+        !paused?.some((held) => isForTesting(program, held.run))
+      )
+        hand.cut = "waiting";
     },
     only: ({ world: { id = "" } }) =>
       hand.world.bodies[id]?.beaten ? "beaten" : undefined,
-    after({ state, world: { id = "" } }) {
+    after({ state, program, world: { id = "" } }) {
+      if (state.paused?.some((held) => isForTesting(program, held.run)))
+        hand.held.add(id);
+      else hand.held.delete(id);
       const body = hand.world.bodies[id];
       if (!body?.beaten || body.gone || hand.world.happened[id]) return;
       if (!state.run && !state.tracks?.length) hand.gone(id);

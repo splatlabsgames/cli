@@ -445,7 +445,8 @@ maths.splatscript
   has failed.
 - **One rule at a time, as always.** A timer or a `when` rule that starts while the
   test is going takes over from it. Then the test has failed, and says so. A rule for a
-  trigger doesn't: the test goes on when it is done.
+  trigger doesn't: the test goes on when it is done. One that starts while the test
+  waits for that rule takes over from both, and the test says that too.
 - **Nobody answers.** A test that asks a question has failed.
 - **What the script says isn't shown.** `--debug` shows it, with what it logs.
 - **Nothing is kept.** A test can read the files beside the script, and what it wrote
@@ -595,6 +596,53 @@ end
   without it.
 - **In any other rule, `local` makes a variable that rule's own,** until the rule ends,
   as it does in a function.
+
+### A spy on a rule
+
+A test can start one of the script's other rules, and ask how it went. `spy on`, with
+the rule's first line after it, makes the spy. `trigger` starts the rule:
+
+```splatscript
+my @coins = 0
+
+when I start
+  @coins = 10
+  test "starts with ten" if @coins == 10
+end
+
+when testing "the start fills the purse"
+  @spy = spy on when I start
+  trigger @spy
+  test if @spy.happy
+  test if the number of @spy.tests == 1
+  test if @coins == 10
+end
+```
+
+```
+purse.splatscript
+  passed  the start fills the purse
+
+1 test: 1 passed
+```
+
+- **The rule runs for real,** and the test waits until it is over. What it changes is
+  changed.
+- **The spy says how it went.** `@spy.happy` is whether the rule came to its end, and
+  `@spy.error` is why it didn't: `"Timed out"`, `"Stopped"` or `"No such rule"`.
+  `@spy.tests` has each check the rule came to, with its `happy`, `words` and `line`.
+- **The rule's own checks count for the test,** like those of any rule a test gets to.
+- **A rule that goes on too long is stopped,** after 10 seconds of the game's time, or
+  after what the test sets: `@spy.timeout = 3`. Then `@spy.error` is `"Timed out"`, and
+  the test goes on. That fails nothing by itself: the test checks what it expects.
+- **The time a test waits for a spy isn't the test's.** Its own 10 seconds don't run
+  while the rule that is spied on does.
+- **Another rule can still take over.** One that starts while the test waits takes over
+  from the rule that is spied on and from the test. The test has failed, and says so.
+- **A rule that is spied on and asks a question** stops its test, as a test that asks
+  does.
+- **Only in the five rules for testing.** Anywhere else a spy is an error, which
+  `splat check` shows.
 
 `splat test` ends with code 1 when a test failed, or one of the rules around them, and
 0 when all passed or there are none.

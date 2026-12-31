@@ -1,0 +1,6 @@
+my @awake = no
+
+when "wake"
+  @awake = yes
+  test "a goblin wakes" if @awake
+end

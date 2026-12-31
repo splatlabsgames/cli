@@ -1,0 +1,64 @@
+{
+  "about": "A test starts another rule with a spy, which says how the rule went and what it checked",
+  "seconds": 3,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "the start greets",
+          "passed": true,
+          "checks": [
+            {
+              "text": "it greets",
+              "line": 3,
+              "is": "passed"
+            },
+            {
+              "text": "the start was happy",
+              "line": 9,
+              "is": "passed"
+            },
+            {
+              "text": "it has no error",
+              "line": 10,
+              "is": "passed"
+            },
+            {
+              "text": "it came to one check",
+              "line": 11,
+              "is": "passed"
+            },
+            {
+              "text": "which it knows by its words",
+              "line": 12,
+              "is": "passed"
+            },
+            {
+              "text": "and by its line",
+              "line": 13,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "nothing starts without a spy",
+          "passed": true,
+          "checks": [
+            {
+              "text": "no greeting",
+              "line": 19,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "about": "A rule that takes over from a rule a test triggered takes over from the test too, and the test says so",
+  "seconds": 3,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "the alarm rings",
+          "passed": false,
+          "checks": [
+            {
+              "text": "before the trigger",
+              "line": 11,
+              "is": "passed"
+            },
+            {
+              "text": "after the trigger",
+              "line": 13,
+              "is": "unchecked"
+            }
+          ],
+          "why": "Another rule started while it waited for a rule it had started, and took over from both."
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

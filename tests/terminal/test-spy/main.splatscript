@@ -1,0 +1,20 @@
+when I start
+  @greeted = yes
+  test "it greets" if @greeted
+end
+
+when testing "the start greets"
+  @spy = spy on when I start
+  trigger @spy
+  test "the start was happy" if @spy.happy
+  test "it has no error" if @spy.error == nothing
+  test "it came to one check" if the number of @spy.tests == 1
+  test "which it knows by its words" if @spy.tests.1.words == "it greets"
+  test "and by its line" if @spy.tests.1.line == 3
+end
+
+when testing "nothing starts without a spy"
+  @greeted = no
+  wait 1 second
+  test "no greeting" if not @greeted
+end

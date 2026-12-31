@@ -1,0 +1,55 @@
+{
+  "about": "A thing in a game spies on a rule of its own and on one of its family's",
+  "seconds": 10,
+  "test": true,
+  "problems": [
+    "levels/den/grok:3 tip when.no-trigger",
+    "levels/den/grok:4 warning terminal/never-ends",
+    "families/goblins:3 tip when.no-trigger"
+  ],
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "levels/den/grok",
+          "name": "grok wakes as a goblin does",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the family's rule was happy",
+              "line": 12,
+              "is": "passed"
+            },
+            {
+              "text": "and grok is awake",
+              "line": 13,
+              "is": "passed"
+            },
+            {
+              "text": "a goblin wakes",
+              "line": 5,
+              "is": "passed",
+              "script": "families/goblins"
+            }
+          ]
+        },
+        {
+          "script": "levels/den/grok",
+          "name": "grok snores for good",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the snoring was stopped",
+              "line": 20,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

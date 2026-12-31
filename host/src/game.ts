@@ -227,6 +227,18 @@ const isBusy = (state: ScriptState<Words> | undefined) =>
     state.loading,
   );
 
+/**
+ * Whether a rule of a script waits for a rule it spies on. That rule has
+ * the time its spy gives it, in `timeout`, and is stopped then by the
+ * language itself.
+ */
+const isSpying = (state: ScriptState<Words> | undefined) =>
+  Boolean(
+    state?.spying ||
+    state?.paused?.some((held) => held.spying) ||
+    state?.tracks?.some((track) => track.spying),
+  );
+
 /** A script by itself, for the stage. */
 const scriptOf = ({ source }: { source: string }) => ({
   owner: ownerOf("script"),
@@ -376,6 +388,7 @@ function play(
     world,
     unstarted,
     cut: false,
+    held: new Set(),
     mode: options.window,
     // A game that is gone on with has its window where its scripts put it.
     placed: { ...world.window?.place },
@@ -1033,7 +1046,8 @@ function play(
       stirred = false;
       stage.step();
       ticks += 1;
-      spent += 1;
+      // The time a rule waits for one it spies on is the spy's to give.
+      if (!isSpying(stage.state(subject!.ref))) spent += 1;
       if (plan && !hand.question && world.ending === undefined)
         advance(othersSettled());
       // What a spoiled game has going on beside the script is left to go
@@ -1047,7 +1061,7 @@ function play(
         ended = true;
         end(idle() ? undefined : WHY.over, true);
       } else if (hand.question) end(WHY.asked);
-      else if (hand.cut) end(WHY.cut);
+      else if (hand.cut) end(hand.cut === "waiting" ? WHY.waiting : WHY.cut);
       else if (calm > 1) end();
       else if (spent >= TEST_SECONDS * options.ticksPerSecond) end(WHY.long);
       if (asks.length || Date.now() > until) break;

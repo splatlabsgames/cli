@@ -1,0 +1,62 @@
+{
+  "about": "A spy stops its rule when its time is up, and the time a test waits for a spy is not the test's",
+  "seconds": 70,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a patrol that never ends",
+          "passed": true,
+          "checks": [
+            {
+              "text": "it was stopped",
+              "line": 15,
+              "is": "passed"
+            },
+            {
+              "text": "after its 10 seconds",
+              "line": 16,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a nap longer than a test",
+          "passed": true,
+          "checks": [
+            {
+              "text": "it got done",
+              "line": 23,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a test that dawdles after its spy",
+          "passed": false,
+          "checks": [
+            {
+              "text": "the nap got done",
+              "line": 30,
+              "is": "passed"
+            },
+            {
+              "text": "never come to",
+              "line": 34,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It was still going after 10 seconds, so it was stopped."
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}

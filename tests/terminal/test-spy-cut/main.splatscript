@@ -1,0 +1,15 @@
+when "alarm"
+  wait 2 seconds
+  @rang = yes
+end
+
+after 1 second
+  @late = yes
+end
+
+when testing "the alarm rings"
+  @spy = spy on when "alarm"
+  test "before it spies" if 1 == 1
+  trigger @spy
+  test "after it spies" if @spy.happy
+end

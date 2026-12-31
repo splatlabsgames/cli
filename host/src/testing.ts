@@ -41,7 +41,8 @@ export const wordsOf = (rule: TestRule): string =>
 
 /**
  * How long a test can go on, in the game's own time, and each of the rules
- * around it.
+ * around it. The time it waits for a rule it spies on is not counted: the
+ * spy says how long that rule has.
  */
 export const TEST_SECONDS = 10;
 
@@ -53,6 +54,9 @@ export const WHY = {
   asked: "It asked a question, and nobody answers in a test.",
   long: `It was still going after ${TEST_SECONDS} seconds, so it was stopped.`,
   cut: "Another rule started before it was done, and took over from it.",
+  /** It was put by, for a rule it had started with a trigger or a spy. */
+  waiting:
+    "Another rule started while it waited for a rule it had started, and took over from both.",
   over: "The game was over before it was done.",
   /**
    * A test that wasn't started, for the rule that comes before it. `why`:

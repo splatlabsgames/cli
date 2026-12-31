@@ -5,6 +5,22 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs Splat Script 0.14.0, which has spies. In a rule for testing,
+  `@spy = spy on when I start` makes a spy on one of the script's other rules, and
+  `trigger @spy` starts that rule and waits until it is over. Then the spy says how it
+  went: `@spy.happy` is whether the rule came to its end, `@spy.error` is why it didn't
+  (`"Timed out"`, `"Stopped"` or `"No such rule"`), and `@spy.tests` has each check the
+  rule came to. A rule still going after `@spy.timeout` seconds is stopped: 10, until
+  the test sets it.
+
+- The time a test waits for a rule it spies on doesn't count toward the 10 seconds a
+  test may take. The spy says how long that rule has, so a rule that goes on for good
+  is stopped by its spy, and the test goes on and can check that it was.
+
+- A test says why it failed when another rule took over from a rule it was waiting for:
+  one it had started with a trigger or a spy. Such a rule takes over from the test too.
+  Before, the list showed only that the test's later checks were never reached.
+
 ## 0.7.0 (2026-12-31)
 
 - It runs Splat Script 0.13.0, which has `dump`. `dump @room` writes what a value holds

@@ -1,0 +1,14 @@
+when "alarm"
+  wait 2 seconds
+  @rang = yes
+end
+
+after 1 second
+  @late = yes
+end
+
+when testing "the alarm rings"
+  test "before the trigger" if 1 == 1
+  trigger "alarm"
+  test "after the trigger" if @rang
+end

@@ -46,7 +46,7 @@ the specification:
 2. `before testing`, `before test`, `after test` and `after testing`, written
    like that.
 3. `local` in a rule, and how far it reaches in the rules for testing.
-4. Mocks: `@m = mock when I start`, and `trigger @m`.
+4. Spies: `@spy = spy on when I start`, and `trigger @spy`.
 5. Anything else that testing turns out to need, like words that stand in for
    an answer, a file or the clock.
 
@@ -73,9 +73,18 @@ this plan weighed that before, it no longer counts.
   (step 6).
 - **Released, in the language 0.12.0:** `local` in a rule, and how far it
   reaches in the five rules (the language's half of step 7).
-- **Built here, not committed:** this command with the language at 0.12.0
+- **Built here, and committed:** this command with the language at 0.12.0
   (the other half of step 7).
-- **Not built:** mocks, and the stand-ins.
+- **Released, in the language 0.14.0:** spies in the language (the
+  language's half of step 8), on 2026-12-31. The Splat Labs vocabulary and
+  the highlighter were released with it, both at 0.12.0, and the VS Code
+  extension at 0.11.0.
+- **Renamed on 2026-12-31,** at Sean's word: what was built as a mock,
+  `@m = mock when I start`, is a spy, `@spy = spy on when I start`. Only the
+  words changed.
+- **Built here, and committed:** this command's half of step 8, with the
+  language at 0.14.0.
+- **Not built:** the stand-ins.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
   command's words, and a start on the five rules in the splat-script repo,
@@ -106,7 +115,7 @@ which here is `splat test`.
 | Rule             | Starts                    | For                                    |
 | ---------------- | ------------------------- | -------------------------------------- |
 | `before testing` | Once, before any test     | What all the tests need                |
-| `before test`    | Before each test          | Setting up what one test needs, a mock |
+| `before test`    | Before each test          | Setting up what one test needs, a spy  |
 | `when testing`   | The test itself           | The `test if` lines                    |
 | `after test`     | After each test           | Taking away what `before test` set up  |
 | `after testing`  | Once, after all the tests | Taking away what `before testing` made |
@@ -184,7 +193,7 @@ with the word in the language.
   game already knows how to tell. One that is still going after 10 seconds of
   its own time is stopped, and has failed.
 - **Nobody answers.** A question asked in a test fails it, with words that say
-  so. It never waits for the keyboard. Mocks may change this (see below).
+  so. It never waits for the keyboard. Spies may change this (see below).
 - **What a script says isn't shown,** so the list of tests stays easy to read.
   `--debug` shows it, with what the scripts log.
 - **Nothing is kept.** `splat test` reads no game that was stopped, and writes
@@ -206,12 +215,12 @@ One case would get a new game: a test that was stopped. Its rule may still be
 going, or waiting for an answer, or the game is over, so nothing after it
 could be trusted in that game. The script's other tests begin in a new one.
 
-## Mocks
+## Spies
 
-### A mock of a rule
+### A spy on a rule
 
-**Decided:** a test starts a rule through a mock of it. The rule has its own
-`test if` lines, and the mock is a record of how the run went.
+**Decided:** a test starts a rule through a spy on it. The rule has its own
+`test if` lines, and the spy is a record of how the run went.
 
 ```splatscript
 when I start
@@ -221,63 +230,63 @@ when I start
 end
 
 when testing
-  @m = mock when I start
-  trigger @m
+  @spy = spy on when I start
+  trigger @spy
 
   # Did the rule come to its end?
-  test if @m.happy
+  test if @spy.happy
 
   # Did it get to any of its own tests?
-  test if the number of @m.tests > 0
+  test if the number of @spy.tests > 0
 
-  if @m.tests.1.happy
+  if @spy.tests.1.happy
     say "The first test passed"
   end
-  if @m.tests.2.happy
+  if @spy.tests.2.happy
     say "The second test passed"
   end
 end
 ```
 
-- **`@m = mock when I start`** makes a mock of one rule, named by its first
+- **`@spy = spy on when I start`** makes a spy on one rule, named by its first
   line, and keeps it in a variable.
-- **`trigger @m`** starts it. `@m` is a record from the first line on, and
+- **`trigger @spy`** starts it. `@spy` is a record from the first line on, and
   `trigger` fills it in.
-- **Both lines are the language's,** with what a mock's record holds, so the
+- **Both lines are the language's,** with what a spy's record holds, so the
   specification says what they mean.
 
 ### Rules test themselves
 
 **Decided:** the checking is done by the rule's own `test if` lines. A rule may
-say many things and do much more, and a mock can't have a question ready for
+say many things and do much more, and a spy can't have a question ready for
 all of it. So what a rule should have done is written in the rule, where its
 values are.
 
-Those lines count for the test whose mock ran them. In the script above, the
+Those lines count for the test whose spy ran them. In the script above, the
 test fails because `"hi" == "goodbye"` is false, whatever else it asks.
 
-The mock is for looking at the rule and its tests, and that is all. It has no
-questions about what a rule said or did: no `test @m said "Hi there!"`, and no
+The spy is for looking at the rule and its tests, and that is all. It has no
+questions about what a rule said or did: no `test @spy said "Hi there!"`, and no
 `test` in front of a step.
 
 ### What the record holds
 
 **Decided:**
 
-| In the record      | Holds                                               |
-| ------------------ | --------------------------------------------------- |
-| `@m.timeout`       | How many seconds the rule may run. The test sets it |
-| `@m.happy`         | Yes or no: whether the rule came to its end         |
-| `@m.error`         | Why it isn't happy, in words, like `"Timed out"`    |
-| `@m.tests`         | A list, with a record for each `test if` that ran   |
-| `@m.tests.1.happy` | Yes or no: whether the first of them passed         |
+| In the record        | Holds                                               |
+| -------------------- | --------------------------------------------------- |
+| `@spy.timeout`       | How many seconds the rule may run. The test sets it |
+| `@spy.happy`         | Yes or no: whether the rule came to its end         |
+| `@spy.error`         | Why it isn't happy, in words, like `"Timed out"`    |
+| `@spy.tests`         | A list, with a record for each `test if` that ran   |
+| `@spy.tests.1.happy` | Yes or no: whether the first of them passed         |
 
 - **`happy` is about the run, and not about its tests.** It is no when the rule
   didn't end as it should: it was stopped by an error, or the like. A `test if`
   line that failed doesn't change it.
 - **It is a record, so it needs no new words to ask.** Tried, with a record
-  made by hand: `test if @m.happy`, `test if the number of @m.tests > 0`,
-  `if @m.tests.1.happy` and `repeat for @test in @m.tests` all have no problems
+  made by hand: `test if @spy.happy`, `test if the number of @spy.tests > 0`,
+  `if @spy.tests.1.happy` and `repeat for @test in @spy.tests` all have no problems
   today, and run.
 - **It may hold more later.**
 
@@ -286,19 +295,19 @@ is written, and `line`, the line it is on.
 
 ### When a rule takes too long
 
-**Decided:** the test says how long a mocked rule may run, before it starts it.
+**Decided:** the test says how long a rule that is spied on may run, before it starts it.
 A rule that is still going then is stopped. It is not happy, and its `error`
 says why.
 
 ```splatscript
 when testing
-  @m = mock when I start
-  @m.timeout = 10
-  trigger @m
+  @spy = spy on when I start
+  @spy.timeout = 10
+  trigger @spy
 
   # happy is no when the rule timed out
-  test if @m.happy
-  test if @m.error != "Timed out"
+  test if @spy.happy
+  test if @spy.error != "Timed out"
 end
 ```
 
@@ -313,15 +322,15 @@ end
   above. One that expects a rule to go on for good can say so.
 - **`error` is nothing when the rule is happy.**
 
-### Why a mock
+### Why a spy
 
-The mock is the scope. What it holds is what happened in that one run of that
+The spy is the scope. What it holds is what happened in that one run of that
 one rule, and the variable says which:
 
 ```splatscript
 when testing
-  @start = mock when I start
-  @hurt = mock when I get hurt
+  @start = spy on when I start
+  @hurt = spy on when I get hurt
   trigger @start
   trigger @hurt
 
@@ -337,51 +346,51 @@ guard.splatscript
   failed  greets
             passed  no == no (line 3)
             failed  "hi" == "goodbye" (line 4)
-            passed  @m.happy
-            passed  the number of @m.tests > 0
+            passed  @spy.happy
+            passed  the number of @spy.tests > 0
 ```
 
 **Proposed:**
 
-- **`trigger @m` waits,** as `trigger "alarm"` does, and then the test goes
+- **`trigger @spy` waits,** as `trigger "alarm"` does, and then the test goes
   on. In a script that runs one rule at a time, a rule that starts takes over
   from the one that is running, and only a trigger is different. Tried: a rule
   that sends a trigger to another rule of its own script goes on after it.
 - **A `test if` line that wasn't come to is no failure,** as for any under a
   rule that isn't a test's own (see What it shows). Otherwise a test that takes
-  one side of an `if` would fail for the other side. It isn't in `@m.tests`.
-- **A mock is only for tests.** Outside the five rules, the line is an error.
+  one side of an `if` would fail for the other side. It isn't in `@spy.tests`.
+- **A spy is only for tests.** Outside the five rules, the line is an error.
 
-**Decided:** a mocked rule runs for real. `say` says its words, `patrol` walks
+**Decided:** a rule that is spied on runs for real. `say` says its words, `patrol` walks
 and `attack` takes health, as in a game. A test of steps that weren't done
 would say nothing about the rule.
 
 So a rule with a step that never ends runs until its time is up (see When a
 rule takes too long).
 
-### Setting mocks up in `before test`
+### Setting spies up in `before test`
 
-**Decided:** a mock can be made in `before test`, for the tests to trigger. It
+**Decided:** a spy can be made in `before test`, for the tests to trigger. It
 is made with `local`, which is new for a rule.
 
 ```splatscript
 before test
-  local @m = mock when I start
-  @m.timeout = 5
+  local @spy = spy on when I start
+  @spy.timeout = 5
 end
 
 when testing "greets"
-  trigger @m
-  test if @m.happy
+  trigger @spy
+  test if @spy.happy
 end
 
 when testing "has two tests"
-  trigger @m
-  test if the number of @m.tests == 2
+  trigger @spy
+  test if the number of @spy.tests == 2
 end
 ```
 
-`before test` runs before each test, so each one gets a mock that nothing has
+`before test` runs before each test, so each one gets a spy that nothing has
 triggered yet.
 
 ### `local`
@@ -407,7 +416,7 @@ end
 **In the five rules for testing,** a `local` reaches further than its own rule,
 and only there. It is local to all of the script's testing: one made in
 `before test` can be read and set in `when testing` and in `after test`. That
-is what lets `before test` make a mock for a test to trigger.
+is what lets `before test` make a spy for a test to trigger.
 
 **Decided:** it lasts for all of a script's testing. One that a test makes is
 still there for the next test. What should not be carried on is taken away in
@@ -415,19 +424,19 @@ still there for the next test. What should not be carried on is taken away in
 
 ```splatscript
 before test
-  local @m = mock when I start
+  local @spy = spy on when I start
 end
 
 when testing
-  trigger @m
+  trigger @spy
 end
 
 after test
-  @m = nothing
+  @spy = nothing
 end
 ```
 
-A rule that a mock starts is not one of the five. It doesn't see the tests'
+A rule that a spy starts is not one of the five. It doesn't see the tests'
 locals, and so it reads and sets the globals as it would in a game.
 
 Tried: `local` in a rule is an error today. It says that `local` only goes
@@ -539,24 +548,25 @@ The four lines are written as asked for. Other lines that the language can
 read today, like `when testing starts`, were thought of to spare it a change,
 and are not wanted.
 
-The lines of a mock were tried the same way:
+The lines of a spy were tried the same way, when its word was still `mock`.
+With `spy on`, the first line gets the same answer from 0.12.0:
 
-| Line                                 | What `splat check` says                             |
-| ------------------------------------ | --------------------------------------------------- |
-| `@m = mock when I start`             | `To remember something, write "@m = 3"`, and on     |
-| `trigger @m`                         | `Name the trigger in quotes, like trigger "alarm".` |
-| `test if @m.happy`                   | No problems.                                        |
-| `test if the number of @m.tests > 0` | No problems.                                        |
-| `if @m.tests.1.happy`                | No problems.                                        |
+| Line                                   | What `splat check` says                             |
+| -------------------------------------- | --------------------------------------------------- |
+| `@spy = spy on when I start`           | `To remember something, write "@spy = 3"`, and on   |
+| `trigger @spy`                         | `Name the trigger in quotes, like trigger "alarm".` |
+| `test if @spy.happy`                   | No problems.                                        |
+| `test if the number of @spy.tests > 0` | No problems.                                        |
+| `if @spy.tests.1.happy`                | No problems.                                        |
 
 So, in splat-script:
 
-- **`trigger` has to take a variable that holds a mock.** Today it takes only
+- **`trigger` has to take a variable that holds a spy.** Today it takes only
   a name in quotes, or `my family`.
-- **`mock` and a rule's first line become a value of the language's.** It is
+- **`spy on` and a rule's first line become a value of the language's.** It is
   not made a word of this command's, though a game's word may start with the
   variable it sets, as `@reply = the answer to "Ready?"` does here.
-- **Asking the mock needs nothing new,** as it is a record. What the record
+- **Asking the spy needs nothing new,** as it is a record. What the record
   holds is still the language's to say.
 - **`local` in a rule is new.** Today it only goes inside a function. In the
   five rules for testing it also has to reach from one rule to the others.
@@ -596,7 +606,7 @@ So, in splat-script:
   language's player has the listener already (`createScriptTests`). The
   language's `scriptTestLines` lists the lines of a script, for the ones that
   were not checked.
-- **The mock:** its lines are read by the language, and its record is the
+- **The spy:** its lines are read by the language, and its record is the
   language's. What is left for `host/src/game.ts` is whatever the language's
   player can't do by itself to start one rule and wait for it. How much that
   is, is to find out.
@@ -744,8 +754,8 @@ in steps 3 and 4.
    five rules. Then this command takes it in. **The language's half is
    released, in 0.12.0**: the reader, the checks, the player, the
    specification (chapters 2, 3, 6 and 11), and tests. The vocabulary and
-   the highlighter were not released again, and still ask for the language
-   at 0.11. **This command's half is built, not committed:** the language
+   the highlighter were released again at 0.10.0, only to take the language
+   at 0.12. **This command's half is built, and committed:** the language
    at 0.12.0, the README, a shared test, and the test from the
    specification's new example. What was settled in building it:
    - **In a rule, `local` works as in a function.** The variable is the
@@ -767,8 +777,63 @@ in steps 3 and 4.
      `local` was colored wherever it is written.
    - **This command needed no change to run it,** only the new version of
      the language.
-8. **A mock of a rule,** in splat-script first: `mock`, `trigger @m` and the
-   record. Then this command takes it in.
+8. **A spy on a rule,** in splat-script first: `spy on`, `trigger @spy` and the
+   record. Then this command takes it in. **The language's half is built
+   and released, in 0.14.0:** the reader, the checks, the player, the specification
+   (a part "Spies" in chapter 6, and chapters 2, 3, 7, 9, 11 and 12), tests,
+   the word's place in the Splat Labs vocabulary, and its colors in the
+   highlighter and VS Code. That repo's `pnpm check` passes. What was
+   settled in building it, all of it in the specification:
+   - **The spy's line is a step that sets a variable,** with the word
+     `set_spy`. So `local` goes in front of it with nothing new, and it is
+     read as a record by the checks.
+   - **The rule is read as a first line is,** so it names the rule that the
+     same line would start, however it is spaced. It is one the script has,
+     its own or its family's, and not one of the five.
+   - **Both lines go only in the five rules' own lines,** as proposed, and
+     not in a function. Outside them `trigger @spy` is what it was: a trigger
+     with no name.
+   - **`trigger @spy` takes nothing after it:** no `and go`, and no values.
+   - **The record also holds `rule`,** the rule's first line. `trigger`
+     finds the rule by it.
+   - **Each test's record has `happy`, `words` and `line`,** as proposed.
+   - **Without a `timeout` it is 10 seconds, of the game's time,** as
+     proposed. A rule may take all of its time, and is stopped in the first
+     tick after it.
+   - **`error` holds `"Timed out"`, `"Stopped"` or `"No such rule"`,** and
+     nothing when the rule is happy.
+   - **A spy that is triggered twice knows the last run.** Each trigger
+     fills `happy`, `error` and `tests` in afresh.
+   - **The test is put by while the rule runs,** as for a trigger, where a
+     script does one rule at a time. So a rule that starts meanwhile takes
+     over from both. Side by side, the rule runs beside the test.
+   - **Nothing comes with a rule that is spied on.** In a `when "alarm"`, what a
+     trigger would have brought is nothing. Values for it could come later,
+     after `trigger @spy with`.
+   - **The `test if` lines of a rule that is spied on are the game's as ever,** so they
+     count for the test with no change here.
+
+   **This command's half is built, and committed.** A test with a spy ran
+   and was listed as this plan shows with no change here, only the new
+   version of the language. What was settled in building the rest:
+   - **The time a test waits for a spy is not the test's.** The 10 seconds
+     a test may take don't run while a rule it spies on does. The spy gives
+     that rule its time, so one that goes on for good is stopped by the
+     spy, with "Timed out", and the test goes on. A test that dawdles after
+     its spy is still stopped at its own 10 seconds.
+   - **A rule that takes over from a rule a test waits for** fails the
+     test with its own reason: "Another rule started while it waited for a
+     rule it had started, and took over from both." It is the same for a
+     rule the test started with a plain `trigger`, where the list had been
+     as silent.
+   - **The specification's examples of spies are not among this repo's
+     tests.** `pnpm spec:tests` takes the examples that write lines when
+     they are played, and these are tests, which nothing starts then.
+   - It has the language at 0.14.0, a part in the README, and five shared
+     tests: a spy and what it holds, a spy's time, the two ways of being
+     taken over from, and a thing in a game with a spy on its family's
+     rule.
+
 9. **Stand-ins for answers, files and the clock,** once their words are
    settled. In splat-script first, like the rest.
 
@@ -794,8 +859,8 @@ read, and with its problems and their words.
 | 3, Values     | `local` in a rule, and how far it reaches in testing           |
 | 4, Functions  | A library may have the five rules, with no warning             |
 | 6, Steps      | The words `testing` and the four around it, with a test's name |
-| 7, Triggers   | `trigger` with a mock in a variable                            |
-| 9, Running    | The five rules, their order, who starts them, a mock's record  |
+| 7, Triggers   | `trigger` with a spy in a variable                             |
+| 9, Running    | The five rules, their order, who starts them, a spy's record   |
 | 11, Problems  | The new problems, and `local`'s old one                        |
 | 12, Reference | The grammar, with all of the above                             |
 
@@ -816,7 +881,7 @@ In [splatscript.com](https://splatscript.com)'s own repo:
 - **The specification** is copied there by `pnpm spec`, once the new version is
   out.
 - **The manual** has a page for each word. `test`, `local` and `trigger` have
-  one already, and each needs the new part. New pages: `mock`, `when testing`,
+  one already, and each needs the new part. New pages: `spy on`, `when testing`,
   `before test`, `after test`, `before testing` and `after testing`.
   `pnpm manual:check` runs every example, so the site needs the new versions of
   the language and of this command first.
@@ -834,7 +899,7 @@ shared, and a picture of its tests running in a terminal
    passed, failed and not checked look like.
 2. **Get ready, clean up.** The four rules around a test, and `local`, so a
    test changes nothing it shouldn't.
-3. **Test a rule.** A mock: `trigger @m`, `@m.happy`, `@m.tests`, and a
+3. **Test a rule.** A spy: `trigger @spy`, `@spy.happy`, `@spy.tests`, and a
    `timeout` for a rule that never ends.
 
 ### A blog post
@@ -861,8 +926,8 @@ As that blog's README and its other posts have it:
   own pictures of him, so he looks as he does everywhere else.
 
 **Proposed:** the post shows one script from start to finish: a function with a
-test, then `before test` and `after test`, then a mock of a rule. It links to
-the tutorials for the rest. It comes out with the release that has mocks, so
+test, then `before test` and `after test`, then a spy on a rule. It links to
+the tutorials for the rest. It comes out with the release that has spies, so
 nothing in it is still to come.
 
 **To find out:** how the blog goes live.
@@ -886,7 +951,7 @@ page. A page's place comes from `order` in its front matter.
   their names (`scripts.tests`, `scripts.tests-script`, `scripts.tests.show`),
   as the builder's help buttons and two other pages point at them.
 - **What is new is added:** `when testing`, the four rules around it, `local`,
-  mocks and their record, and `splat test`.
+  spies and their record, and `splat test`.
 - **"Every word"** gets the new words too.
 
 **Proposed:**
@@ -977,11 +1042,14 @@ In this order, as each later one needs the one before:
 - **A test that wins the game as its last step.** As built since 0.6.0, it
   has failed: "The game was over before it was done." It could count as
   done.
-- **The other words `error` can hold,** besides `"Timed out"`.
-- **What else a mock's record holds,** later.
-- **A mock that is triggered twice:** whether it knows both runs, or the last.
+- **What else a spy's record holds,** later. As built: `rule`, `timeout`,
+  `happy`, `error` and `tests`.
+- **Values for a rule that is spied on,** as a trigger brings them to a `when "alarm"`.
+  As built there are none.
+- **A rule that is spied on and asks a question** stops its test, as a test that asks
+  does, until answers have a stand-in (step 9).
 - **Other stand-ins:** which of answers, files and the clock get words (see
-  Mocks).
+  Spies).
 - **Testing a whole game by playing it,** with answers written down
   beforehand. The `test.json` files do this for the command's own tests. It
   could be opened to everyone later, and nothing here stands in its way.
