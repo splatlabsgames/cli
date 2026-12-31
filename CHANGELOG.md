@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.7.0 (2026-12-31)
+
 - It runs Splat Script 0.13.0, which has `dump`. `dump @room` writes what a value holds
   the way a script writes it: words in their quotes, a list in square brackets and a
   record in two curly brackets, and a long one with a value to a line. It is shown where
