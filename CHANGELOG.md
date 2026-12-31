@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.9.0 (2026-12-31)
+
 - It runs Splat Script 0.15.0, in which a spy answers for the player. A test gives a
   spy its answers, `@spy.answers = ["Sean", "coffee"]`, and each question that the
   spy's rule asks takes the next one, just as a typed answer is taken. Nobody is asked.
