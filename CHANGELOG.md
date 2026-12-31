@@ -5,6 +5,22 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- It runs Splat Script 0.15.0, in which a spy answers for the player. A test gives a
+  spy its answers, `@spy.answers = ["Sean", "coffee"]`, and each question that the
+  spy's rule asks takes the next one, just as a typed answer is taken. Nobody is asked.
+  `@spy.asked` has the questions it asked, and what is left in `@spy.answers` wasn't
+  used. With no answer left the rule is stopped and `@spy.error` is `"No answer"`, and
+  an answer that can't be taken gives `"Wrong answer"`. A question that a test asks
+  itself still fails the test.
+
+- A spy can be on a function: `@spy = spy on double`, by the function's name. Then
+  `trigger @spy with 4` starts it with those values, and `@spy.gave` is what it gave
+  back. Such a spy has the name in `@spy.learned`.
+
+- `trigger @spy` takes values after `with`, in order or by name. A function gets them
+  as a call gives them, and a `when "alarm"` gets them as what a trigger brought.
+  Values that can't be given start nothing, and `@spy.error` is `"Wrong values"`.
+
 ## 0.8.0 (2026-12-31)
 
 - It runs Splat Script 0.14.0, which has spies. In a rule for testing,

@@ -1,0 +1,36 @@
+learn to double with @count
+  give back @count * 2
+end
+
+when "order"
+  @count = trigger 1st value
+  @what = trigger @what
+end
+
+when I start
+  @started = yes
+end
+
+when testing "a trigger's rule gets the spy's values as what a trigger brought"
+  @spy = spy on when "order"
+  trigger @spy with 3, "buns"
+  test "the first by its place" if @count == 3
+  test "which has no name" if @what == nothing
+  trigger @spy with @count = 2, @what = "pies"
+  test "by its place still" if @count == 2
+  test "and by its name" if @what == "pies"
+end
+
+when testing "values that can't be given start nothing"
+  @spy = spy on double
+  trigger @spy with 1, 2
+  test "too many for double" if @spy.error == "Wrong values"
+  trigger @spy
+  test "too few for double" if @spy.error == "Wrong values"
+  trigger @spy with @number = 3
+  test "a name double doesn't have" if @spy.error == "Wrong values"
+  @start = spy on when I start
+  trigger @start with 1
+  test "a rule that no trigger starts" if @start.error == "Wrong values"
+  test "which didn't start" if @started != yes
+end

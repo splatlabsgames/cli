@@ -1,0 +1,46 @@
+when I start
+  @name = the typed answer to "What is your name?"
+  @drink = the answer to "Tea or coffee, @name?" with "tea", "coffee"
+  say "@drink for @name"
+end
+
+when "seconds"
+  @more = the answer to "More @drink?" with yes, no
+end
+
+when "thirsty"
+  @drink = the answer to "Tea or coffee?" with "tea", "coffee"
+  trigger "seconds"
+end
+
+when testing "a spy answers for the player"
+  @spy = spy on when I start
+  @spy.answers = ["Sean", "coffee", "extra"]
+  trigger @spy
+  test "the start was happy" if @spy.happy
+  test "it got the name" if @name == "Sean"
+  test "it got the drink" if @drink == "coffee"
+  test "it asked two questions" if the number of @spy.asked == 2
+  test "the first as it was asked" if @spy.asked.1 == "What is your name?"
+  test "the second with the name filled in" if @spy.asked.2 == "Tea or coffee, Sean?"
+  test "one answer is left" if the number of @spy.answers == 1
+  test "the one that wasn't used" if @spy.answers.1 == "extra"
+end
+
+when testing "an answer is taken as a typed one is"
+  @spy = spy on when I start
+  @spy.answers = ["  Ann  ", "1"]
+  trigger @spy
+  test "the name is tidied" if @name == "Ann"
+  test "a number picks by its place" if @drink == "tea"
+end
+
+when testing "the answers are also for a rule it waits for"
+  @spy = spy on when "thirsty"
+  @spy.answers = ["tea", "yes"]
+  trigger @spy
+  test "the rule was happy" if @spy.happy
+  test "its own question was answered" if @drink == "tea"
+  test "and the question of the rule it set off" if @more == yes
+  test "which counts as asked" if @spy.asked.2 == "More tea?"
+end

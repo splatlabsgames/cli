@@ -1,0 +1,103 @@
+{
+  "about": "A spy on a function starts it with values, and holds what it gave",
+  "seconds": 30,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a spy starts a function and holds what it gave",
+          "passed": true,
+          "checks": [
+            {
+              "text": "it got a number",
+              "line": 2,
+              "is": "passed"
+            },
+            {
+              "text": "it knows its function",
+              "line": 22,
+              "is": "passed"
+            },
+            {
+              "text": "double was happy",
+              "line": 24,
+              "is": "passed"
+            },
+            {
+              "text": "it gave twice as much",
+              "line": 25,
+              "is": "passed"
+            },
+            {
+              "text": "it came to one check",
+              "line": 26,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "values by place and by name",
+          "passed": true,
+          "checks": [
+            {
+              "text": "by place",
+              "line": 32,
+              "is": "passed"
+            },
+            {
+              "text": "by name",
+              "line": 34,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a function that asks takes the spy's answers",
+          "passed": true,
+          "checks": [
+            {
+              "text": "it gave the name",
+              "line": 41,
+              "is": "passed"
+            },
+            {
+              "text": "it asked for it",
+              "line": 42,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a function that takes too long is stopped",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the nap wasn't happy",
+              "line": 49,
+              "is": "passed"
+            },
+            {
+              "text": "it timed out",
+              "line": 50,
+              "is": "passed"
+            },
+            {
+              "text": "and gave nothing",
+              "line": 51,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

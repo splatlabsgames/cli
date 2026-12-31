@@ -1,0 +1,36 @@
+when I start
+  @greeted = no
+  @name = the typed answer to "What is your name?"
+  @greeted = yes
+end
+
+when "drink"
+  @drink = the answer to "Tea or coffee?" with "tea", "coffee"
+  @poured = yes
+end
+
+when testing "a question with no answer left stops the rule"
+  @spy = spy on when I start
+  trigger @spy
+  test "the start wasn't happy" if not @spy.happy
+  test "for want of an answer" if @spy.error == "No answer"
+  test "the question counts as asked" if @spy.asked.1 == "What is your name?"
+  test "it stopped at its question" if not @greeted
+end
+
+when testing "an answer that is no choice stops the rule"
+  @spy = spy on when "drink"
+  @spy.answers = ["milk", "tea"]
+  trigger @spy
+  test "the rule wasn't happy" if not @spy.happy
+  test "for its wrong answer" if @spy.error == "Wrong answer"
+  test "which is used up" if the number of @spy.answers == 1
+  test "nothing was poured" if @poured != yes
+end
+
+when testing "a question outside a spy has nobody to answer it"
+  @spy = spy on when I start
+  @spy.answers = ["Sean"]
+  @name = the typed answer to "And you are?"
+  test "it never gets here" if @name == "Sean"
+end

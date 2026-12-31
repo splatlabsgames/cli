@@ -1,0 +1,52 @@
+learn to double with @count
+  test "it got a number" if @count != nothing
+  give back @count * 2
+end
+
+learn to take with @from, @count
+  give back @from - @count
+end
+
+learn to ask for a name
+  local @typed = the typed answer to "What is your name?"
+  give back @typed
+end
+
+learn to nap
+  wait 20 seconds
+  give back "rested"
+end
+
+when testing "a spy starts a function and holds what it gave"
+  @spy = spy on double
+  test "it knows its function" if @spy.learned == "double"
+  trigger @spy with 4
+  test "double was happy" if @spy.happy
+  test "it gave twice as much" if @spy.gave == 8
+  test "it came to one check" if the number of @spy.tests == 1
+end
+
+when testing "values by place and by name"
+  @spy = spy on take
+  trigger @spy with 10, 3
+  test "by place" if @spy.gave == 7
+  trigger @spy with @count = 1, @from = 5
+  test "by name" if @spy.gave == 4
+end
+
+when testing "a function that asks takes the spy's answers"
+  @spy = spy on ask for a name
+  @spy.answers = ["Sean"]
+  trigger @spy
+  test "it gave the name" if @spy.gave == "Sean"
+  test "it asked for it" if @spy.asked.1 == "What is your name?"
+end
+
+when testing "a function that takes too long is stopped"
+  @spy = spy on nap
+  @spy.timeout = 5
+  trigger @spy
+  test "the nap wasn't happy" if not @spy.happy
+  test "it timed out" if @spy.error == "Timed out"
+  test "and gave nothing" if @spy.gave == nothing
+end

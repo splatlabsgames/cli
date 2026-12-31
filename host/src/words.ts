@@ -174,18 +174,40 @@ export function createWords(
       id,
     );
 
-  /** A step that asks: it is over once `take` has used what was typed. */
+  /**
+   * A step that asks: it is over once `take` has used what was typed. `ask`
+   * gives the question, with its `words` alone, or what to do in its place
+   * when there is nothing to ask. In a test, a spy's answer is taken just
+   * as a typed one is, and nobody is asked.
+   */
   const asks = (
     ask: (
       turn: Turn,
       args: Parameters<ScriptLastingStep<Words>["going"]>[1],
-    ) => (Omit<Question, "key"> & { take(typed: string): void }) | undefined,
+    ) =>
+      | (Omit<Question, "key"> & { words: string; take(typed: string): void })
+      | (() => void)
+      | undefined,
   ): ScriptLastingStep<Words> => ({
+    asks: {
+      question(turn, args) {
+        const question = ask(turn, args);
+        return typeof question === "object" ? question.words : undefined;
+      },
+      answer(turn, args, answer) {
+        const question = ask(turn, args);
+        if (typeof question !== "object") return false;
+        if (question.wrong(answer) !== undefined) return false;
+        question.take(answer);
+        return true;
+      },
+    },
     going(turn, args) {
       const { run } = turn.state;
       const key = `${turn.world.id}|${run?.rule}|${run?.fn ?? ""}|${run?.step}`;
       const question = ask(turn, args);
-      if (!question) return false;
+      if (typeof question === "function") question();
+      if (typeof question !== "object") return false;
       if (hand.answer?.key === key) {
         question.take(hand.answer.typed);
         hand.answer = undefined;
@@ -455,12 +477,15 @@ export function createWords(
             ? (answers?.[at] ?? "")
             : scriptValueText(value),
         );
-        if (!shown.length) {
-          turn.report("There are no answers to pick from, so it gives nothing");
-          turn.setVariable(variable, NOTHING);
-          return undefined;
-        }
+        if (!shown.length)
+          return () => {
+            turn.report(
+              "There are no answers to pick from, so it gives nothing",
+            );
+            turn.setVariable(variable, NOTHING);
+          };
         return {
+          words: turn.filledIn(text),
           lines: [
             said(turn, text),
             ...listed(shown).map((line) => lineOf({ text: line })),
@@ -476,6 +501,7 @@ export function createWords(
       ask_typed: asks((turn, { variable, text = "", count, value }) => {
         if (variable === undefined) return undefined;
         return {
+          words: turn.filledIn(text),
           lines: [said(turn, text)],
           wrong: () => undefined,
           take(typed) {

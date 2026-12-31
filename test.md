@@ -47,8 +47,9 @@ the specification:
    like that.
 3. `local` in a rule, and how far it reaches in the rules for testing.
 4. Spies: `@spy = spy on when I start`, and `trigger @spy`.
-5. Anything else that testing turns out to need, like words that stand in for
-   an answer, a file or the clock.
+5. Mocked answers, and spies on functions (step 9).
+6. Anything else that testing turns out to need, like mocks for a file or
+   the clock.
 
 What is left for this command is to run them: to find the scripts, start the
 rules in their order, and show how the `test if` lines went. It adds nothing to
@@ -91,7 +92,12 @@ this plan weighed that before, it no longer counts.
   the page's picture, and the links to the part that moved, the blog post's
   among them. Splat Labs was raised to the language 0.14.0 and the vocabulary
   0.12.0 for it, and that raise is committed and pushed there.
-- **Not built:** the stand-ins.
+- **Built on 2026-12-31:** step 9, mocked answers and spies on functions.
+  The language's half is released: the language 0.15.0, the vocabulary and
+  the highlighter 0.13.0, and the VS Code extension 0.12.0. This command's
+  half is committed on that version, for 0.9.0. Still to come for it:
+  splatscript.com and the Testing page in Splat Labs' guide. Mocks for files
+  and the clock are not designed.
 - **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
   at names for tests in this repo, which put `when testing {text}` among this
   command's words, and a start on the five rules in the splat-script repo,
@@ -200,7 +206,8 @@ with the word in the language.
   game already knows how to tell. One that is still going after 10 seconds of
   its own time is stopped, and has failed.
 - **Nobody answers.** A question asked in a test fails it, with words that say
-  so. It never waits for the keyboard. Spies may change this (see below).
+  so. It never waits for the keyboard. A spy answers for the rule or the
+  function it starts (see "Mocked answers, and spies on functions").
 - **What a script says isn't shown,** so the list of tests stays easy to read.
   `--debug` shows it, with what the scripts log.
 - **Nothing is kept.** `splat test` reads no game that was stopped, and writes
@@ -464,15 +471,120 @@ after test
 end
 ```
 
-They can't stand in for:
+They can't mock:
 
 - what the player answers,
 - what a file holds,
 - the time on the clock.
 
-**Open:** which of these get words, and what the words are. One for answers
-might read `the next answer is "yes"`. Until then, a script is easiest to test
-when its questions are in one rule and its sums are in functions.
+**Decided on 2026-12-31:** the player's answers are mocked by a spy (the next
+part). **Open:** mocks for a file and for the clock. Nothing needs them yet.
+
+### Mocked answers, and spies on functions
+
+**Decided on 2026-12-31,** by Sean: the spy does the mocking, and a spy can
+be on a function. This is step 9.
+
+```splatscript
+learn to ask for a name
+  local @typed = the typed answer to "What is your name?"
+  give back @typed
+end
+
+when I start
+  @name = ask for a name
+  say "Hi, @name!"
+end
+
+when testing "the start greets by name"
+  @spy = spy on when I start
+  @spy.answers = ["Sean"]
+  trigger @spy
+  test if @spy.happy
+  test if @spy.asked.1 == "What is your name?"
+  test if the number of @spy.answers == 0
+end
+
+when testing "ask for a name gives the name back"
+  @s = spy on ask for a name
+  @s.answers = ["Sean"]
+  trigger @s
+  test if @s.gave == "Sean"
+end
+```
+
+- **`@s = spy on` and a function's name** makes a spy on a function. The
+  first word after `spy on` decides: one that starts a rule (`when`, `after`,
+  `every`) is a rule, and anything else is a function's name.
+- **No values on that line.** `spy on pay with 3` is an error, which says to
+  give them at the trigger.
+- **`trigger @s with 3`,** and `trigger @s with @price = 3`: values after
+  `with`, written as a trigger's are. `and go` stays an error.
+- **Both lines still go only in the five rules for testing.**
+
+What a spy holds, with the new names:
+
+| Name      | Holds                                           | Before the trigger | Set by       |
+| --------- | ----------------------------------------------- | ------------------ | ------------ |
+| `rule`    | A spy on a rule: the rule's first line          | The same           | `spy on`     |
+| `learned` | A spy on a function: the function's name        | The same           | `spy on`     |
+| `timeout` | Seconds the run may take                        | `10`               | the test     |
+| `answers` | The answers its questions take, the first first | An empty list      | the test     |
+| `happy`   | Whether it came to its end                      | `no`               | each trigger |
+| `error`   | Why it isn't happy                              | `nothing`          | each trigger |
+| `gave`    | A spy on a function: what `give back` gave      | `nothing`          | each trigger |
+| `asked`   | The questions it asked, as words, in order      | An empty list      | each trigger |
+| `tests`   | A record for each `test if` it came to          | An empty list      | each trigger |
+
+A spy has `rule` or `learned`, never both, and only a spy on a function has
+`gave`.
+
+- **A question takes the first of `answers`,** and that answer leaves the
+  list. What is left after the run is still in `@spy.answers`, so a test can
+  check that all were used. A later trigger uses the list as it stands.
+- **Whose questions:** those of the rule or function that is spied on, of
+  the functions it uses, and, where rules run one at a time, of a
+  `when "alarm"` that runs while it is paused for it. As built, that is so
+  with `and go` too: one at a time, the rule that sent a trigger is paused
+  for the trigger's rule either way. Side by side, a rule it sets off is
+  another run, and its questions are the game's.
+- **An answer is what the player would give,** as words. A number or a yes
+  or no counts as its words. The game's word decides whether it will do, as
+  it does for a player's: one of the choices for `the answer to … with`, and
+  any words for `the typed answer to`.
+- **An `answers` that isn't a list** counts as empty.
+- **A question outside a spy is as it was.** In `splat test` it still fails
+  the test.
+- **Values:** a function gets them as a call does, by place or by name. A
+  `when "alarm"` gets them as what the trigger brought.
+- **A function that is spied on runs as a rule does:** a run of its own,
+  with the same `timeout`, `happy`, `error` and `tests`, and without what the
+  rules for testing made `local`.
+
+`error` has four more words:
+
+| `error`              | When                                                           |
+| -------------------- | -------------------------------------------------------------- |
+| `"No answer"`        | It asked, and `answers` was empty. It is stopped               |
+| `"Wrong answer"`     | The game wouldn't take the answer. It is stopped               |
+| `"No such function"` | The script has no function named by `learned`                  |
+| `"Wrong values"`     | Values the function doesn't take, or values for a rule that no |
+|                      | trigger starts. Nothing is started                             |
+
+Problems when a script is read: `spy.no-function` and `spy.function-values`
+are new. `spy.needs-rule` and `spy.trigger-alone` keep their names and get
+new words.
+
+**How a game's word asks.** The question words are each game's own (this
+command's and Splat Labs' both have `the answer to` and `the typed answer
+to`). So the language gives a word that waits for an answer a way to take a
+spy's: given the answer, it does what the player's would do and says whether
+it will do, and it gives the question's words for `asked`. A word can also
+say that it has nothing to ask this time, like `the answer to` with an empty
+list, and then no answer is used. This command's two question words use it. Splat Labs starts no tests, so its words need nothing.
+
+**Not part of it:** `the next answer is "yes"` for a question that a test
+asks without a spy. It can be added later without clashing.
 
 ## In a game's folder
 
@@ -841,8 +953,19 @@ in steps 3 and 4.
      taken over from, and a thing in a game with a spy on its family's
      rule.
 
-9. **Stand-ins for answers, files and the clock,** once their words are
-   settled. In splat-script first, like the rest.
+9. **Mocked answers, and spies on functions** (see "Mocked answers, and
+   spies on functions"). In splat-script first, like the rest:
+   - the language, with the specification and its tests, released as 0.15.0
+     with the vocabulary and the highlighter at 0.13.0 and the VS Code
+     extension at 0.12.0;
+   - this command on that version: its two question words take a spy's
+     answer, with shared tests, the README and the changelog, released as
+     0.9.0;
+   - splatscript.com: the specification, the manual's pages for `spy on`,
+     `trigger` and `when testing`, and one more step in the tutorial;
+   - the Testing page in Splat Labs' guide, with the versions raised there.
+
+   Mocks for files and the clock are not in it.
 
 Every step that has new words is done in the language first, with the
 specification, and released. This command only ever takes in a version of the
@@ -1069,14 +1192,12 @@ In this order, as each later one needs the one before:
 - **A test that wins the game as its last step.** As built since 0.6.0, it
   has failed: "The game was over before it was done." It could count as
   done.
-- **What else a spy's record holds,** later. As built: `rule`, `timeout`,
-  `happy`, `error` and `tests`.
-- **Values for a rule that is spied on,** as a trigger brings them to a `when "alarm"`.
-  As built there are none.
-- **A rule that is spied on and asks a question** stops its test, as a test that asks
-  does, until answers have a stand-in (step 9).
-- **Other stand-ins:** which of answers, files and the clock get words (see
-  Spies).
+- **What else a spy's record holds,** later. As built: `rule` or `learned`,
+  `timeout`, `answers`, `happy`, `error`, `gave`, `asked` and `tests`.
+- **Mocks for a file and for the clock.** Not designed, and nothing needs
+  them yet.
+- **A question that a test asks without a spy** still fails the test. A line
+  like `the next answer is "yes"` could mock it later.
 - **Testing a whole game by playing it,** with answers written down
   beforehand. The `test.json` files do this for the command's own tests. It
   could be opened to everyone later, and nothing here stands in its way.

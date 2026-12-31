@@ -1,0 +1,74 @@
+{
+  "about": "A spy gives its values to a function or to a trigger's rule, and starts nothing with values that can't be given",
+  "seconds": 3,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a trigger's rule gets the spy's values as what a trigger brought",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the first by its place",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "which has no name",
+              "line": 18,
+              "is": "passed"
+            },
+            {
+              "text": "by its place still",
+              "line": 20,
+              "is": "passed"
+            },
+            {
+              "text": "and by its name",
+              "line": 21,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "values that can't be given start nothing",
+          "passed": true,
+          "checks": [
+            {
+              "text": "too many for double",
+              "line": 27,
+              "is": "passed"
+            },
+            {
+              "text": "too few for double",
+              "line": 29,
+              "is": "passed"
+            },
+            {
+              "text": "a name double doesn't have",
+              "line": 31,
+              "is": "passed"
+            },
+            {
+              "text": "a rule that no trigger starts",
+              "line": 34,
+              "is": "passed"
+            },
+            {
+              "text": "which didn't start",
+              "line": 35,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "about": "A spy answers the questions its rule asks, as a player would type them, and holds what was asked and what is left",
+  "seconds": 3,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a spy answers for the player",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the start was happy",
+              "line": 20,
+              "is": "passed"
+            },
+            {
+              "text": "it got the name",
+              "line": 21,
+              "is": "passed"
+            },
+            {
+              "text": "it got the drink",
+              "line": 22,
+              "is": "passed"
+            },
+            {
+              "text": "it asked two questions",
+              "line": 23,
+              "is": "passed"
+            },
+            {
+              "text": "the first as it was asked",
+              "line": 24,
+              "is": "passed"
+            },
+            {
+              "text": "the second with the name filled in",
+              "line": 25,
+              "is": "passed"
+            },
+            {
+              "text": "one answer is left",
+              "line": 26,
+              "is": "passed"
+            },
+            {
+              "text": "the one that wasn't used",
+              "line": 27,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "an answer is taken as a typed one is",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the name is tidied",
+              "line": 34,
+              "is": "passed"
+            },
+            {
+              "text": "a number picks by its place",
+              "line": 35,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "the answers are also for a rule it waits for",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the rule was happy",
+              "line": 42,
+              "is": "passed"
+            },
+            {
+              "text": "its own question was answered",
+              "line": 43,
+              "is": "passed"
+            },
+            {
+              "text": "and the question of the rule it set off",
+              "line": 44,
+              "is": "passed"
+            },
+            {
+              "text": "which counts as asked",
+              "line": 45,
+              "is": "passed"
+            }
+          ]
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

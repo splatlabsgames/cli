@@ -447,7 +447,8 @@ maths.splatscript
   test is going takes over from it. Then the test has failed, and says so. A rule for a
   trigger doesn't: the test goes on when it is done. One that starts while the test
   waits for that rule takes over from both, and the test says that too.
-- **Nobody answers.** A test that asks a question has failed.
+- **Nobody answers.** A test that asks a question has failed. A rule or function that
+  asks is tested with [a spy](#a-spy-on-a-rule), which answers for the player.
 - **What the script says isn't shown.** `--debug` shows it, with what it logs.
 - **Nothing is kept.** A test can read the files beside the script, and what it wrote
   itself. What it writes is gone when the script's tests are over, and it never reads
@@ -639,10 +640,99 @@ purse.splatscript
   while the rule that is spied on does.
 - **Another rule can still take over.** One that starts while the test waits takes over
   from the rule that is spied on and from the test. The test has failed, and says so.
-- **A rule that is spied on and asks a question** stops its test, as a test that asks
-  does.
+- **`trigger @spy with 3` gives the rule values,** when it is a `when "alarm"`. It gets
+  them as what a trigger brought: `trigger 1st value`, or `trigger @count` for one
+  given by name, `trigger @spy with @count = 3`.
 - **Only in the five rules for testing.** Anywhere else a spy is an error, which
   `splat check` shows.
+
+### A spy's answers
+
+A rule that asks the player something is tested with a spy too. The test gives the
+spy its `answers`, and each question the rule asks takes the next one:
+
+```splatscript
+when I start
+  @name = the typed answer to "What is your name?"
+  @drink = the answer to "Tea or coffee, @name?" with "tea", "coffee"
+  say "@drink for @name"
+end
+
+when testing "the start asks for a name and a drink"
+  @spy = spy on when I start
+  @spy.answers = ["Sean", "coffee"]
+  trigger @spy
+  test if @spy.happy
+  test if @drink == "coffee"
+  test if @spy.asked.2 == "Tea or coffee, Sean?"
+  test if the number of @spy.answers == 0
+end
+```
+
+```
+drinks.splatscript
+  passed  the start asks for a name and a drink
+
+1 test: 1 passed
+```
+
+- **An answer is what the player would type,** and is taken the same way: for a list
+  to pick from, one of its lines, enough of one, or its number.
+- **Nobody is asked,** and the question takes no time.
+- **`@spy.asked` has each question it asked,** as words, in order.
+- **An answer leaves `@spy.answers` when it is used.** What is left after the rule is
+  still there, so a test can check that all were used.
+- **With no answer left the rule is stopped,** and `@spy.error` is `"No answer"`. An
+  answer that can't be taken stops it too: `"Wrong answer"`.
+- **They are also for the functions the rule uses,** and for a rule it sets off with a
+  trigger.
+- **A question the test asks itself still fails the test.** Only a spy answers.
+
+### A spy on a function
+
+`spy on` with a function's name makes a spy on that function. `trigger` starts it with
+the values after `with`, and the spy has what it gave back in `gave`:
+
+```splatscript
+learn to double with @count
+  give back @count * 2
+end
+
+learn to ask for a name
+  local @typed = the typed answer to "What is your name?"
+  give back @typed
+end
+
+when testing "double doubles"
+  @spy = spy on double
+  trigger @spy with 4
+  test if @spy.gave == 8
+end
+
+when testing "ask for a name gives the name back"
+  @spy = spy on ask for a name
+  @spy.answers = ["Sean"]
+  trigger @spy
+  test if @spy.gave == "Sean"
+end
+```
+
+```
+functions.splatscript
+  passed  double doubles
+  passed  ask for a name gives the name back
+
+2 tests: 2 passed
+```
+
+- **The name is the function's alone.** Its values come with `trigger`, in order or by
+  name: `trigger @spy with @count = 4`.
+- **Such a spy has the function's name in `@spy.learned`,** where a spy on a rule has
+  `@spy.rule`.
+- **It runs as a rule that is spied on does:** for real, with the same `timeout`,
+  `happy`, `error`, `tests`, `answers` and `asked`.
+- **Values the function doesn't take start nothing.** Then `@spy.error` is
+  `"Wrong values"`. So it is for values given to a rule that no trigger starts.
 
 `splat test` ends with code 1 when a test failed, or one of the rules around them, and
 0 when all passed or there are none.

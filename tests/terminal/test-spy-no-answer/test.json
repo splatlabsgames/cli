@@ -1,0 +1,82 @@
+{
+  "about": "A spy's rule that asks with no answer left, or gets one that won't do, is stopped, and a question outside a spy still has nobody to answer it",
+  "seconds": 3,
+  "test": true,
+  "tested": [
+    {
+      "tests": [
+        {
+          "script": "main",
+          "name": "a question with no answer left stops the rule",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the start wasn't happy",
+              "line": 15,
+              "is": "passed"
+            },
+            {
+              "text": "for want of an answer",
+              "line": 16,
+              "is": "passed"
+            },
+            {
+              "text": "the question counts as asked",
+              "line": 17,
+              "is": "passed"
+            },
+            {
+              "text": "it stopped at its question",
+              "line": 18,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "an answer that is no choice stops the rule",
+          "passed": true,
+          "checks": [
+            {
+              "text": "the rule wasn't happy",
+              "line": 25,
+              "is": "passed"
+            },
+            {
+              "text": "for its wrong answer",
+              "line": 26,
+              "is": "passed"
+            },
+            {
+              "text": "which is used up",
+              "line": 27,
+              "is": "passed"
+            },
+            {
+              "text": "nothing was poured",
+              "line": 28,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a question outside a spy has nobody to answer it",
+          "passed": false,
+          "checks": [
+            {
+              "text": "it never gets here",
+              "line": 35,
+              "is": "unchecked"
+            }
+          ],
+          "why": "It asked a question, and nobody answers in a test."
+        }
+      ],
+      "skipped": []
+    }
+  ],
+  "over": {
+    "code": 1
+  }
+}
