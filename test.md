@@ -1,10 +1,12 @@
 # Tests for scripts: the plan so far
 
-A plan, as of 2026-12-30. The first two steps are built: `splat test` runs the
-`when testing` rule of one script, of every script in a folder, and of a game's
-scripts with the game around them (see "In what order"). Nothing after them
-is. It says what was decided, what is only proposed, what was tried, and what
-is still open.
+A plan, as of 2026-12-30. It says what was decided, what is only proposed, what
+was tried, and what is still open.
+
+It changed that evening: **every new word goes in the language, and none in
+this command** (see the next part). What was built before that put
+`when testing` among the command's own words, so it has to move. "Where it
+stands" says what is built, and "In what order" what comes next.
 
 ## The aim
 
@@ -30,9 +32,48 @@ end
 The command starts the `when testing` rule, shows how each `test if` line went,
 and ends with 0 only when all of them passed.
 
-Every script here is an example. What the words are, and what they mean, belongs
-in [splat-script](https://github.com/splatlabsgames/splat-script), as for the
-rest of the language.
+## Everything is in the language
+
+**Decided:** this command invents no syntax. Sean said so on 2026-12-30: "I
+don't want this cli app inventing ANY new syntax. EVERYTHING goes in the
+language."
+
+So every new word and line in this plan is a word of Splat Script itself, in
+[splat-script](https://github.com/splatlabsgames/splat-script), with its part of
+the specification:
+
+1. `when testing`, and `when testing "a name"`.
+2. `before testing`, `before test`, `after test` and `after testing`, written
+   like that.
+3. `local` in a rule, and how far it reaches in the rules for testing.
+4. Mocks: `@m = mock when I start`, and `trigger @m`.
+5. Anything else that testing turns out to need, like words that stand in for
+   an answer, a file or the clock.
+
+What is left for this command is to run them: to find the scripts, start the
+rules in their order, and show how the `test if` lines went. It adds nothing to
+`host/src/vocabulary.ts` for testing, and the `testing` word that is there now
+comes out.
+
+That a line "needs no change in the language" is no reason to choose it. Where
+this plan weighed that before, it no longer counts.
+
+## Where it stands
+
+- **Released, in 0.6.0:** `splat test` for one script, a folder and a game
+  (steps 1 and 2 of "In what order"). There `when testing` was a word of this
+  command's, and the language didn't have it.
+- **Released, in the language 0.11.0:** the five rules as the language's own
+  words, with their part of the specification (step 3).
+- **Built here, not committed:** this command with the language at 0.11.0 and
+  no `testing` word of its own (step 4).
+- **Not built:** running a script's tests by their names, starting the four
+  rules around them, `local` in a rule, mocks, and the stand-ins.
+- **Thrown away on 2026-12-30,** at Sean's word, to start afresh: a first try
+  at names for tests in this repo, which put `when testing {text}` among this
+  command's words, and a start on the five rules in the splat-script repo,
+  which broke off halfway and was never checked. Neither was committed. Both
+  repos are as their last commit has them, but for this plan.
 
 ## What is there already
 
@@ -51,7 +92,9 @@ rest of the language.
 
 ## The five rules
 
-**Decided:** a script may have these, and only `splat test` starts them.
+**Decided:** a script may have these, written like this. They are words of the
+language, and no game starts them: only something that tests the script does,
+which here is `splat test`.
 
 | Rule             | Starts                    | For                                    |
 | ---------------- | ------------------------- | -------------------------------------- |
@@ -76,10 +119,12 @@ For a script with two tests, the order is:
   that is worth knowing.
 - **`splat run` never starts any of them,** and `splat check` reads them like any
   other rule.
+- **The order is the language's to say,** in the specification, so that every
+  tool that tests a script runs them alike.
 
 ## What a test is
 
-**Proposed:** a test is one `when testing` rule. Its `test if` lines are its
+**Built:** a test is one `when testing` rule. Its `test if` lines are its
 checks. It passes when every one of them ran and was true.
 
 Splat Labs calls each `test if` line a test, and counts those. Here the rule
@@ -88,7 +133,7 @@ stand around. This is open (see below).
 
 ### More than one in a script
 
-**Proposed:** a test can have a name, so a script can have several:
+**Decided:** a test can have a name, so a script can have several:
 
 ```splatscript
 when testing "the sword hurts more"
@@ -108,6 +153,13 @@ the first is used. Tried: two `when I start` rules in one script get the warning
 "There's already a "when I start" on line 1. Only that one is used."
 
 A test without a name is shown by its script's name.
+
+The name is part of the language's `when testing`, like the rule itself. Tried,
+with `when testing {text}` among this command's words, where it doesn't
+belong: `when testing "one"` and `when testing "two"` are two rules, as the
+language tells rules apart by their first line's words and what is in its
+slots. Two with the same name get the "already" warning. It will be the same
+with the word in the language.
 
 ## What runs, and what doesn't
 
@@ -142,6 +194,10 @@ what a test changes is still changed for the next one unless they put it back.
 
 The other way is a new game for each test. Then no test can spoil another, and
 `after test` has almost nothing to do.
+
+One case would get a new game: a test that was stopped. Its rule may still be
+going, or waiting for an answer, or the game is over, so nothing after it
+could be trusted in that game. The script's other tests begin in a new one.
 
 ## Mocks
 
@@ -180,6 +236,8 @@ end
   line, and keeps it in a variable.
 - **`trigger @m`** starts it. `@m` is a record from the first line on, and
   `trigger` fills it in.
+- **Both lines are the language's,** with what a mock's record holds, so the
+  specification says what they mean.
 
 ### Rules test themselves
 
@@ -446,8 +504,10 @@ A script with errors isn't run, as with `splat run`. Its problems are shown.
 
 ## What it needs from the language
 
-These were tried with the command as it is built today, which carries
-splat-script 0.8.0.
+All of it (see "Everything is in the language"). This part says what the
+language does with each line today, which is what has to change.
+
+These were tried with the command when it carried splat-script 0.8.0.
 
 | Line             | What `splat check` says                                |
 | ---------------- | ------------------------------------------------------ |
@@ -457,19 +517,19 @@ splat-script 0.8.0.
 | `before testing` | `This end has no open block.` It isn't read as a rule. |
 | `before test`    | The same.                                              |
 
-So:
+So, in splat-script:
 
-- **`when testing` needs nothing new.** A game may add its own events after
-  `when`, and this command's are in `host/src/vocabulary.ts`.
-- **`before` can't start a rule.** The grammar has `when`, `every` and `after`.
-  This needs a change in splat-script.
-- **`after` wants a time,** as in `after 3 seconds`. `after test` and
-  `after testing` need a change there too, or a way for a game to take the line
-  first.
+- **`when testing` becomes one of the language's own words,** with its name in
+  quotes. A game may add its own events after `when`, which is how this
+  command came to have it. That was the wrong place for it.
+- **`before` has to start a rule.** The grammar has `when`, `every` and
+  `after`.
+- **`after` has to take `test` and `testing`** where it now wants a time, as in
+  `after 3 seconds`.
 
-Four lines that would need no change, if the language shouldn't grow:
-`when testing starts`, `when a test starts`, `when a test ends` and
-`when testing ends`.
+The four lines are written as asked for. Other lines that the language can
+read today, like `when testing starts`, were thought of to spare it a change,
+and are not wanted.
 
 The lines of a mock were tried the same way:
 
@@ -481,28 +541,35 @@ The lines of a mock were tried the same way:
 | `test if the number of @m.tests > 0` | No problems.                                        |
 | `if @m.tests.1.happy`                | No problems.                                        |
 
-So:
+So, in splat-script:
 
-- **`trigger` takes only a name in quotes,** or `my family`. A variable after
-  it needs a change in splat-script.
-- **`mock when I start` may need none.** A game's word may start with the
-  variable it sets, as `@reply = the answer to "Ready?"` does here. But `when`
-  is a word the language keeps for itself, so it has to be found out whether a
-  game's word may have it in the middle.
-- **Asking the mock needs none,** as it is a record.
+- **`trigger` has to take a variable that holds a mock.** Today it takes only
+  a name in quotes, or `my family`.
+- **`mock` and a rule's first line become a value of the language's.** It is
+  not made a word of this command's, though a game's word may start with the
+  variable it sets, as `@reply = the answer to "Ready?"` does here.
+- **Asking the mock needs nothing new,** as it is a record. What the record
+  holds is still the language's to say.
 - **`local` in a rule is new.** Today it only goes inside a function. In the
   five rules for testing it also has to reach from one rule to the others.
 
 **To find out, in splat-script:**
 
-- Whether `when testing "one"` and `when testing "two"` count as two different
-  first lines, or get the "already" warning.
+- ~~Whether `when testing "one"` and `when testing "two"` count as two
+  different first lines, or get the "already" warning.~~ Found out in the
+  first try: they are two.
 - Whether a `test if` line's result can say which line it is. Today it has the
   words, who ran it, pass or fail, and the time. Two tests with the same words
   can't be told apart.
 - How to keep the import warning quiet. Tried: a library with a rule gets
   "Only functions come in from "maths". Its rules and settings do nothing
   here." The five rules should be left out of that.
+- What `before` at the start of a line breaks. Once it starts a rule, a
+  function of one's own can't begin with it, as none can begin with `when` or
+  `after`.
+- How a tool starts the rules: by their names, as this command starts
+  `testing` today, or by something the language's player gives it, so that the
+  order is kept in one place.
 
 ## How it would be built
 
@@ -514,16 +581,17 @@ So:
 - **`host/src/messages.ts` and `internal/engine/messages.go`:** a request to
   test, which names the script whose tests to run, and an answer with each test
   and its checks. Change both together.
-- **`host/src/vocabulary.ts`:** the five events, for every kind of script.
+- **`host/src/vocabulary.ts`:** nothing. The five rules are the language's, and
+  the `testing` word that is there now is taken out.
 - **`host/src/game.ts`:** a way to begin without the starts, to start one rule
   and go on until nothing is going on, and to listen to `test if` lines. The
   language's player has the listener already (`createScriptTests`). The
   language's `scriptTestLines` lists the lines of a script, for the ones that
   were not checked.
-- **The mock, in `host/src/game.ts` and `host/src/words.ts`:** a way to start
-  one rule and wait for it, and a record of how it went, with its tests, put in
-  the variable. How much of this the language's player can do, and how much needs a
-  change in it, is to find out.
+- **The mock:** its lines are read by the language, and its record is the
+  language's. What is left for `host/src/game.ts` is whatever the language's
+  player can't do by itself to start one rule and wait for it. How much that
+  is, is to find out.
 - **`internal/files`:** nothing new to open. Files a test writes go nowhere.
 - **`tests`:** a `test.json` gets a way to say that the folder is run with
   `splat test`, and what each test should come to. Both halves then run them,
@@ -531,8 +599,12 @@ So:
 
 ### In what order
 
-1. `when testing` in one script, with the list and the code. It needs nothing
-   new from the language. **Built**, and in the README under "Testing". What it
+The first two were built before every word had to be in the language. How
+they run and show tests stands. Where `when testing` comes from is put right
+in steps 3 and 4.
+
+1. `when testing` in one script, with the list and the code. **Built**, with
+   the word in the wrong place, and in the README under "Testing". What it
    does that the plan didn't say:
    - A check under another rule or in a function counts for the test when the
      test gets there, as with a trigger. One it never got to is `skipped`.
@@ -565,18 +637,75 @@ So:
    - **Things do one rule at a time,** as a script by itself does, so a timer
      in a thing takes over from its test. The game's, the hero's and a level's
      rules go side by side, and nothing takes over there.
-3. Names for tests, once it is known how the language counts them.
-4. The four rules around the tests, once their words are settled in
-   splat-script.
-5. A mock of a rule.
-6. Stand-ins for answers, files and the clock.
+3. **The five rules in the language.** In splat-script: `when testing` with
+   its name, the four rules around it, `before` as a word that starts a rule,
+   and their part of the specification. A library's five rules get no import
+   warning. Then a release of the language, the highlighter and the VS Code
+   extension. **Built and released on 2026-12-30:** the language is 0.11.0, the Splat Labs vocabulary 0.9.0, the highlighter 0.9.0 and the VS Code extension 0.9.0. What was settled in building it:
+   - **The five are words of the language's own:** `testing`,
+     `before_testing`, `before_test`, `after_test` and `after_testing`.
+     `SCRIPT_TEST_RULES` has their ids, for a tool to go by.
+   - **`before` starts a rule, and is a reserved word.** A line that begins
+     with it and is neither of the two is an error, and a function's name
+     can't begin with it (`learn.name-shape-word`), as with `when` and
+     `after`. `after 3 seconds` reads as it did.
+   - **A test's name** is 1 to 1000 letters in quotes, taken as written.
+   - **The specification says the order,** in chapter 6, "Tests": a tool must
+     keep it, and should start `after test` and `after testing` whatever
+     happened. When a script is tested, and how the results are shown, is
+     left to the tool.
+   - **The language starts none of them.** A tool starts each rule by its
+     word, as this command starts `testing` today. Nothing was added to the
+     language's player for it.
+   - **Splat Labs reads them and offers none.** Its vocabulary has to place
+     every word of the language's, so the five are placed there for every
+     script, and left out of its word lists.
+   - **No new problems.** The ones there are say what is wrong: a rule
+     written twice, a name without quotes, a word after `before` that isn't
+     known.
+4. **This command takes that in.** It raises the language's version and takes
+   `testing` out of its own words. **Built, not committed.** `pnpm check`
+   passes with the language at 0.11.0.
+   - A script written for 0.6.0 is tested as before.
+   - A library with a test no longer gets the import warning, so four of the
+     shared tests no longer expect it.
+   - **Until steps 5 and 6, this command reads more than it runs.** The
+     language now reads a test's name and the four rules, so `splat check`
+     finds no problem with them. But `splat test` still starts every
+     `when testing` rule of a script at once and calls them one test, and it
+     starts none of the four. Tried: a script whose test needs its
+     `before test` fails. So this step should not be released by itself.
+5. **Names for tests.** A script's tests run one after the other and are
+   listed by their names. From the first try, to be looked at again and not
+   taken as settled:
+   - A test is the rules for `when testing` with one name, or those with
+     none. A game's, a hero's and a level's script run rules side by side, so
+     two rules with one name there would be one test.
+   - A check counts for the test that was going when it ran. The language
+     says who ran a `test if` line and not which line it was, so the lines
+     that ran have to be kept apart test by test.
+   - A test that was stopped leaves a game that can't be gone on with: one
+     that took too long, asked, had a rule take over from it, or ended the
+     game. The tests after it would need a new one.
+   - A thing's own tests and its family's: whether it has both, and which
+     stands for which when their names are the same.
+6. **The four rules around the tests,** started in the order the
+   specification gives.
+7. **`local` in a rule,** in splat-script first, with how far it reaches in the
+   five rules. Then this command takes it in.
+8. **A mock of a rule,** in splat-script first: `mock`, `trigger @m` and the
+   record. Then this command takes it in.
+9. **Stand-ins for answers, files and the clock,** once their words are
+   settled. In splat-script first, like the rest.
 
-The specification comes before each step that needs new words. The manual and
-a tutorial come after each step that people can use.
+Every step that has new words is done in the language first, with the
+specification, and released. This command only ever takes in a version of the
+language that is on npm. The manual and a tutorial come after each step that
+people can use.
 
 ## Outside this repo
 
-The command is one part of it. The words have to be in the language, and
+The command is the smaller part of it. The words are the language's, and
 people have to be told.
 
 ### The specification
@@ -585,15 +714,16 @@ In [splat-script](https://github.com/splatlabsgames/splat-script), where the
 language is. Each change comes with its examples, which that package's tests
 read, and with its problems and their words.
 
-| Chapter       | What changes                                              |
-| ------------- | --------------------------------------------------------- |
-| 2, Shape      | `before` starts a rule, and `after` may have no time      |
-| 3, Values     | `local` in a rule, and how far it reaches in testing      |
-| 6, Steps      | `test`: what counts as a test, and who starts them        |
-| 7, Triggers   | `trigger` with a mock in a variable                       |
-| 9, Running    | The five rules, their order, and what a mock's record has |
-| 11, Problems  | The new problems, and `local`'s old one                   |
-| 12, Reference | The grammar, with all of the above                        |
+| Chapter       | What changes                                                   |
+| ------------- | -------------------------------------------------------------- |
+| 2, Shape      | `before` starts a rule, and `after` may have no time           |
+| 3, Values     | `local` in a rule, and how far it reaches in testing           |
+| 4, Functions  | A library may have the five rules, with no warning             |
+| 6, Steps      | The words `testing` and the four around it, with a test's name |
+| 7, Triggers   | `trigger` with a mock in a variable                            |
+| 9, Running    | The five rules, their order, who starts them, a mock's record  |
+| 11, Problems  | The new problems, and `local`'s old one                        |
+| 12, Reference | The grammar, with all of the above                             |
 
 Then a new version of the package, the highlighter and the VS Code extension,
 so the new words get their colors.
@@ -693,8 +823,10 @@ page. A page's place comes from `order` in its front matter.
   `splatscript read` fences. A plain fence there is a live code box, which
   would have nothing to start them.
 
-The page is docs only. Nothing in this plan changes Splat Labs itself: the
-five rules are started by `splat test`, and the page says so where it matters.
+The page is docs only. Nothing in this plan changes what Splat Labs does. The
+five rules are the language's, so it reads them once it has the new version,
+but it starts none of them: `splat test` does, and the page says so where it
+matters.
 
 ### Publishing
 
@@ -705,14 +837,20 @@ hand afterwards.
 
 In this order, as each later one needs the one before:
 
-1. **The language.** It is changed in the private Splat Labs repo
-   (chickensplat) first, in its copy of the package, with the specification.
-   Then the change is copied to
-   [splat-script](https://github.com/splatlabsgames/splat-script) and pushed,
-   with notes under `## Unreleased`. Then its **Publish to npm** workflow is
-   run for the language and for the highlighter, and **Publish the VS Code
-   extension** for the extension. Its CONTRIBUTING has the list to go through
-   first, under "When the language changes".
+1. **The language.** It is changed in
+   [splat-script](https://github.com/splatlabsgames/splat-script), with the
+   specification, and pushed, with notes under `## Unreleased`. Then its
+   **Publish to npm** workflow is run for the language and for the
+   highlighter, and **Publish the VS Code extension** for the extension. Its
+   CONTRIBUTING has the list to go through first, under "When the language
+   changes".
+
+   Until 2026-12-30 the language was changed in the private Splat Labs repo
+   (chickensplat) first, and copied over. Seen that evening: chickensplat has
+   no copy of the package any more, and takes the language from npm (its
+   commit "Use Splat Script and its vocabulary from npm"). So a change starts
+   in splat-script, and Splat Labs gets it by raising the version.
+
 2. **This command.** The new language version is taken in and the work is
    pushed, with what changed under `## Unreleased`. Then the **Release**
    workflow is run on `main`. It publishes `splatscript` and the package for
@@ -735,19 +873,22 @@ In this order, as each later one needs the one before:
   not one at the very end.
 - **While a version starts with `0.`, a breaking change is a `minor`,** as
   splat-script's CONTRIBUTING says. `local` and the new rule words add to the
-  language and break nothing, so they are a `minor` too.
+  language, so they are a `minor` too. `before` as a word that starts a rule
+  may break a script that has a function beginning with it.
 
 ## Still open
 
 - **A rule that takes over from a test.** As built, the test fails. The other
   way is that nothing takes over from a testing rule, which would make a script
   behave differently under test than when it runs.
-- **The words of the four rules.** `before` and `after` as asked for, which
-  needs the language to change, or the four `when` lines above, which doesn't.
-- **What is counted.** A test as a `when testing` rule, as here, or as a
-  `test if` line, as in Splat Labs. The list above counts the rules, and shows
-  the lines of one that failed.
+- **Scripts written for 0.6.0.** They say `when testing`, which stays as it is
+  written, so they should go on working when the word moves. To be tried.
+- **What is counted.** A test as a `when testing` rule, as built, or as a
+  `test if` line, as in Splat Labs. The list counts the rules, and shows the
+  lines of one that failed.
 - **One game for each script, or for each test** (see above).
+- **A test that was stopped:** whether the tests after it get a new game, and
+  whether they still read the files it wrote.
 - **Whose `before test` runs** in a game: the script's own and the game's, as
   proposed, or every script's.
 - **The other words `error` can hold,** besides `"Timed out"`.
