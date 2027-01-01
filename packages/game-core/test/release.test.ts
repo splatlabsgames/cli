@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   datedChangelog,
   nextVersion,
+  PACKAGES,
   versioned,
   // @ts-expect-error: a plain script, with no types.
 } from "../../../scripts/release.mjs";
@@ -35,16 +36,18 @@ test("a changelog's unreleased notes go under the new version", () => {
   );
 });
 
-test("the core has the command's version, so the two are released together", async () => {
+test("the packages have the command's version, so they are released together", async () => {
   const fs = await import("node:fs");
   const read = (file: string) =>
     JSON.parse(
       fs.readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8"),
     ) as { version: string };
-  assert.equal(
-    read("packages/game-core/package.json").version,
-    read("package.json").version,
-  );
+  for (const name of PACKAGES as string[])
+    assert.equal(
+      read(`packages/${name}/package.json`).version,
+      read("package.json").version,
+      name,
+    );
   assert.equal(
     versioned('{\n  "version": "0.1.2",\n  "x": "0.1.2"\n}', "0.1.2", "0.2.0"),
     '{\n  "version": "0.2.0",\n  "x": "0.1.2"\n}',

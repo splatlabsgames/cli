@@ -1036,7 +1036,7 @@ draw correctly from `app://` under the policy above.
 | `renamed.ts`             | what scripts and maps have to say once a file is renamed                | `node --test`   |
 | `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
-| `play.tsx`               | the play window and the answer window                                   | the real app    |
+| `play.tsx`               | the play window and the answer window, which show the web player's view | the real app    |
 
 ### Details that are easy to get wrong
 
@@ -1405,7 +1405,7 @@ values beside a small copy of the window, like Visual Basic's form designer.
   `editor.tsx`), so the dot, Save, Run and what is kept of unsaved work are as for a
   typed change. The code box stays where it is, hidden, and Ctrl+Z and Ctrl+Y in the
   form are its Undo and Redo.
-- **One drawing for both windows.** `window/src/draw.ts` draws the background and the
+- **One drawing for both windows.** `packages/web-player/src/draw.ts` draws the background and the
   cells. The game's own window uses it (`window/src/main.ts`, built into
   `internal/window/page.html` by `pnpm build:window`), and so does the form's small
   copy. What is left out of the script shows as `splat` would open it (`USUAL_MODE`
@@ -1555,7 +1555,7 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   the reading and rewriting of a thing's place, both without a page and both tested.
   `studio/src/level-editor.tsx` is the map and its boxes, and `studio/src/box.tsx`
   draws one: the library's own `Drawer` keeps to itself whether it is shut. It draws with
-  `window/src/draw.ts`, as the game's window does.
+  `packages/web-player/src/draw.ts`, as the game's window does.
 
 **Not built:** deleting a thing from the map (the Files panel does), zooming or
 scrolling a very big level in comfort, cropping or flipping an image, and opening a
@@ -1678,7 +1678,7 @@ What changes in the code:
 | `packages/game-core/src/messages.ts`, `internal/engine`             | `Folder.addons` by path, and `Folder.images` with paths. New: `Folder.broken`, why each unreadable addon can't be used, by path                                                                         |
 | `packages/game-core/src/drawn.ts`, `packages/game-core/src/game.ts` | The same words can mean two files in two folders. So `looks` is kept by file, and each script has its own list of which file each of its paths is. `pictureOf` gets the thing as well as the name       |
 | `packages/game-core/src/level.ts`                                   | `isImageFile` allows a path                                                                                                                                                                             |
-| `window/src/draw.ts`                                                | A cell or a thing can show a plain picture (`Mode.images`), sized by `ownSize`                                                                                                                          |
+| `packages/web-player/src/draw.ts`                                   | A cell or a thing can show a plain picture (`Mode.images`), sized by `ownSize`                                                                                                                          |
 | `internal/files/studio.go`                                          | `List` gives a new kind, `addon`. `Picture`, `Sound` and `Read` take a path into an addon. `Write`, `Rename` and `Delete` refuse one. Such a path may have 9 parts: 8 for the addon, and the file in it |
 
 #### Import
@@ -1872,7 +1872,8 @@ Where the program and the plan disagree, the program is right:
   puts nowhere. Else a kid couldn't find them there.
 - **What is said about a file is over the buttons of file view**, not under them:
   "Sure? Delete" has to stay under the pointer.
-- **Many lines are drawn in blocks of 100** (`long.ts`, `long-list.tsx`), and Go sends
+- **Many lines are drawn in blocks of 100** (`long.ts` and `long-list.tsx`, in
+  `packages/web-player/src`), and Go sends
   at most 250 at a time. With a row for each of 5,000 lines, every update took the
   web view half a second, and Stop took 17 seconds in a script that says things for
   ever. Now it takes 0.3. The oldest go 100 at a time, so 4,901 to 5,000 are kept.
@@ -1881,9 +1882,13 @@ Where the program and the plan disagree, the program is right:
   does, and the keys for copy and paste work.
 - **The font's license is beside the font**, in `studio/`, not in `licenses/`: all that
   is there goes into `splat`'s own release.
-- **Files of the page:** `playing.ts` has what a play window shows, `new-dialog.tsx`
-  the New dialog, `words.tsx` the colored text and `handle.tsx` the bar over the
-  Terminal. `test-results.ts` is in `terminal.ts`.
+- **Files of the page:** `new-dialog.tsx` has the New dialog and `handle.tsx` the bar
+  over the Terminal. `test-results.ts` is in `terminal.ts`.
+- **The play window shows the web player's view.** What a play window shows
+  (`playing.ts`), the colored text (`words.tsx`), the lines, the box for an answer and
+  their styles are in `packages/web-player/src`, which a page that plays a game shows
+  too. So a game looks the same in Studio and on a site. `play.tsx` only gets the
+  events from Go and hands them on.
 - **The list of licenses makes itself.** `scripts/licenses.mjs` finds the Go packages in
   the program and the npm packages that esbuild really put in the pages, and the build
   fails when one has no license. `build-studio.mjs` writes them to

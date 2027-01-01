@@ -5,6 +5,7 @@ import "@splatlabsgames/addons-viewer/styles.css";
 import { createRoot } from "react-dom/client";
 
 import { backend, type StudioEvent } from "./backend";
+import "../../packages/web-player/src/styles.css";
 import "./page.css";
 import { Shell } from "./shell";
 import "./shell.css";

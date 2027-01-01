@@ -3,7 +3,7 @@
  * nothing of a page in here.
  */
 import type { Check, Problem, StudioEvent, Tested, Text } from "./backend";
-import { trimmed } from "./long";
+import { trimmed } from "../../packages/web-player/src/long";
 
 export type Entry = { id: number } & (
   | ({ is: "line"; kind: "out" | "note" | "cry" } & Text)

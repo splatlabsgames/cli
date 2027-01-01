@@ -4,7 +4,7 @@
  * from a network, and the line at the top of the page sees to that.
  */
 import type { Frame, Mode } from "../../packages/game-core/src/messages";
-import { drawWindow, type Seen } from "./draw";
+import { drawWindow, type Seen } from "../../packages/web-player/src/draw";
 
 declare global {
   interface Window {

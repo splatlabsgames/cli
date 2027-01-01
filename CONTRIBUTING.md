@@ -56,6 +56,35 @@ the same way everywhere:
 The file that the Go program carries must stay free of all that reads a zip:
 `src/main.ts` imports none of it. Nothing in `src` may use Node or a browser.
 
+### The web player
+
+[`packages/web-player`](packages/web-player) is the npm package
+[`@splatscript/web-player`](packages/web-player/README.md): it plays a game on a web
+page, with the core. It has two layers, and this repository uses the first itself.
+
+- **The view** shows a game and starts nothing. `src/draw.ts` draws a game's window on
+  a canvas: the command's own window draws with it (`window/src/main.ts`, which
+  imports nothing else, so its page stays small), and so do Splat Studio's editors.
+  `src/playing.ts` works out what to show from a game's events, and `src/view.tsx` is
+  the lines, the box for an answer and the window. Splat Studio's play window is this
+  view, fed by the game that Studio runs. So change how a game looks in here, and it
+  changes everywhere.
+- **The driver** runs a game on a page. `src/serve.ts` is the loop: a session of the
+  core's, told the time. `src/worker.ts` runs it in a Web Worker, and `src/driver.ts`
+  is the page's side, which ends a worker that has said nothing for 10 seconds.
+  `src/player.tsx` puts the two layers together, and `src/standalone.tsx` is the same
+  as one file, for a page with no build.
+
+What a game says is shown as text, never as HTML, and the player fetches nothing but
+the game's file. The tests keep to that, and ESLint refuses `innerHTML` in it.
+
+The worker is built into one file and the package carries its text
+(`scripts/build.mjs`), so a page needs no second file. Read from its source, as in
+this repository, the package has no worker in it: the example page's script builds
+one. `pnpm --filter @splatscript/web-player example` shows that page, with a text
+game and one with a window. Look at it after a change to the view or the driver: the
+tests draw the view to a string, and start no real worker.
+
 ### Splat Studio
 
 Splat Studio is a second program, `splat-studio`: a desktop editor for kids. It isn't
@@ -67,7 +96,7 @@ what was decided and why.
   [`codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script).
 - A game's window and a level's map have a view each, beside the words of their
   files: `window-editor.tsx` and `level-editor.tsx`. Both only read and rewrite the
-  files, and both draw with `window/src/draw.ts`, as the game's own window does.
+  files, and both draw with `packages/web-player/src/draw.ts`, as the game's own window does.
 - An addon has a view too, `addon-view.tsx`, which is
   [`@splatlabsgames/addons-viewer`](https://github.com/splatlabsgames/addons-viewer).
   Its pictures come from `app://studio/game/`, and its sounds from Go as `data:`
@@ -124,7 +153,7 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **One package knows that a game's window is a web view:** `internal/window`. Its
   page only draws. It is sent what to show as JSON, runs no words of a script, and
   asks nothing of a network. The page is made from [`window`](window) by
-  `pnpm build:window`: `window/src/draw.ts` has the drawing, which Splat Studio's
+  `pnpm build:window`: `packages/web-player/src/draw.ts` has the drawing, which Splat Studio's
   window form uses too. `screen.md` has the plan for the rest.
 - **What a window draws is worked out in the host,** before the game starts:
   `packages/game-core/src/level.ts` reads a `level.json`, and `packages/game-core/src/drawn.ts` finds the
@@ -228,7 +257,8 @@ systems, installs and plays with each one on its own system, and only then:
 2. publishes `@splatscript/<system>` for each system, and `splatscript`, which has
    npm install the one that fits,
 3. puts the downloads on GitHub,
-4. publishes `@splatscript/game-core`, with the same version.
+4. publishes `@splatscript/game-core` and then `@splatscript/web-player`, with the
+   same version.
 
 A dry run stops before the first of these. When a run fails halfway, "Re-run failed jobs"
 goes on from there.
@@ -240,8 +270,10 @@ for the systems.
 
 npm lets the workflow publish only a package that is there already, and that
 names the workflow as its trusted publisher. So a new package, as
-`@splatscript/game-core` once was, is published by hand the first time, from its
-folder in `dist/npm`. Then the workflow is named in its settings on npmjs.com.
+`@splatscript/game-core` and `@splatscript/web-player` once were, is published by
+hand the first time, from its folder in `dist/npm`. Then the workflow is named in its
+settings on npmjs.com. `PACKAGES` in `scripts/release.mjs` lists the packages in
+`packages`, in the order they are published.
 
 A new version of the engine or of what is in it may need new texts in
 [`licenses`](licenses), for what Go's packages don't come with a license of. All other

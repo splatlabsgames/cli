@@ -1,6 +1,7 @@
 /*
  * What both of Studio's pages have. Its parts are @splatlabsgames/ui's, with
- * that library's colors.
+ * that library's colors. What a script says, and its colors, are the web
+ * player's (packages/web-player/src/styles.css).
  */
 
 @font-face {
@@ -48,50 +49,6 @@ p {
   margin: 0;
 }
 
-/* The colors of scripts, dark enough to read on white. */
-.splat-studio-red {
-  color: #b3261e;
-}
-
-.splat-studio-yellow {
-  color: #7a5b00;
-}
-
-.splat-studio-green {
-  color: #1d6b2f;
-}
-
-.splat-studio-blue {
-  color: #1f55a8;
-}
-
-.splat-studio-purple {
-  color: #7a2fb5;
-}
-
-.splat-studio-cyan {
-  color: #0b6b7a;
-}
-
-.splat-studio-gray {
-  color: #55677f;
-}
-
-.splat-studio-rainbow {
-  color: transparent;
-  background: linear-gradient(
-    90deg,
-    #b3261e,
-    #a35200,
-    #7a5b00,
-    #1d6b2f,
-    #1f55a8,
-    #7a2fb5
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-
 /* The words in the editor, in the code-editor widget's colors. */
 .splat-studio-keyword {
   color: #7a2fb5;
@@ -119,8 +76,7 @@ p {
   font-style: italic;
 }
 
-/* 100 lines of a long list. Out of sight they cost nothing. */
-.splat-studio-block {
-  content-visibility: auto;
-  contain-intrinsic-height: auto 150em;
+/* The play window is all the game's. */
+.splat-studio-play {
+  height: 100%;
 }

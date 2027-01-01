@@ -1,0 +1,44 @@
+/* The example page's own. The player's styles are the package's. */
+
+:root {
+  --page-edge: #b6c9df;
+}
+
+body {
+  margin: 0;
+  color: var(--splat-ink);
+  background: var(--splat-tint);
+  font-family: var(--splat-font, sans-serif);
+}
+
+.page {
+  display: grid;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.picks {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+}
+
+.picks > p {
+  margin: 0 0 8px;
+}
+
+/* The player is as high as what it is in. */
+.stage {
+  height: 70vh;
+  overflow: hidden;
+  border: 2px solid var(--page-edge);
+  border-radius: 12px;
+  background: var(--splat-paper);
+}

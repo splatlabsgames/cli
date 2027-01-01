@@ -165,7 +165,7 @@ What came out otherwise than planned:
   named that isn't there (`picture/not-found`). The mode lists those the game can show
   (`Mode.images`), and a frame's level has them in the order they are drawn
   (`Scene.images`): over the scenery and under the things. The page draws each
-  about its middle, with the height its own shape gives (`window/src/draw.ts`).
+  about its middle, with the height its own shape gives (`packages/web-player/src/draw.ts`).
   The files are read as an addon's pictures are: no links, 4 MB each, and 16 MB
   for a game. No word of the language changed.
 

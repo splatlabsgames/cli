@@ -12,7 +12,7 @@ const Block = memo(
     lines: readonly unknown[];
     draw: Draw<unknown>;
   }) {
-    return <div className="splat-studio-block">{lines.map(draw)}</div>;
+    return <div className="splat-play-block">{lines.map(draw)}</div>;
   },
   (one, other) => one.draw === other.draw && isSame(one.lines, other.lines),
 );

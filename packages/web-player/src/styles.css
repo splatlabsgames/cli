@@ -1,0 +1,162 @@
+/*
+ * The styles of @splatscript/web-player: a game's lines, the box for an
+ * answer, and its window. The colors and the button are @splatlabsgames/ui's,
+ * so load its styles.css too. Every class here starts with "splat-play".
+ */
+
+.splat-play {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.splat-play-lines {
+  padding: 14px 18px;
+  overflow: auto;
+  background: var(--splat-paper);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+}
+
+.splat-play-lines:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: -3px;
+}
+
+.splat-play-lines [data-from] {
+  color: var(--splat-ink-quiet);
+}
+
+.splat-play-lines [data-from="player"] {
+  margin-bottom: 0.7em;
+}
+
+.splat-play-lines [data-from="studio"] {
+  margin-top: 0.7em;
+  font-weight: 800;
+}
+
+.splat-play-wrong {
+  margin-top: 0.5em;
+  color: var(--splat-bad);
+  font-weight: 800;
+}
+
+.splat-play-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 12px 18px 16px;
+  border-top: 2px solid var(--splat-edge-soft);
+  font-weight: 800;
+}
+
+.splat-play-answer > label {
+  grid-column: 1 / -1;
+}
+
+.splat-play-answer > input[aria-disabled="true"] {
+  background: var(--splat-tint);
+  border-color: var(--splat-edge);
+}
+
+.splat-play-over {
+  display: grid;
+  justify-items: center;
+  padding: 14px 18px 18px;
+  border-top: 2px solid var(--splat-edge-soft);
+}
+
+.splat-play .splat-push {
+  min-width: 90px;
+}
+
+/* A game with a window: the window, and under it what the game asks. */
+.splat-play-window {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.splat-play-window > .splat-play {
+  height: auto;
+  /* The window keeps most of the room, however much is asked. */
+  max-height: 40vh;
+}
+
+.splat-play-screen {
+  --splat-play-bars: #000;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--splat-play-bars);
+  place-items: center;
+}
+
+.splat-play-screen > canvas {
+  display: block;
+}
+
+/* The colors of scripts, dark enough to read on white. */
+.splat-play-red {
+  color: #b3261e;
+}
+
+.splat-play-yellow {
+  color: #7a5b00;
+}
+
+.splat-play-green {
+  color: #1d6b2f;
+}
+
+.splat-play-blue {
+  color: #1f55a8;
+}
+
+.splat-play-purple {
+  color: #7a2fb5;
+}
+
+.splat-play-cyan {
+  color: #0b6b7a;
+}
+
+.splat-play-gray {
+  color: #55677f;
+}
+
+.splat-play-rainbow {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    #b3261e,
+    #a35200,
+    #7a5b00,
+    #1d6b2f,
+    #1f55a8,
+    #7a2fb5
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+/* 100 lines of a long list. Out of sight they cost nothing. */
+.splat-play-block {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 150em;
+}
+
+/* Before a game is there, and when its file can't be read. */
+.splat-play-note {
+  padding: 14px 18px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.splat-play-note > p {
+  margin: 0 0 0.5em;
+}

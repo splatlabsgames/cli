@@ -1,12 +1,10 @@
 /**
- * What a game's window shows, drawn on a canvas. The window itself draws with
- * this (main.ts), and so does Splat Studio, to show the same.
+ * What a game's window shows, drawn on a canvas. The command's own window
+ * draws with this, and so do Splat Studio and a page that plays a game, to
+ * show the same. Nothing in here needs React, or a page: a program with a
+ * canvas of another kind can draw with it too.
  */
-import type {
-  Frame,
-  Mode,
-  Picture,
-} from "../../packages/game-core/src/messages";
+import type { Frame, Mode, Picture } from "@splatscript/game-core";
 
 // A background is a color as CSS writes it: a name, or a code like
 // "#ff0000". The command has checked it, and this is checked again here.
@@ -28,16 +26,68 @@ export type Seen = Pick<Frame, "background"> &
   Pick<Partial<Frame>, "level" | "things">;
 
 /**
+ * What draws: a canvas's 2D context, or anything with these parts of one,
+ * such as the context of a canvas library that a server has. `Drawn` is what
+ * it can draw as a picture: for a page's canvas an image, a bitmap or another
+ * canvas.
+ */
+export type Pen<Drawn = CanvasImageSource> = {
+  /** A color, as CSS writes it. */
+  fillStyle: string | object;
+  strokeStyle: string | object;
+  lineWidth: number;
+  imageSmoothingEnabled: boolean;
+  fillRect(x: number, y: number, width: number, height: number): void;
+  beginPath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  rect(x: number, y: number, width: number, height: number): void;
+  stroke(): void;
+  clip(): void;
+  save(): void;
+  restore(): void;
+  translate(x: number, y: number): void;
+  /** Clockwise, in radians. */
+  rotate(turn: number): void;
+  /** All of a picture, this big. */
+  drawImage(
+    picture: Drawn,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void;
+  /** A part of a picture: where it is in the picture, then where it goes. */
+  drawImage(
+    picture: Drawn,
+    fromX: number,
+    fromY: number,
+    fromWidth: number,
+    fromHeight: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void;
+};
+
+/**
  * The picture in a file of the game's, once it is there to draw: until then,
  * and for one that can't be read, nothing.
  */
-export type Pictures = (file: string) => CanvasImageSource | undefined;
+export type Pictures<Drawn = CanvasImageSource> = (
+  file: string,
+) => Drawn | undefined;
 
 /** Where the grid was drawn, in the canvas's own dots. */
 export type Grid = { left: number; top: number; cell: number };
 
-/** How big a picture is, in its own dots. Undefined: it has no size. */
-export function ownSize(picture: CanvasImageSource) {
+/**
+ * How big a picture is, in its own dots: an image's `naturalWidth` and
+ * `naturalHeight`, and anything else's `width` and `height`. Undefined: it
+ * has no size.
+ */
+export function ownSize(picture: object) {
   const { naturalWidth, naturalHeight, width, height } = picture as {
     naturalWidth?: unknown;
     naturalHeight?: unknown;
@@ -53,7 +103,7 @@ export function ownSize(picture: CanvasImageSource) {
  * A picture of the game's own as one in a cell: a cell wide, and as high as
  * its shape makes it.
  */
-function asCell(picture: CanvasImageSource): Picture | undefined {
+function asCell(picture: object): Picture | undefined {
   const own = ownSize(picture);
   return own && { ...own, cell: own.width };
 }
@@ -63,14 +113,14 @@ function asCell(picture: CanvasImageSource): Picture | undefined {
  * dark. `cells`: the edges of the cells show, as with --debug. `pictures`
  * gives the game's pictures: without it, none is drawn.
  */
-export function drawWindow(
-  pen: CanvasRenderingContext2D,
+export function drawWindow<Drawn extends object = CanvasImageSource>(
+  pen: Pen<Drawn>,
   width: number,
   height: number,
   mode: Laid | undefined,
   frame: Seen,
   cells: boolean,
-  pictures: Pictures = () => undefined,
+  pictures: Pictures<Drawn> = () => undefined,
 ): Grid | undefined {
   pen.fillStyle = BARS;
   pen.fillRect(0, 0, width, height);
@@ -116,12 +166,12 @@ export function drawWindow(
  * has them. Only the cells the window has are drawn, so a bigger level shows
  * its top left part.
  */
-function drawLevel(
-  pen: CanvasRenderingContext2D,
+function drawLevel<Drawn extends object>(
+  pen: Pen<Drawn>,
   mode: Laid,
   { level, things }: Seen,
   grid: Grid,
-  pictures: Pictures,
+  pictures: Pictures<Drawn>,
 ) {
   if (!level && !things?.length) return;
   const sizes: Readonly<Record<string, Picture>> = mode.pictures ?? {};

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { StudioEvent } from "../src/backend";
-import { BLOCK, MOST } from "../src/long";
+import { BLOCK, MOST } from "../../packages/web-player/src/long";
 import { after, placeOf, QUIET, summary, type Terminal } from "../src/terminal";
 
 const run = (

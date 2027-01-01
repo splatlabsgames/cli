@@ -5,6 +5,16 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- New: `@splatscript/web-player`, an npm package that plays a game on a web page,
+  a text game or one with a window. It is a React component (`GamePlayer`), and one
+  file for a page with no build (`playGame`). The game runs in a worker, with
+  `@splatscript/game-core`. Its README has how to use it.
+- Splat Studio's play window shows a game with the web player's view, so a game looks
+  the same in Studio and on a page. Nothing in it looks different.
+- `drawWindow`, which draws a game's window, is in the web player
+  (`@splatscript/web-player/draw`). It draws with any canvas's 2D context, and a
+  picture can be a bitmap.
+
 ## 0.12.0 (2027-01-01)
 
 - A game's window draws its level. A thing says what it looks like and where it is

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--
+      A strict policy. The player needs a worker from a "blob:" address, and
+      nothing else: a game's pictures are drawn from their bytes. (The page
+      itself fetches each game's file, so it may connect.)
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; connect-src 'self'"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@splatscript/web-player: games on a page</title>
+    <link rel="stylesheet" href="./main.css" />
+  </head>
+  <body>
+    <div id="page"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

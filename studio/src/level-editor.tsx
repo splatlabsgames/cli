@@ -57,7 +57,11 @@ import {
   pictureFile,
 } from "../../packages/game-core/src/picture-path";
 import { cellsOf, saidOf } from "../../packages/game-core/src/places";
-import { drawWindow, ownSize, type Grid } from "../../window/src/draw";
+import {
+  drawWindow,
+  ownSize,
+  type Grid,
+} from "../../packages/web-player/src/draw";
 import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";
 import { SideHandle, type Side } from "./handle";

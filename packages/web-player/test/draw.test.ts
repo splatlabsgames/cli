@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Frame, Mode } from "../../packages/game-core/src/messages";
-import { drawWindow } from "../../window/src/draw";
+import type { Frame, Mode } from "@splatscript/game-core";
+
+import { drawWindow } from "../src/draw";
 
 /** A pen that keeps what it was asked to draw, and draws nothing. */
 function pen() {

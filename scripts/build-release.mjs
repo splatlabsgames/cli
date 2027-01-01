@@ -2,8 +2,9 @@
  * Makes everything a release has, in dist/:
  *
  *   dist/npm/<package>      Each npm package, ready for `pnpm publish`:
- *                           the program for each system, `splatscript`, and
- *                           the core that plays a game anywhere
+ *                           the program for each system, `splatscript`, the
+ *                           core that plays a game anywhere, and the web
+ *                           player that shows one on a page
  *   dist/downloads          An archive for each system, and their checksums
  *
  *   pnpm release:build
@@ -15,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { asText, licensesOfGo, THIRD_PARTY } from "./licenses.mjs";
+import { PACKAGES } from "./release.mjs";
 import { programOf, SYSTEMS } from "./systems.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -156,43 +158,49 @@ write(
   )}\n`,
 );
 
-// The core, for whoever plays a game with no program: a page, say. It has
-// the command's version, as the two change together.
-run("pnpm", ["--filter", "@splatscript/game-core", "build"], {
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
-const coreSource = at("packages", "game-core");
-const core = at("dist", "npm", "game-core");
-const coreManifest = JSON.parse(
-  fs.readFileSync(path.join(coreSource, "package.json"), "utf8"),
-);
-// What it is built with is no part of what is installed.
-for (const key of ["scripts", "devDependencies"]) delete coreManifest[key];
-fs.cpSync(path.join(coreSource, "dist"), path.join(core, "dist"), {
-  recursive: true,
-});
-fs.copyFileSync(
-  path.join(coreSource, "README.md"),
-  path.join(core, "README.md"),
-);
-fs.copyFileSync(at("CHANGELOG.md"), path.join(core, "CHANGELOG.md"));
-write(path.join(core, "LICENSE"), license);
-write(
-  path.join(core, "package.json"),
-  `${JSON.stringify(
-    {
-      ...coreManifest,
-      version,
-      // In the repository it is read from its source. From npm, as built.
-      exports: coreManifest.publishConfig.exports,
-      publishConfig: { access: "public" },
-    },
-    null,
-    2,
-  )}\n`,
-);
-console.log("Built game-core");
+// The packages for whoever plays a game with no program: the core, and the
+// web player that shows a game on a page. They have the command's version,
+// as they change together.
+for (const name of PACKAGES) {
+  run("pnpm", ["--filter", `@splatscript/${name}`, "build"], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+  const source = at("packages", name);
+  const folder = at("dist", "npm", name);
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(source, "package.json"), "utf8"),
+  );
+  // What it is built with is no part of what is installed.
+  for (const key of ["scripts", "devDependencies"]) delete manifest[key];
+  // One of these packages needs just this version of another.
+  for (const [needed, range] of Object.entries(manifest.dependencies ?? {}))
+    if (range.startsWith("workspace:")) manifest.dependencies[needed] = version;
+  fs.cpSync(path.join(source, "dist"), path.join(folder, "dist"), {
+    recursive: true,
+  });
+  fs.copyFileSync(
+    path.join(source, "README.md"),
+    path.join(folder, "README.md"),
+  );
+  fs.copyFileSync(at("CHANGELOG.md"), path.join(folder, "CHANGELOG.md"));
+  write(path.join(folder, "LICENSE"), license);
+  write(
+    path.join(folder, "package.json"),
+    `${JSON.stringify(
+      {
+        ...manifest,
+        version,
+        // In the repository it is read from its source. From npm, as built.
+        exports: manifest.publishConfig.exports,
+        publishConfig: { access: "public" },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  console.log(`Built ${name}`);
+}
 
 write(
   path.join(downloads, "checksums.txt"),

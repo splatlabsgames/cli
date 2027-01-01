@@ -121,7 +121,10 @@ other text. `clean` does that for words of your own.
 `session.mode()` is how a game's window is laid out, or undefined for a text
 game: its columns and rows, the size of a cell, and the pictures it shows.
 `session.pictures()` has each of those pictures' bytes, by the name a frame
-gives it. A `frame` event then says where each is. Drawing them is yours.
+gives it. A `frame` event then says where each is. Drawing them is yours, or
+[`@splatscript/web-player`](https://www.npmjs.com/package/@splatscript/web-player)'s:
+it plays a game on a web page with this, and its `drawWindow` draws a frame on
+any canvas.
 
 `levelScenes(game.folder)` gives what each level shows as it opens, with no
 script run: a picture of a level that nobody is playing.

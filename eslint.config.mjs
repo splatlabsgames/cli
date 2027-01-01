@@ -2,7 +2,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // What a package is built into.
-  { ignores: ["packages/*/dist/**"] },
+  { ignores: ["packages/*/dist/**", "packages/*/example/dist/**"] },
   tseslint.configs.recommended,
   {
     // It runs in a bare JavaScript engine: nothing of Node's or a browser's.
@@ -22,8 +22,14 @@ export default tseslint.config(
     },
   },
   {
-    // It runs in a web view, and what it can ask of Go is in one file.
-    files: ["studio/src/**/*.{ts,tsx}", "window/src/**/*.ts"],
+    // It runs in a web view or on a page, and what Studio's can ask of Go
+    // is in one file.
+    files: [
+      "studio/src/**/*.{ts,tsx}",
+      "window/src/**/*.ts",
+      "packages/web-player/src/**/*.{ts,tsx}",
+      "packages/web-player/example/**/*.tsx",
+    ],
     ignores: ["studio/src/backend.ts"],
     rules: {
       "no-restricted-imports": [

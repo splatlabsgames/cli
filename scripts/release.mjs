@@ -1,8 +1,8 @@
 /**
  * Gives the command its next version, in package.json, and puts the
- * changelog's "Unreleased" notes under it. The core in packages/game-core
- * gets the same version: the two are released together. The release workflow
- * commits what this changes.
+ * changelog's "Unreleased" notes under it. The packages in packages/ get the
+ * same version: they are released together. The release workflow commits
+ * what this changes.
  *
  *   node scripts/release.mjs --bump minor --today 2026-12-29
  */
@@ -10,6 +10,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+/**
+ * The npm packages in packages/, by their folders, in the order they are
+ * published: one that needs another comes after it.
+ */
+export const PACKAGES = ["game-core", "web-player"];
 
 /** Something the person releasing has to put right first. */
 export class ReleaseProblem extends Error {}
@@ -63,7 +69,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     },
   });
   const manifestFile = path.join(root, "package.json");
-  const coreFile = path.join(root, "packages/game-core/package.json");
   const changelogFile = path.join(root, "CHANGELOG.md");
   try {
     const manifest = fs.readFileSync(manifestFile, "utf8");
@@ -75,11 +80,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       values.today,
     );
     fs.writeFileSync(manifestFile, versioned(manifest, old, version));
-    const core = fs.readFileSync(coreFile, "utf8");
-    fs.writeFileSync(
-      coreFile,
-      versioned(core, JSON.parse(core).version, version),
-    );
+    for (const name of PACKAGES) {
+      const file = path.join(root, "packages", name, "package.json");
+      const own = fs.readFileSync(file, "utf8");
+      fs.writeFileSync(file, versioned(own, JSON.parse(own).version, version));
+    }
     fs.writeFileSync(changelogFile, changelog);
     if (values.notes) fs.writeFileSync(values.notes, `${notes}\n`);
     console.log(version);

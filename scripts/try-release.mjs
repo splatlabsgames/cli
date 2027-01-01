@@ -1,7 +1,7 @@
 /**
  * Installs the npm packages in dist/ for the system this runs on, as someone
  * would, and plays with them. Then the same with the download.
- * (Installing the core gets what it needs from npm.)
+ * (Installing the core and the web player gets what they need from npm.)
  *
  *   pnpm release:build && pnpm release:try
  */
@@ -76,17 +76,19 @@ async function tryOut(what, program, before = []) {
 }
 
 try {
-  const packages = [system.name, "splatscript", "game-core"].map((name) => {
-    const [{ filename }] = JSON.parse(
-      npm(
-        ["pack", "--json", "--pack-destination", `"${place}"`].map((arg) =>
-          windows ? arg : arg.replaceAll('"', ""),
+  const packages = [system.name, "splatscript", "game-core", "web-player"].map(
+    (name) => {
+      const [{ filename }] = JSON.parse(
+        npm(
+          ["pack", "--json", "--pack-destination", `"${place}"`].map((arg) =>
+            windows ? arg : arg.replaceAll('"', ""),
+          ),
+          path.join(ROOT, "dist/npm", name),
         ),
-        path.join(ROOT, "dist/npm", name),
-      ),
-    );
-    return `./${filename.replace("@", "").replace("/", "-")}`;
-  });
+      );
+      return `./${filename.replace("@", "").replace("/", "-")}`;
+    },
+  );
   script("package.json", '{ "private": true }\n');
   npm(["install", "--no-audit", "--no-fund", ...packages], place);
   await tryOut("The npm package", process.execPath, [
@@ -142,6 +144,80 @@ for (let clock = 0; session.waits() !== "over" && clock < 600_000; clock += 10)
     /In the dark, the rats find you\.\n$/,
   );
   console.log("The core works");
+
+  // The web player's worker plays it too, as it is built: in a thread here,
+  // which is told and heard as a page's worker is. Its view draws a line.
+  const player = script(
+    "player.mjs",
+    `import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { openGame } from "@splatscript/game-core";
+import { after, GameView, NOTHING } from "@splatscript/web-player";
+import { drawWindow } from "@splatscript/web-player/draw";
+
+const folder = process.argv[2];
+const files = new Map();
+for (const name of fs.readdirSync(folder, { recursive: true })) {
+  const file = path.join(folder, name);
+  if (fs.statSync(file).isFile())
+    files.set(name.replaceAll("\\\\", "/"), new Uint8Array(fs.readFileSync(file)));
+}
+const read = openGame(files, { name: "cheese-cellar", splat: "try" });
+if (read.problems) throw new Error(read.problems.join(" "));
+if (typeof drawWindow !== "function") throw new Error("No drawing.");
+
+// What a page's worker has, made of what a thread has.
+const worker = new Worker(
+  \`const { parentPort, workerData } = require("node:worker_threads");
+globalThis.postMessage = (message) => parentPort.postMessage(message);
+globalThis.addEventListener = (_type, take) =>
+  parentPort.on("message", (data) => take({ data }));
+require("node:vm").runInThisContext(require("node:fs").readFileSync(workerData, "utf8"));\`,
+  {
+    eval: true,
+    workerData: fileURLToPath(import.meta.resolve("@splatscript/web-player/worker.js")),
+  },
+);
+const answers = ["2", "look at the lamp", "yes"];
+let playing = NOTHING;
+worker.on("message", (message) => {
+  if (message.is !== "events") return;
+  playing = after(playing, message.events);
+  for (const event of message.events) {
+    if (event.is === "ask") worker.postMessage({ do: "answer", text: answers.shift() ?? "q" });
+    if (event.is !== "end") continue;
+    const page = renderToStaticMarkup(
+      createElement(GameView, { playing, onAnswer() {}, onAgain() {} }),
+    );
+    if (!page.includes("Play again")) throw new Error("The view has no button.");
+    console.log(playing.lastWords);
+    void worker.terminate();
+  }
+});
+worker.postMessage({ do: "start", game: read.game, saved: {} });
+`,
+  );
+  const shown = execFileSync(process.execPath, [player, game], {
+    cwd: place,
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  assert.equal(
+    shown.replaceAll("\r\n", "\n"),
+    "In the dark, the rats find you.\n",
+  );
+  for (const file of ["standalone.js", "styles.css"])
+    assert.ok(
+      fs.statSync(
+        path.join(place, "node_modules/@splatscript/web-player/dist", file),
+      ).size > 0,
+      `the web player has its ${file}`,
+    );
+  console.log("The web player works");
 
   const title = `splat-${version}-${system.name}`;
   execFileSync(
