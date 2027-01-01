@@ -111,7 +111,8 @@ func TestCopiedAddon(t *testing.T) {
 			if code != 0 {
 				t.Errorf("%s gave %d, %q, %q", args, code, out, stderr)
 			}
-			if said := out + stderr; args == "check" && (!strings.Contains(said, "addons/broken.addon") || !strings.Contains(said, "warning") || strings.Contains(said, "baker")) {
+			// A problem's file is shown as this system writes a path.
+			if said := out + stderr; args == "check" && (!strings.Contains(said, filepath.FromSlash("addons/broken.addon")) || !strings.Contains(said, "warning") || strings.Contains(said, "baker")) {
 				t.Errorf("check says %q", said)
 			}
 		}
