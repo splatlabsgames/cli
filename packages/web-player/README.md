@@ -70,6 +70,9 @@ import "@splatscript/web-player/styles.css";
 Another game is another player: give `GamePlayer` a `key` that changes with
 the game.
 
+The player runs in the browser. With server components, as in Next.js, use it
+from a file that starts with `"use client"`.
+
 The buttons and colors are [`@splatlabsgames/ui`](https://www.npmjs.com/package/@splatlabsgames/ui)'s,
 so its `--splat-` variables change the player's colors too. The player is no
 landmark by itself: put it in your page's `main`, or in a region with a name.
