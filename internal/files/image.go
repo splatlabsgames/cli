@@ -77,7 +77,7 @@ func ReadImport(name string, data []byte) (*Import, error) {
 		image, err := readImage(name, data, kind)
 		return &Import{Image: image}, err
 	}
-	if bytes.HasPrefix(data, zipStart) || strings.HasSuffix(strings.ToLower(name), AddonEnding) {
+	if bytes.HasPrefix(data, zipStart) || isAddon(name) {
 		addon, err := ReadAddon(name, data)
 		return &Import{Addon: addon}, err
 	}
@@ -90,86 +90,11 @@ func readImage(name string, data []byte, kind string) (*Image, error) {
 	}
 	// Its ending is what it is, whatever its file was called.
 	name = strings.TrimSuffix(name, path.Ext(name))
-	return &Image{name: imageName(name) + endings[kind], data: data}, nil
-}
-
-// imageName makes a picture's name out of any other, without its ending.
-func imageName(name string) string {
-	name = strings.Trim(notInFolder.ReplaceAllString(strings.ToLower(name), "-"), "-")
-	if len(name) > 40 {
-		name = strings.TrimRight(name[:40], "-")
-	}
-	switch {
-	case name == "":
-		return "picture"
-	case windowsOwn.MatchString(name):
-		return "x-" + name
-	}
-	return name
+	return &Image{name: safeName(name, "picture") + endings[kind], data: data}, nil
 }
 
 // PutImage writes a picture into the game's images, and gives its path from
 // the game's own folder. One that is replaced goes in the trash.
 func (g *Game) PutImage(i *Image, choice AddonChoice, now time.Time) (string, error) {
-	failed := func(err error) (string, error) {
-		var wrong Mistake
-		if errors.As(err, &wrong) {
-			return "", wrong
-		}
-		return "", fmt.Errorf("The picture can't be put in the game: %w.", reason(err))
-	}
-	isThere, _, err := find(g.root, images)
-	if err != nil {
-		return failed(err)
-	}
-	if !isThere {
-		if err := g.root.Mkdir(images, 0o755); err != nil {
-			return failed(err)
-		}
-		// (It only goes when there is nothing in it.)
-		defer g.root.Remove(images)
-	} else if info, err := g.root.Lstat(images); err != nil {
-		return failed(err)
-	} else if !info.IsDir() {
-		return failed(fmt.Errorf("%s isn't a folder", images))
-	}
-	name := i.name
-	old, err := there(g.root, images, name)
-	if err != nil {
-		return failed(err)
-	}
-	if old != "" {
-		ending := path.Ext(i.name)
-		stem, free := strings.TrimSuffix(i.name, ending), ""
-		for count, is := 2, old; is != ""; count++ {
-			free = fmt.Sprintf("%s-%d%s", stem, count, ending)
-			if is, err = there(g.root, images, free); err != nil {
-				return failed(err)
-			}
-		}
-		switch choice {
-		case Refuse:
-			return "", Taken{Name: old, Free: free}
-		case Replace:
-			name = old
-		case Both:
-			name, old = free, ""
-		}
-	}
-	// Nobody sees half of one: it is written under a hidden name first.
-	half := filepath.Join(images, fmt.Sprintf(".importing-%d", os.Getpid()))
-	defer g.root.Remove(half)
-	if err := writeWhole(g.root, half, string(i.data), 0o644); err != nil {
-		return failed(err)
-	}
-	at := path.Join(images, name)
-	if old != "" {
-		if err := g.Delete(at, now); err != nil {
-			return failed(err)
-		}
-	}
-	if err := g.root.Rename(half, filepath.FromSlash(at)); err != nil {
-		return failed(err)
-	}
-	return at, nil
+	return putFile(g.root, images, i.name, "picture", i.data, choice, func(old string) error { return g.Delete(old, now) })
 }

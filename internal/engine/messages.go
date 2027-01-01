@@ -22,9 +22,11 @@ type Folder struct {
 	// Maps are what is in each level's level.json, by the level's folder
 	// ("levels/cellar").
 	Maps map[string]string `json:"maps,omitempty"`
-	// Addons are what is in each addon's addon.json, by the addon's folder
-	// in addons ("hammer").
+	// Addons are what is in each addon's addon.json, by the addon's file
+	// ("addons/hammer.addon").
 	Addons map[string]string `json:"addons,omitempty"`
+	// Broken are the addons that can't be read, and why, in a sentence.
+	Broken map[string]string `json:"broken,omitempty"`
 	// Images are the names of the pictures in the game's images
 	// ("tree.png").
 	Images []string `json:"images,omitempty"`
@@ -219,7 +221,7 @@ type Mode struct {
 	Width  int `json:"width"`
 	Height int `json:"height"`
 	// Pictures are all that the game can show, by their file in the game's
-	// folder ("addons/hammer/walk-down.png").
+	// folder ("addons/hammer.addon/walk-down.png").
 	Pictures map[string]Picture `json:"pictures,omitempty"`
 	// Images are the game's own pictures that its levels show, by their
 	// file ("images/tree.png"). A window loads them too.

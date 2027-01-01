@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
 )
 
@@ -50,6 +51,67 @@ func TestExamples(t *testing.T) {
 				t.Errorf("it gave %+v, %v", checked, err)
 			}
 		})
+	}
+}
+
+// Someone may have copied an addon into a game, past Import's checks.
+func TestInGame(t *testing.T) {
+	at := t.TempDir()
+	put := func(name string, data []byte) {
+		t.Helper()
+		file := filepath.Join(at, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packed := func(folder string) []byte {
+		t.Helper()
+		var out bytes.Buffer
+		to := zip.NewWriter(&out)
+		if err := to.AddFS(os.DirFS(folder)); err != nil {
+			t.Fatal(err)
+		}
+		to.Close()
+		return out.Bytes()
+	}
+	put("game.splatscript", nil)
+	put("addons/baker.addon", packed(examples+"/baker"))
+	put("den/pointer.addon", packed(examples+"/pointer"))
+	put("broken.addon", []byte("not a zip"))
+	// Its picture is gone, which only a whole check finds.
+	words, err := os.ReadFile(examples + "/baker/addon.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put("../half/addon.json", words)
+	put("half.addon", packed(filepath.Join(at, "..", "half")))
+
+	game, err := files.OpenGame(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer game.Close()
+	looks, err := game.Looks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	host, err := engine.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close()
+	said := map[string]string{}
+	for _, problem := range InGame(host, game, &engine.Folder{Addons: looks.Addons, Broken: looks.Broken}) {
+		if problem.Path == nil || problem.Severity != "warning" || problem.Code == "" {
+			t.Fatalf("it gave %+v", problem)
+		}
+		said[*problem.Path] += problem.Message
+	}
+	if len(said) != 3 || !strings.Contains(said["broken.addon"], "can't be opened") || !strings.Contains(said["den/pointer.addon"], "Export the addon itself.") || said["half.addon"] == "" {
+		t.Errorf("it says %q", said)
 	}
 }
 

@@ -46,7 +46,7 @@ const help = `splat runs games written in Splat Script.
 
 Without a name, run and check use the game in the folder you are in, and
 test and format do every script in that folder and the folders in it.
-import always uses the game you are in, and makes a folder in its addons.
+import always uses the game you are in, and puts the file in its addons.
 
 Options for run, check and test:
   --disable files,exit    Turns parts of the language off. A script that uses

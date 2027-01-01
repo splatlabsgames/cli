@@ -22,16 +22,13 @@ function markOf(words: string) {
 }
 
 export function AddonView({
-  folder,
+  addon,
   json,
-  textOf,
 }: {
-  /** The addon's folder in the game: addons/<name>. */
-  folder: string;
-  /** The words of its addon.json, as they are in the editor. */
+  /** The addon's file in the game. */
+  addon: string;
+  /** The words of its addon.json. */
   json: string;
-  /** The words of a file that is open, as they are in the editor. */
-  textOf: (path: string) => string | undefined;
 }) {
   const files = useMemo(
     () => [...new Set(readViewed(json).sounds.map(({ file }) => file))],
@@ -39,7 +36,7 @@ export function AddonView({
   );
   // A page can't play a sound from Go's own addresses, as it shows a picture.
   // So each sound is asked for, and played from an address that holds it.
-  const of = `${folder}\n${json}`;
+  const of = `${addon}\n${json}`;
   const [read, setRead] = useState<{
     of: string;
     sounds: ReadonlyMap<string, string>;
@@ -52,7 +49,7 @@ export function AddonView({
         async (file) =>
           [
             file,
-            await backend.sound(`${folder}/${file}`).catch(() => NO_SOUND),
+            await backend.sound(`${addon}/${file}`).catch(() => NO_SOUND),
           ] as const,
       ),
     ).then((all) => {
@@ -61,7 +58,7 @@ export function AddonView({
     return () => {
       isWanted = false;
     };
-  }, [folder, files, of]);
+  }, [addon, files, of]);
   const sounds = !files.length
     ? NO_SOUNDS
     : read?.of === of
@@ -77,12 +74,9 @@ export function AddonView({
         <AddonViewer
           json={json}
           url={(file) =>
-            sounds.get(file) ?? `${pictureAt(`${folder}/${file}`)}?${mark}`
+            sounds.get(file) ?? `${pictureAt(`${addon}/${file}`)}?${mark}`
           }
-          text={async (file) => {
-            const path = `${folder}/${file}`;
-            return textOf(path) ?? (await backend.read(path)).text;
-          }}
+          text={async (file) => (await backend.read(`${addon}/${file}`)).text}
         />
       ) : null}
     </div>

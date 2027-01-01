@@ -42,21 +42,21 @@ func TestAddons(t *testing.T) {
 		t.Errorf("with no file it gave %+v", got)
 	}
 	d.picked = file
-	if got := imports("import.choose", nil); got.Folder != "addons/sword" || got.Name == "" {
+	if got := imports("import.choose", nil); got.File != "addons/sword.addon" || got.Name == "" {
 		t.Errorf("it gave %+v", got)
 	}
 	settle := func(how string) imported { return imports("import.settle", object{"how": how}) }
-	for _, test := range []struct{ how, folder string }{{"cancel", ""}, {"both", "addons/sword-2"}, {"replace", "addons/sword"}} {
+	for _, test := range []struct{ how, file string }{{"cancel", ""}, {"both", "addons/sword-2.addon"}, {"replace", "addons/sword.addon"}} {
 		got := imports("import.drop", drop)
-		if got.Taken != "sword" || !strings.HasPrefix(got.Free, "sword-") || got.Folder != "" {
+		if got.Taken != "sword.addon" || !strings.HasPrefix(got.Free, "sword-") || got.File != "" {
 			t.Errorf("the second one gave %+v", got)
 		}
-		if got := settle(test.how); got.Folder != test.folder || got.Cancelled != (test.folder == "") {
+		if got := settle(test.how); got.File != test.file || got.Cancelled != (test.file == "") {
 			t.Errorf("%s gave %+v", test.how, got)
 		}
 		d.refuses("import.settle", object{"how": "both"}, "isn't there")
 	}
-	if old, _ := filepath.Glob(filepath.Join(d.places.Games, ".trash", "*", "addons", "sword", "addon.json")); len(old) != 1 {
+	if old, _ := filepath.Glob(filepath.Join(d.places.Games, ".trash", "*", "addons", "sword.addon")); len(old) != 1 {
 		t.Errorf("the trash has %v", old)
 	}
 	if all, _ := filepath.Glob(filepath.Join(d.places.Games, "Hall", "addons", "*")); len(all) != 2 {
@@ -77,7 +77,7 @@ func TestAddons(t *testing.T) {
 	}
 	take := func(at int) object { return object{"game": "Hall", "at": at} }
 	d.refuses("import.take", take(0), "no file called")
-	if got := imports("import.take", take(1)); got.Taken != "sword" {
+	if got := imports("import.take", take(1)); got.Taken != "sword.addon" {
 		t.Errorf("it gave %+v", got)
 	}
 	settle("cancel")
@@ -94,7 +94,7 @@ func TestAddons(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.picked = picture
-	if got := imports("import.choose", nil); got.Kind != "picture" || got.File != "images/my-tree.png" || got.Name != "my-tree.png" || got.Folder != "" {
+	if got := imports("import.choose", nil); got.Kind != "picture" || got.File != "images/my-tree.png" || got.Name != "my-tree.png" {
 		t.Errorf("a picture gave %+v", got)
 	}
 	dropped := object{"game": "Hall", "name": "my tree.jpg", "data": png}

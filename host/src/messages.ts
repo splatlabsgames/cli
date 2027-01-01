@@ -19,10 +19,15 @@ export type Folder = {
    */
   maps?: Readonly<Record<string, string>>;
   /**
-   * What is in each addon's addon.json, by the addon's folder in `addons`
-   * ("hammer"). Absent: the game has none.
+   * What is in each addon's addon.json, by the addon's file, wherever that is
+   * in the game ("addons/hammer.addon"). Absent: the game has none.
    */
   addons?: Readonly<Record<string, string>>;
+  /**
+   * The addons that can't be read, by their files, and why, in a sentence.
+   * Absent: all can.
+   */
+  broken?: Readonly<Record<string, string>>;
   /**
    * The names of the pictures in the game's `images` folder ("tree.png").
    * Absent: the game has none.
@@ -209,7 +214,7 @@ export type Mode = {
   height: number;
   /**
    * Every picture the game can show, by its file in the game's folder
-   * ("addons/hammer/walk-down.png"). Absent: it shows none.
+   * ("addons/hammer.addon/walk-down.png"). Absent: it shows none.
    */
   pictures?: Readonly<Record<string, Picture>>;
   /**

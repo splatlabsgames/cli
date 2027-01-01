@@ -25,13 +25,11 @@ with `0.`, any release may change how it works.
   and a level that is bigger than the window shows its top left part.
 - It runs Splat Script 0.16.1, which has the four settings.
 - `splat import hero.addon` puts an addon that Splat Labs exported in the game you are
-  in, in a folder of its own in `addons`. It is checked first, and when something is
-  wrong with it, nothing is written. `--replace` puts it in the place of the one with
-  the same name.
-- What is in the `addons` folder of a game isn't the game's own any more: `run`, `check`
-  and `test` don't read the scripts in it, and `format` leaves them alone when it does
-  the whole game. A game that imports scripts of its own from a folder called `addons`
-  has to call that folder something else.
+  in. It stays one file, like `addons/hero.addon`. It is checked first, and when
+  something is wrong with it, nothing is written. `--replace` puts it in the place of
+  the one with the same name.
+- `splat check` checks every addon in a game, as one can also be copied there by hand.
+  What is wrong with one that the game doesn't show is a warning.
 - `splat run --json` plays a game for another program to show, like an editor: what is said, what the player is asked, and how it ended, each as an object on a line. The answers are lines on stdin, and the end of stdin stops the game.
 
 ## 0.11.0 (2027-01-01)

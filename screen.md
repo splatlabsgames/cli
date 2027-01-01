@@ -141,7 +141,8 @@ What came out otherwise than planned:
 
 - **The window draws a level** (2026-12-31). A thing's script and the hero's
   have `my picture`, `my column`, `my row` and `my direction`, which are the
-  language's words. `my picture` names an addon in the game's `addons` folder. A
+  language's words. `my picture` names an addon in the game's `addons` folder: a
+  `.addon` file, which only the command looks in. A
   level's `level.json` says which addon is in each cell of its ground and on top
   of it, and where the hero starts. The host reads all of it before the game
   starts (`host/src/level.ts`, `host/src/drawn.ts`): the mode lists every
@@ -448,16 +449,16 @@ along as a sprite.
 
 **Decided:** by a name in quotes, of two kinds.
 
-- **A local name**, like `draw "hammer"`. It means the folder `addons/hammer`
-  in the game's folder: its `addon.json`, with its pictures and sounds beside
-  it.
+- **A local name**, like `draw "hammer"`. It means the file `addons/hammer.addon`
+  in the game's folder: a zip of its `addon.json`, with its pictures and sounds
+  beside it.
 - **An address**, like `draw "splatlabs.games/suZZxFQL3qe"`. It starts with a
   domain, and the rest is the addon's ID. The command fetches it from there.
 
 As Go does for its packages: a name whose first part has a dot is an address,
 and any other is local.
 
-**Decided:** `addons/hammer/addon.json` may point at an address too:
+**Decided:** the `addon.json` in `addons/hammer.addon` may point at an address too:
 `{ "addon": 1, "use": "splatlabs.games/…" }`. Then a script says
 `draw "hammer"`, which a kid can read and type, and the long address is written
 once.
@@ -470,12 +471,17 @@ page could hand over the whole small file.
 
 **Built (2026-12-31):** Splat Labs exports an addon as one `.addon` file: a zip of
 its folder. `splat import hero.addon` and the Import button in Splat Studio check
-it, and put it in `addons/hero`, every kind of addon. Only `addon.json` and the
-files it names are written. Nothing draws or plays one yet, and a file that only
-points at an address is refused, as nothing is downloaded.
+it, and put it in `addons`, every kind of addon. A file that only points at an
+address is refused, as nothing is downloaded.
 
-A game doesn't read the scripts in its `addons` folder. A character from Splat Labs
-has words that only Splat Labs knows.
+**Built (2027-01-01):** it stays that one file, `addons/hero.addon`, with the same
+bytes. Nothing is unpacked to the disk. A file in an addon has a path, as if the
+addon were a folder: `addons/hero.addon/walk-down.png`. Only Go knows that it is a
+zip, and it reads the part that is asked for. An addon that can't be read stops
+only a game that shows it, and `splat check` says what is wrong with the others.
+
+A game doesn't read the scripts in its addons. A character from Splat Labs has
+words that only Splat Labs knows.
 
 ### The file format
 

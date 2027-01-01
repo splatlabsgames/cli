@@ -24,7 +24,7 @@ import {
 import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
-import { addonLook } from "../../host/src/drawn";
+import { addonLook, addonName } from "../../host/src/drawn";
 import {
   emptyLevel,
   isImageFile,
@@ -52,18 +52,17 @@ import { keepPage, refuseFiles } from "./drops";
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
-  addonOf,
   around,
   ENDING,
   fileRows,
   gameRows,
   IMAGES_FOLDER,
   imagesIn,
+  isAddon,
   levelOfMap,
   levelsOf,
   openAtFirst,
   planOf,
-  rowOf,
   tabNames,
   windowPath,
 } from "./game-tree";
@@ -141,8 +140,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [place, setPlace] = useState<Place | null>(null);
   /**
-   * How the window's script, a level's map and an addon are shown: as a
-   * form, a map or the addon itself, or as the words of the file.
+   * How the window's script and a level's map are shown: as a form or a map,
+   * or as the words of the file.
    */
   const [shownAs, setShownAs] = useState<"design" | "code">("design");
   const editor = useRef<EditorHandle>(null);
@@ -176,7 +175,6 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     () => levelOfMap(plan, game?.entries ?? [], work.open),
     [plan, game, work.open],
   );
-  const addon = addonOf(work.open);
   /** What can show the open file, other than its words. */
   const design =
     openFile === undefined
@@ -185,10 +183,12 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         ? "window"
         : mapLevel
           ? "map"
-          : addon !== undefined
+          : isAddon(work.open)
             ? "addon"
             : null;
-  const isDesign = design !== null && shownAs === "design";
+  // An addon can only be looked at, and has no words of its own to show.
+  const isDesign =
+    design === "addon" || (design !== null && shownAs === "design");
   /** The files that Save saves: the open one, and those its map changes. */
   const ownPaths = useMemo(
     () => [
@@ -215,7 +215,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       things: mapLevel.things,
       hero: plan.hero.file === undefined ? undefined : plan.hero.file + ENDING,
       addons: game.entries.flatMap(({ path }) => {
-        const [, folder] = /^addons\/([^/]+)\/addon\.json$/.exec(path) ?? [];
+        const folder = addonName(path);
         return folder === undefined ? [] : [{ folder, path }];
       }),
       // Only those a level.json can name.
@@ -259,7 +259,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         : (work.files.get(path)?.text ?? beside.get(path)?.text);
     const addons = mapFiles.addons.flatMap(({ folder, path }) => {
       const text = textAt(path);
-      const read = text === undefined ? "" : addonLook(folder, text);
+      const read = text === undefined ? "" : addonLook(path, text, folder);
       return typeof read === "string" ? [] : [{ folder, ...read }];
     });
     const sizes: Record<string, Picture> = {};
@@ -392,7 +392,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const { name, entries } = gameRef.current!;
       const over = [
         ...around(fileRows(name, entries), path),
-        ...around(gameRows(planOf(entries), entries), rowOf(path)),
+        ...around(gameRows(planOf(entries), entries), path),
       ];
       setTurned((now) =>
         over.every((id) => now.has(id)) ? now : new Set([...now, ...over]),
@@ -423,11 +423,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       // A line is in the words, which a form or a map doesn't show.
       const entries = gameRef.current?.entries ?? [];
       const plan = planOf(entries);
-      if (
-        path === windowPath(plan) ||
-        levelOfMap(plan, entries, path) ||
-        addonOf(path) !== undefined
-      )
+      if (path === windowPath(plan) || levelOfMap(plan, entries, path))
         setShownAs("code");
       void open(path, { line });
     },
@@ -600,7 +596,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     const entries = gameRef.current?.entries ?? [];
     const plan = planOf(entries);
     const isMap = levelOfMap(plan, entries, path) !== undefined;
-    if (isMap || path === windowPath(plan) || addonOf(path) !== undefined)
+    if (isMap || path === windowPath(plan))
       setShownAs(view === "game" ? "design" : "code");
     const isThere =
       entries.some((each) => each.path === path) ||
@@ -701,15 +697,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
           setAsked(null);
           got = await backend.settleImport(how);
         }
-        if ("folder" in got) {
-          last = got.folder;
+        if ("file" in got) {
+          last = got.file;
           done.push(
-            `Imported ${got.name} into ${got.folder}.`,
+            got.kind === "addon"
+              ? `Imported ${got.name} into ${got.file}.`
+              : `Imported ${got.name} into images.`,
             ...(got.warnings ?? []),
           );
-        } else if ("file" in got) {
-          last = got.file;
-          done.push(`Imported ${got.name} into images.`);
         }
       } catch (error) {
         const why = wordsOf(error);
@@ -1045,7 +1040,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     </Button>
                   </div>
                 ) : null}
-                {design !== null ? (
+                {design !== null && design !== "addon" ? (
                   <div
                     className="splat-studio-as"
                     role="group"
@@ -1089,12 +1084,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     onChange={(text) => editor.current?.type(text)}
                   />
                 ) : null}
-                {openFile && isDesign && addon !== undefined ? (
+                {openFile && design === "addon" ? (
                   <AddonView
-                    key={`${game.name}/${addon}`}
-                    folder={addon}
+                    key={`${game.name}/${work.open}`}
+                    addon={work.open!}
                     json={openFile.text}
-                    textOf={(path) => work.files.get(path)?.text}
                   />
                 ) : null}
                 {openFile ? (

@@ -146,7 +146,7 @@ func TestStudioLinks(t *testing.T) {
 
 func TestStudioList(t *testing.T) {
 	_, game := editing(t, map[string]string{
-		".save/scores.json": "1", ".git/x.txt": "", "notes.txt": "", "level.json": "", "face.PNG": "", "tune.mp3": "", ".hidden.txt": "",
+		".save/scores.json": "1", ".git/x.txt": "", "notes.txt": "", "level.json": "", "face.PNG": "", "den/gnome.addon": "", "tune.mp3": "", ".hidden.txt": "",
 		"levels/cave/level.splatscript": "", "readme.md": "",
 		"1/2/3/4/5/6/7/8.txt": "", "1/2/3/4/5/6/7/8/9.txt": "",
 	})
@@ -155,7 +155,7 @@ func TestStudioList(t *testing.T) {
 	for _, entry := range entries {
 		got = append(got, entry.Kind[:1]+" "+entry.Path)
 	}
-	want := "f 1,f 1/2,f 1/2/3,f 1/2/3/4,f 1/2/3/4/5,f 1/2/3/4/5/6,f 1/2/3/4/5/6/7,f 1/2/3/4/5/6/7/8,t 1/2/3/4/5/6/7/8.txt,p face.PNG,s game.splatscript,t level.json,f levels,f levels/cave,s levels/cave/level.splatscript,t notes.txt"
+	want := "f 1,f 1/2,f 1/2/3,f 1/2/3/4,f 1/2/3/4/5,f 1/2/3/4/5/6,f 1/2/3/4/5/6/7,f 1/2/3/4/5/6/7/8,t 1/2/3/4/5/6/7/8.txt,f den,a den/gnome.addon,p face.PNG,s game.splatscript,t level.json,f levels,f levels/cave,s levels/cave/level.splatscript,t notes.txt"
 	if strings.Join(got, ",") != want || more || err != nil {
 		t.Errorf("it lists %v, %v, %v", got, more, err)
 	}
@@ -386,24 +386,24 @@ func TestStudioPicture(t *testing.T) {
 	png := "\x89PNG\r\n\x1a\n and the rest"
 	webp := "RIFF\x10\x00\x00\x00WEBPVP8 "
 	_, game := editing(t, map[string]string{
-		"icons/a b.png":      png,
-		"addons/tree/a.webp": webp,
-		"words.png":          "<svg onload=alert(1)>",
-		"drawn.svg":          "<svg/>",
-		"big.png":            png + strings.Repeat("a", mostShown),
-		".secret/a.png":      png,
-		"notes.txt":          png,
+		"icons/a b.png":     png,
+		"addons/tree.addon": addonOf(t, [2]string{"a.webp", webp}, [2]string{"words.png", "<svg/>"}),
+		"words.png":         "<svg onload=alert(1)>",
+		"drawn.svg":         "<svg/>",
+		"big.png":           png + strings.Repeat("a", mostShown),
+		".secret/a.png":     png,
+		"notes.txt":         png,
 	})
 	outside := filepath.Join(t.TempDir(), "out.png")
 	if err := os.WriteFile(outside, []byte(png), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for name, kind := range map[string]string{"icons/a b.png": "image/png", "addons/tree/a.webp": "image/webp"} {
+	for name, kind := range map[string]string{"icons/a b.png": "image/png", "addons/tree.addon/a.webp": "image/webp"} {
 		if data, got, err := game.Picture(name); err != nil || got != kind || len(data) == 0 {
 			t.Errorf("%s is %q: %v", name, got, err)
 		}
 	}
-	for _, name := range []string{"words.png", "drawn.svg", "big.png", ".secret/a.png", "notes.txt", "nothing.png", "../out.png", outside, "icons", "ICONS/a b.png", "game.splatscript", ""} {
+	for _, name := range []string{"words.png", "drawn.svg", "big.png", ".secret/a.png", "notes.txt", "nothing.png", "../out.png", outside, "icons", "ICONS/a b.png", "game.splatscript", "addons/tree.addon", "addons/tree.addon/words.png", "addons/tree.addon/none.png", "addons/tree.addon/../../words.png", "ADDONS/tree.addon/a.webp", ""} {
 		if data, kind, err := game.Picture(name); err == nil {
 			t.Errorf("%q is shown as %s: %.20q", name, kind, data)
 		}
@@ -418,40 +418,71 @@ func TestStudioPicture(t *testing.T) {
 func TestStudioSound(t *testing.T) {
 	wav := "RIFF\x24\x00\x00\x00WAVEfmt "
 	ogg := "OggS\x00\x02 and the rest"
-	_, game := editing(t, map[string]string{
-		"addons/boing/a b.wav":    wav,
-		"addons/tune/tune.ogg":    ogg,
-		"addons/tune/words.ogg":   "<svg onload=alert(1)>",
-		"addons/tune/other.wav":   ogg,
-		"addons/tune/big.wav":     wav + strings.Repeat("a", mostShown),
-		"addons/tune/tune.mp3":    ogg,
-		"addons/tune/in/tune.ogg": ogg,
-		"addons/.secret/tune.ogg": ogg,
-		"sounds/tune.ogg":         ogg,
-		"tune.ogg":                ogg,
+	tune := addonOf(t, [2]string{"tune.ogg", ogg}, [2]string{"words.ogg", "<svg onload=alert(1)>"}, [2]string{"other.wav", ogg},
+		[2]string{"big.wav", wav + strings.Repeat("a", mostShown)}, [2]string{"tune.mp3", ogg})
+	games, game := editing(t, map[string]string{
+		"addons/boing.addon":   addonOf(t, [2]string{"a-b.wav", wav}),
+		"den/tune.addon":       tune,
+		"addons/.secret.addon": tune,
+		"addons/tune/tune.ogg": ogg,
+		"tune.ogg":             ogg,
 	})
-	outside := filepath.Join(t.TempDir(), "out.ogg")
-	if err := os.WriteFile(outside, []byte(ogg), 0o644); err != nil {
+	put(t, games.Path(), map[string]string{"Other/tune.addon": tune})
+	outside := filepath.Join(t.TempDir(), "out.addon")
+	if err := os.WriteFile(outside, []byte(tune), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for name, kind := range map[string]string{"addons/boing/a b.wav": "audio/wav", "addons/tune/tune.ogg": "audio/ogg"} {
+	for name, kind := range map[string]string{"addons/boing.addon/a-b.wav": "audio/wav", "den/tune.addon/tune.ogg": "audio/ogg"} {
 		if data, got, err := game.Sound(name); err != nil || got != kind || len(data) == 0 {
 			t.Errorf("%s is %q: %v", name, got, err)
 		}
 	}
 	for _, name := range []string{
-		"addons/tune/words.ogg", "addons/tune/other.wav", "addons/tune/big.wav", "addons/tune/tune.mp3",
-		"addons/tune/in/tune.ogg", "addons/.secret/tune.ogg", "sounds/tune.ogg", "tune.ogg",
-		"addons/tune/nothing.ogg", "addons/../out.ogg", "addons/tune/../../tune.ogg", outside, "addons/tune",
-		"ADDONS/tune/tune.ogg", "addons/tune/addon.json", "game.splatscript", "",
+		"den/tune.addon/words.ogg", "den/tune.addon/other.wav", "den/tune.addon/big.wav", "den/tune.addon/tune.mp3",
+		"den/tune.addon/in/tune.ogg", "addons/.secret.addon/tune.ogg", "addons/tune/tune.ogg", "tune.ogg",
+		"den/tune.addon/nothing.ogg", "den/tune.addon/../../tune.ogg", "../Other/tune.addon/tune.ogg", outside + "/tune.ogg", "den/tune.addon",
+		"DEN/tune.addon/tune.ogg", "den/tune.addon/addon.json", "none.addon/tune.ogg", "game.splatscript", "",
 	} {
 		if data, kind, err := game.Sound(name); err == nil {
 			t.Errorf("%q is played as %s: %.20q", name, kind, data)
 		}
 	}
 	// (Last: a computer that makes no links skips the rest.)
-	linkTo(t, outside, filepath.Join(game.Path(), "addons", "tune", "link.ogg"))
-	if _, _, err := game.Sound("addons/tune/link.ogg"); err == nil {
+	linkTo(t, outside, filepath.Join(game.Path(), "addons", "link.addon"))
+	if _, _, err := game.Sound("addons/link.addon/tune.ogg"); err == nil {
 		t.Error("a link is played")
+	}
+}
+
+// An addon is looked at, moved and thrown away as any file, and never written.
+func TestStudioAddon(t *testing.T) {
+	data := string(packed(t, [2]string{"Hero/addon.json", "\uFEFF{\r\n}"}, [2]string{"Hero/hero.splatscript", "say 1"}, [2]string{"Hero/a.png", "A"}))
+	_, game := editing(t, map[string]string{"den/hero.addon": data, "broken.addon": "no"})
+	for name, want := range map[string]string{"den/hero.addon": "{\n}", "den/hero.addon/addon.json": "{\n}", "den/hero.addon/hero.splatscript": "say 1"} {
+		if words, was, err := game.Read(name); words != want || was == "" || err != nil {
+			t.Errorf("%s is %q, %v", name, words, err)
+		}
+		if _, err := game.Write(name, "{}", ""); err == nil {
+			t.Errorf("%s can be written", name)
+		}
+	}
+	for _, name := range []string{"broken.addon", "none.addon", "den/hero.addon/a.png", "den/hero.addon/none.txt", "den/hero.addon/../../game.splatscript", "../Cellar/den/hero.addon"} {
+		if words, _, err := game.Read(name); err == nil {
+			t.Errorf("%s can be read: %q", name, words)
+		}
+	}
+	if onDisk(t, game, "den/hero.addon") != data {
+		t.Error("it was changed")
+	}
+	for _, name := range []string{"hero.txt", "hero.splatscript", "hero"} {
+		if err := game.Rename("den/hero.addon", name); err == nil || !strings.Contains(err.Error(), "has to end with .addon") {
+			t.Errorf("it can be %s: %v", name, err)
+		}
+	}
+	if err := game.Rename("den/hero.addon", "gnome.addon"); err != nil || onDisk(t, game, "gnome.addon") != data {
+		t.Errorf("it can't be moved: %v", err)
+	}
+	if err := game.Delete("gnome.addon", time.Now()); err != nil || isThere(filepath.Join(game.Path(), "gnome.addon")) {
+		t.Errorf("it can't be thrown away: %v", err)
 	}
 }

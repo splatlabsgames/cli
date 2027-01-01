@@ -92,6 +92,31 @@ export function painted(
   });
 }
 
+/**
+ * The map without the scenery that is uppermost in a cell: what is on top
+ * there, or else what is on the ground. It is the same map when the cell is
+ * bare.
+ */
+export function rubbed(map: LevelMap, cell: Cell): LevelMap {
+  const bared = painted(map, "top", cell, null) ?? map;
+  return bared === map ? (painted(map, "ground", cell, null) ?? map) : bared;
+}
+
+/**
+ * Where an addon is painted until the kid says: on top when the level has it
+ * only there, and else on the ground.
+ */
+export function usualLayer(map: LevelMap, name: string): Layer {
+  const [character] =
+    Object.entries(map.key).find(
+      ([, each]) => nameKey(each) === nameKey(name),
+    ) ?? [];
+  if (character === undefined) return "ground";
+  const has = (rows: readonly string[]) =>
+    rows.some((row) => row.includes(character));
+  return has(map.top) && !has(map.ground) ? "top" : "ground";
+}
+
 const within = (value: number) =>
   Math.min(LEVEL_CELLS.max, Math.max(LEVEL_CELLS.min, Math.round(value)));
 

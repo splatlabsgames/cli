@@ -2,7 +2,7 @@
  * The rows of the Files panel, in its two views. What a script is for comes
  * from the same code that reads a game's folder to play it.
  */
-import { isInAddons, planFolder, type Plan } from "../../host/src/folder";
+import { planFolder, type Plan } from "../../host/src/folder";
 import type { Entry, Kind } from "./backend";
 
 export const ENDING = ".splatscript";
@@ -11,7 +11,7 @@ export type Row = {
   /** A file's or folder's path. A group of game view has a "?" in front. */
   id: string;
   name: string;
-  kind: Kind | "addon" | "map";
+  kind: Kind | "map";
   items?: Row[];
 };
 
@@ -66,15 +66,8 @@ export function levelOfMap(
   };
 }
 
-/** The file that says what an addon is, in the addon's folder. */
-export const ADDON = "addon.json";
-
-/** The folder of the addon whose file this is: addons/<name>. */
-export const addonOf = (path: string | null) =>
-  /^(addons\/[^/]+)\/addon\.json$/.exec(path ?? "")?.[1];
-
-/** The row of game view that shows a file: an addon's row, for its file. */
-export const rowOf = (path: string) => addonOf(path) ?? path;
+/** Whether a file is an addon, by its name. */
+export const isAddon = (path: string | null) => /\.addon$/i.test(path ?? "");
 
 /** The parts of the game. */
 export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
@@ -123,15 +116,7 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
       "Helpers",
       [...libraries.keys()].map((name) => script(name, name)),
     ),
-    ...group(
-      ADDONS,
-      "Addons",
-      addonsIn(entries).map((id): Row => ({
-        id,
-        name: id.slice(id.indexOf("/") + 1),
-        kind: "addon",
-      })),
-    ),
+    ...group(ADDONS, "Addons", addonRows(entries)),
     ...group(
       IMAGES,
       "Images",
@@ -144,8 +129,7 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   ];
   // Without this, a script in a wrong place would only be gone.
   const lost = entries.filter(
-    ({ path, kind }) =>
-      kind === "script" && !shown.has(path) && !isInAddons(path),
+    ({ path, kind }) => kind === "script" && !shown.has(path),
   );
   return [
     ...rows,
@@ -157,12 +141,28 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   ];
 }
 
-/** The folders of the game's addons: those with an addon.json. */
-const addonsIn = (entries: readonly Entry[]) =>
-  entries.flatMap(({ path }) => {
-    const folder = addonOf(path);
-    return folder ? [folder] : [];
+/**
+ * The addons of the game, wherever they are. Two of the same name have their
+ * folder in front.
+ */
+function addonRows(entries: readonly Entry[]): Row[] {
+  const addons = entries
+    .filter(({ kind }) => kind === "addon")
+    .map(({ path }) => {
+      const parts = path.replace(/\.addon$/i, "").split("/");
+      return { path, name: parts.at(-1)!, folder: parts.at(-2) };
+    });
+  return addons.map(({ path, name, folder }): Row => {
+    const isTwice =
+      addons.filter((each) => each.name.toLowerCase() === name.toLowerCase())
+        .length > 1;
+    return {
+      id: path,
+      name: isTwice && folder ? `${folder}/${name}` : name,
+      kind: "addon",
+    };
   });
+}
 
 /** The folder of a game that its own pictures are in. */
 export const IMAGES_FOLDER = "images";
@@ -271,7 +271,6 @@ export function tabNames(paths: readonly string[]): string[] {
     const isTwice =
       name === "level" ||
       name === MAP ||
-      name === ADDON ||
       paths.some((each) => each !== path && short(each) === name);
     return isTwice && parts.length > 1 ? `${parts.at(-2)}/${name}` : name;
   });

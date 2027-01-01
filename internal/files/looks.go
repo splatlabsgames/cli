@@ -12,10 +12,9 @@ import (
 )
 
 // This is what a game's window draws from: each level's level.json, each
-// addon's addon.json, the addons' pictures, and the game's own pictures in
-// its images. What the two kinds of JSON
-// mean isn't known here, but in the game host (host/src/level.ts and
-// host/src/drawn.ts).
+// addon's addon.json, the pictures in the addons, and the game's own pictures
+// in its images. What the two kinds of JSON mean isn't known here, but in the
+// game host (host/src/level.ts and host/src/drawn.ts).
 
 const (
 	// levelMap is the file that says what a level looks like.
@@ -31,67 +30,122 @@ const (
 	mostImages = 2000
 )
 
-// Looks reads the level.json of every level that has one, by the level's
-// folder ("levels/cellar"), and the addon.json of every addon, by its folder
-// in addons ("hammer"). pictures are the names of the game's own pictures, in
-// its images ("tree.png").
-func (f *Folder) Looks() (maps, manifests map[string]string, pictures []string, err error) {
+// Looks is what a game's folder has to draw from.
+type Looks struct {
+	// Maps are what is in each level's level.json, by the level's folder
+	// ("levels/cellar").
+	Maps map[string]string
+	// Addons are what is in each addon's addon.json, by the addon's file
+	// ("addons/hammer.addon"). They can be anywhere in the game.
+	Addons map[string]string
+	// Broken are the addons that can't be read, and why, in a sentence.
+	Broken map[string]string
+	// Images are the names of the game's own pictures, in its images
+	// ("tree.png").
+	Images []string
+}
+
+// Looks reads that. An addon that can't be read is only told of: the game may
+// not use it.
+func (f *Folder) Looks() (Looks, error) {
 	size := 0
-	// in reads the file called name in each folder of a folder.
-	in := func(folder, name string, most int64, keyed func(each string) string) (map[string]string, error) {
-		entries, err := fs.ReadDir(f.root.FS(), folder)
+	tooMany := func(words string) error {
+		if size += len(words); size > mostLooks {
+			return fmt.Errorf("the %s and %s files in %s are too big: a game can have %d MB of them", levelMap, manifest, f.shownFolder(), mostLooks>>20)
+		}
+		return nil
+	}
+	maps, err := f.maps(tooMany)
+	if err != nil {
+		return Looks{}, err
+	}
+	looks := Looks{Maps: maps, Addons: map[string]string{}, Broken: map[string]string{}, Images: f.ownPictures()}
+	entries := 0
+	err = walk(f.root, func(name string, entry fs.DirEntry) error {
+		if entries++; entries > mostEntries {
+			return fmt.Errorf("there are more than %d files in %s. Is it the folder of one game?", mostEntries, f.shownFolder())
+		}
+		// (A folder can end as an addon does, and isn't one.)
+		if entry.IsDir() || !isAddon(name) {
+			return nil
+		}
+		if len(looks.Addons)+len(looks.Broken) == mostAddons {
+			return fmt.Errorf("the addons in %s are too many: a game can have %d", f.shownFolder(), mostAddons)
+		}
+		words, err := f.manifest(name, entry)
+		if err != nil {
+			looks.Broken[name] = err.Error()
+			return nil
+		}
+		looks.Addons[name] = words
+		return tooMany(words)
+	})
+	if err != nil {
+		return Looks{}, reason(err)
+	}
+	return looks, nil
+}
+
+// manifest gives the addon.json in an addon that was found in the game.
+func (f *Folder) manifest(name string, entry fs.DirEntry) (string, error) {
+	// Not followed: it could lead out of the game.
+	if entry.Type()&fs.ModeSymlink != 0 {
+		return "", errors.New("It is a link.")
+	}
+	if !allowed(name) {
+		return "", errors.New("Some systems can't have a file with that name.")
+	}
+	addon, err := openZipped(f.root, name)
+	if err != nil {
+		return "", err
+	}
+	defer addon.Close()
+	return addon.text()
+}
+
+// maps reads the level.json of every level that has one.
+func (f *Folder) maps(tooMany func(words string) error) (map[string]string, error) {
+	entries, err := fs.ReadDir(f.root.FS(), levels)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s can't be read: %w", f.ShownPath(levels), reason(err))
+	}
+	found := map[string]string{}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".") || !entry.IsDir() {
+			continue
+		}
+		folder := levels + "/" + entry.Name()
+		file := folder + "/" + levelMap
+		wrong := func(why string) error {
+			return fmt.Errorf("%s can't be used: %s", f.ShownPath(file), why)
+		}
+		// Not followed: it could lead out of the game.
+		info, err := f.root.Lstat(filepath.FromSlash(file))
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
+			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%s can't be read: %w", f.ShownPath(folder), reason(err))
+			return nil, wrong(reason(err).Error())
 		}
-		var found map[string]string
-		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), ".") || !entry.IsDir() {
-				continue
-			}
-			file := path.Join(folder, entry.Name(), name)
-			wrong := func(why string) error {
-				return fmt.Errorf("%s can't be used: %s", f.ShownPath(file), why)
-			}
-			// Not followed: it could lead out of the game.
-			info, err := f.root.Lstat(filepath.FromSlash(file))
-			if errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			if err != nil {
-				return nil, wrong(reason(err).Error())
-			}
-			if info.Mode()&fs.ModeSymlink != 0 {
-				return nil, wrong("it is a link")
-			}
-			if info.Size() > most {
-				return nil, wrong("it is too big: it can be 1 MB")
-			}
-			words, err := read(info, most, func() (*os.File, error) { return f.root.Open(filepath.FromSlash(file)) })
-			if err != nil {
-				return nil, wrong(reason(err).Error())
-			}
-			if size += len(words); size > mostLooks || len(found) == mostAddons {
-				return nil, fmt.Errorf("the levels and addons in %s are too many: a game can have %d addons, and %d MB of %s and %s files", f.shownFolder(), mostAddons, mostLooks>>20, levelMap, manifest)
-			}
-			if found == nil {
-				found = map[string]string{}
-			}
-			found[keyed(entry.Name())] = words
+		if info.Mode()&fs.ModeSymlink != 0 {
+			return nil, wrong("it is a link")
 		}
-		return found, nil
+		if info.Size() > mostBytes {
+			return nil, wrong("it is too big: it can be 1 MB")
+		}
+		words, err := read(info, mostBytes, func() (*os.File, error) { return f.root.Open(filepath.FromSlash(file)) })
+		if err != nil {
+			return nil, wrong(reason(err).Error())
+		}
+		if err := tooMany(words); err != nil {
+			return nil, err
+		}
+		found[folder] = words
 	}
-	maps, err = in(levels, levelMap, mostBytes, func(each string) string { return levels + "/" + each })
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	manifests, err = in(addons, manifest, mostManifest, func(each string) string { return each })
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	return maps, manifests, f.ownPictures(), nil
+	return found, nil
 }
 
 // isPictureName says whether a file's name ends as a picture's does.
@@ -134,21 +188,29 @@ type Drawing struct {
 }
 
 // Drawn gives the pictures a game's window shows, which the game host names
-// by their file in the game's folder: "addons/hammer/swing.png" or
-// "images/tree.png". Only an addon's own files and the files in the game's
+// by their path in the game's folder: "addons/hammer.addon/swing.png" or
+// "images/tree.png". Only a file in an addon and the files in the game's
 // images can be one, and only a PNG, a JPEG or a WebP, by how the file begins
 // and not by its name. wrong says why each of the others can't be
 // shown, in words for the player.
 func (f *Folder) Drawn(names []string) (pictures map[string]Drawing, wrong []string) {
 	pictures = map[string]Drawing{}
+	// An addon is opened once for all that is shown of it.
+	open := map[string]*zipped{}
+	defer func() {
+		for _, addon := range open {
+			addon.Close()
+		}
+	}()
 	size := 0
 	for _, name := range names {
-		data, kind, err := f.drawing(name)
+		data, kind, err := f.drawing(name, open)
 		if err == nil && size+len(data) > mostDrawn {
 			err = fmt.Errorf("the game's pictures are too big together. It can show %d MB of them", mostDrawn>>20)
 		}
 		if err != nil {
-			wrong = append(wrong, fmt.Sprintf("The picture %s can't be shown: %v.", f.ShownPath(name), err))
+			// (What is wrong with an addon is a sentence of its own.)
+			wrong = append(wrong, fmt.Sprintf("The picture %s can't be shown: %s.", f.ShownPath(name), strings.TrimSuffix(err.Error(), ".")))
 			continue
 		}
 		size += len(data)
@@ -157,50 +219,80 @@ func (f *Folder) Drawn(names []string) (pictures map[string]Drawing, wrong []str
 	return pictures, wrong
 }
 
-func (f *Folder) drawing(name string) (data []byte, kind string, err error) {
-	parts := strings.Split(name, "/")
-	isAddons := len(parts) == 3 && parts[0] == addons
-	isImage := len(parts) == 2 && parts[0] == images
-	if (!isAddons && !isImage) || !allowed(name) {
-		return nil, "", errors.New("it isn't a file of an addon, or in the game's images")
+func (f *Folder) drawing(name string, open map[string]*zipped) (data []byte, kind string, err error) {
+	if addon, own, ok := inAddon(name); ok && allowed(addon) {
+		data, err = f.packedPicture(addon, own, open)
+	} else if parts := strings.Split(name, "/"); len(parts) == 2 && parts[0] == images && allowed(name) {
+		data, err = f.ownPicture(name)
+	} else {
+		err = errors.New("it isn't in an addon, or in the game's images")
 	}
-	if !f.has(name) {
-		return nil, "", errors.New("there is no such file")
-	}
-	// Not followed, and neither are its folders: a link could lead out of
-	// the game.
-	folders := []string{parts[0]}
-	if isAddons {
-		folders = append(folders, path.Join(addons, parts[1]))
-	}
-	for _, folder := range folders {
-		info, err := f.root.Lstat(filepath.FromSlash(folder))
-		if err != nil {
-			return nil, "", reason(err)
-		}
-		if !info.IsDir() {
-			return nil, "", errors.New("its folder is a link")
-		}
-	}
-	file := filepath.FromSlash(name)
-	info, err := f.root.Lstat(file)
 	if err != nil {
-		return nil, "", reason(err)
-	}
-	if info.Mode()&fs.ModeSymlink != 0 {
-		return nil, "", errors.New("it is a link")
-	}
-	if info.Size() > mostAddonFile {
-		return nil, "", errors.New("it is too big. A picture can be 4 MB")
-	}
-	data, err = whole(info, mostAddonFile, func() (*os.File, error) { return f.root.Open(file) })
-	if err != nil {
-		return nil, "", reason(err)
+		return nil, "", err
 	}
 	if kind = pictureKind(data); kind == "" {
 		return nil, "", errors.New("it isn't a PNG, a JPEG or a WebP picture")
 	}
 	return data, kind, nil
+}
+
+var (
+	errNoFile     = errors.New("there is no such file")
+	errBigPicture = errors.New("it is too big. A picture can be 4 MB")
+)
+
+// packedPicture reads a picture in an addon, which stays in open.
+func (f *Folder) packedPicture(name, own string, open map[string]*zipped) ([]byte, error) {
+	addon := open[name]
+	if addon == nil {
+		var err error
+		if addon, err = findZipped(f.root, name); err != nil {
+			return nil, err
+		}
+		if addon == nil {
+			return nil, errNoFile
+		}
+		open[name] = addon
+	}
+	data, err := addon.read(own)
+	if errors.Is(err, errTooBig) {
+		return nil, errBigPicture
+	}
+	if err == nil && data == nil {
+		err = errNoFile
+	}
+	return data, err
+}
+
+// ownPicture reads a picture in the game's images.
+func (f *Folder) ownPicture(name string) ([]byte, error) {
+	if !f.has(name) {
+		return nil, errNoFile
+	}
+	// Not followed, and neither is its folder: a link could lead out of the
+	// game.
+	info, err := f.root.Lstat(images)
+	if err != nil {
+		return nil, reason(err)
+	}
+	if !info.IsDir() {
+		return nil, errors.New("its folder is a link")
+	}
+	file := filepath.FromSlash(name)
+	if info, err = f.root.Lstat(file); err != nil {
+		return nil, reason(err)
+	}
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return nil, errors.New("it is a link")
+	}
+	if info.Size() > mostAddonFile {
+		return nil, errBigPicture
+	}
+	data, err := whole(info, mostAddonFile, func() (*os.File, error) { return f.root.Open(file) })
+	if err != nil {
+		return nil, reason(err)
+	}
+	return data, nil
 }
 
 // pictureKind is what a page is told a picture is, by how its file begins.

@@ -1,10 +1,13 @@
 /**
- * A level as a map: what the game's window draws of it, beside a drawer of
- * the game's addons. Scenery is painted into the level's level.json, and so
+ * A level as a map: what the game's window draws of it, beside boxes of what
+ * can be put on it. Scenery is painted into the level's level.json, and so
  * are the game's own pictures, which are put anywhere, of any size, and
  * turned. A thing is put in a cell, and its own script says where it is
  * (placed.ts). The files stay what is true: every change here is a change to
  * their words.
+ *
+ * Over those boxes is one of settings: those of what is picked, if it has
+ * any, and else the level's own.
  */
 import {
   useEffect,
@@ -14,7 +17,17 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
+import {
+  faCube,
+  faEraser,
+  faImage,
+  faMap,
+  faSliders,
+  faTree,
+  type IconDefinition,
+} from "@fortawesome/free-solid-svg-icons";
 import {
   SCRIPT_WINDOW_DIRECTIONS,
   type ScriptWindowDirection,
@@ -36,6 +49,7 @@ import {
 import type { Picture, Shown } from "../../host/src/messages";
 import { drawWindow, ownSize, type Grid } from "../../window/src/draw";
 import { pictureAt } from "./backend";
+import { Box } from "./box";
 import { Dialog } from "./dialog";
 import {
   cellAt,
@@ -53,9 +67,11 @@ import {
   nextWidth,
   painted,
   resized,
+  rubbed,
   sizedFrom,
   spotAt,
   spunTo,
+  usualLayer,
   withHero,
   withImage,
   withoutImage,
@@ -73,18 +89,26 @@ export type MapThing = { path: string; name: string; text: string };
 /** A file's words after a change. */
 export type Change = { path: string; text: string };
 
-type Tool = "scenery" | "images" | "things" | "level";
+/** What can be put on a map. Each kind has a box of its own. */
+type Tool = "scenery" | "images" | "things";
 // In the order they are drawn, from the ground up.
-const TOOLS: { tool: Tool; name: string }[] = [
-  { tool: "scenery", name: "Scenery" },
-  { tool: "images", name: "Images" },
-  { tool: "things", name: "Things" },
-  { tool: "level", name: "Level" },
+const TOOLS: { tool: Tool; name: string; icon: IconDefinition }[] = [
+  { tool: "scenery", name: "Scenery", icon: faTree },
+  { tool: "images", name: "Images", icon: faImage },
+  { tool: "things", name: "Things", icon: faCube },
 ];
+/** The box of settings is what is picked's, or else the level's. */
+type BoxName = Tool | "settings" | "level";
+/**
+ * The boxes that are shut. A map is made anew each time it is shown, so this
+ * isn't its own: it is kept for as long as Studio is open.
+ */
+let keptShut: ReadonlySet<BoxName> = new Set();
 const LAYERS: { layer: Layer; name: string }[] = [
-  { layer: "ground", name: "Ground" },
+  { layer: "ground", name: "On the ground" },
   { layer: "top", name: "On top" },
 ];
+const NO_BOX = "Open Scenery, Images or Things first.";
 
 /** How big a cell is drawn, in dots of the page. */
 const CELL = { least: 12, most: 64 };
@@ -410,10 +434,22 @@ function MapEditor({
   onOpen,
   saved,
 }: Props & { saved: LevelMap }) {
-  const [tool, setTool] = useState<Tool>("scenery");
-  const [layer, setLayer] = useState<Layer>("ground");
-  /** What cells are painted with. Null rubs out, and undefined is nothing. */
-  const [brush, setBrush] = useState<string | null>();
+  const [shut, setShut] = useState(keptShut);
+  /**
+   * What a press on the map is for: the box that was last pressed in, or
+   * erasing, which is no box's.
+   */
+  const [tool, setTool] = useState<Tool | "erase" | null>(
+    () => TOOLS.find(({ tool }) => !keptShut.has(tool))?.tool ?? null,
+  );
+  /** The box that was worked in before erasing, to go back to. */
+  const [before, setBefore] = useState<Tool | null>(null);
+  /** What cells are painted with, if anything. */
+  const [brush, setBrush] = useState<string>();
+  /** Where each thing to paint with goes, from when it is first picked. */
+  const [layers, setLayers] = useState<Readonly<Record<string, Layer>>>({});
+  /** The next press on the map says where the hero starts. */
+  const [isStarting, setIsStarting] = useState(false);
   /** The addon that the next thing is made of. */
   const [chosen, setChosen] = useState<string | null>(null);
   /** The thing that is picked, by its file. */
@@ -444,6 +480,7 @@ function MapEditor({
   const [pointer, setPointer] = useState("default");
   const [why, setWhy] = useState("");
 
+  const formRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const grid = useRef<Grid | undefined>(undefined);
@@ -553,6 +590,19 @@ function MapEditor({
     [things],
   );
   const pickedThing = places.find((thing) => thing.path === picked);
+  const layer = (brush !== undefined && layers[brush]) || ("ground" as const);
+  /** What is picked in the box that is worked in, if it has settings. */
+  const item =
+    tool === "scenery" && brush !== undefined
+      ? "brush"
+      : tool === "images" && image
+        ? "image"
+        : tool === "things" && pickedThing
+          ? "thing"
+          : null;
+  // The level's own settings are only there while nothing else's are.
+  if (isStarting && item !== null) setIsStarting(false);
+  const starting = isStarting && item === null;
   /** The things that are in a cell, each where it shows now. */
   const onMap = places.flatMap((thing) => {
     const { column, row } = thing.place;
@@ -749,7 +799,7 @@ function MapEditor({
       );
       pen.setLineDash([]);
     }
-    if (map.hero && tool === "level") ring(map.hero, "#ffd84a");
+    if (map.hero && starting) ring(map.hero, "#ffd84a");
     const shownPicked = onMap.find(({ thing }) => thing.path === picked);
     if (shownPicked && tool === "things") ring(shownPicked.at, "#ffd84a");
     if (carriedImage) {
@@ -829,10 +879,11 @@ function MapEditor({
     );
   };
 
-  const commit = (next: LevelMap | null) => {
+  /** Changes the file. What went wrong in a stroke was said as it went. */
+  const commit = (next: LevelMap | null, isStroke = false) => {
     if (next === null)
       return setWhy(`A level can have ${MOST_KINDS} kinds of scenery.`);
-    setWhy("");
+    if (!isStroke) setWhy("");
     if (next !== saved) onChange([{ path, text: levelText(next) }]);
   };
   const move = (thing: (typeof places)[number], to: Cell) => {
@@ -850,7 +901,7 @@ function MapEditor({
   };
   const paint = (on: LevelMap, cell: Cell) => {
     if (brush === undefined) {
-      setWhy("Pick what to paint with first, in the drawer.");
+      setWhy("Pick what to paint with first, in Scenery.");
       return on;
     }
     const next = painted(on, layer, cell, brush);
@@ -1044,26 +1095,119 @@ function MapEditor({
     return true;
   };
 
+  /** The box that the map's presses are for, from now on. */
+  const workIn = (next: Tool | "erase" | null) => {
+    if (next === tool) return;
+    if (next === "erase") {
+      if (tool !== "erase") setBefore(tool);
+      setIsStarting(false);
+    }
+    setTool(next);
+    setIsHeld(false);
+    setPlacing(null);
+    setWhy("");
+    // Only what a press on the map is for stays picked: nothing says which
+    // box that is but the one picture with a gold edge.
+    if (next !== "scenery") setBrush(undefined);
+    if (next !== "images") setPickedImage(null);
+    if (next !== "things") {
+      setChosen(null);
+      setPicked(null);
+    }
+  };
+  const turn = (box: BoxName, isOpen: boolean) => {
+    const next = new Set(shut);
+    if (isOpen) next.delete(box);
+    else next.add(box);
+    keptShut = next;
+    setShut(next);
+    if (box === "settings" || box === "level") return;
+    // The one that is worked in is always one that can be seen.
+    if (isOpen) workIn(box);
+    else if (tool === box) workIn(null);
+  };
+  /** Picks what to paint with. Picking it again lets go of it. */
+  const pickBrush = (name: string) => {
+    if (brush === name) return setBrush(undefined);
+    setBrush(name);
+    // Only now: a tree stays on top once the last one is erased.
+    setLayers((now) =>
+      Object.hasOwn(now, name)
+        ? now
+        : { ...now, [name]: usualLayer(saved, name) },
+    );
+  };
+
+  /* ---- Erasing ---- */
+
+  /** The cells that this stroke has erased in: each loses one thing. */
+  const erased = useRef(new Set<string>());
+  const eraseIn = (on: LevelMap, cell: Cell) => {
+    const key = `${cell.column} ${cell.row}`;
+    if (erased.current.has(key) || thingAt(cell)) return on;
+    erased.current.add(key);
+    return rubbed(on, cell);
+  };
+  /**
+   * Erases what is uppermost at a spot: an image, or else the cell's scenery.
+   * True: the scenery of the cells that the pointer goes on to is erased too.
+   */
+  const erase = (spot: Spot, cell: Cell) => {
+    setWhy("");
+    const all = saved.images ?? [];
+    const at = imageAt(all, shapeOf, spot);
+    if (at !== undefined) {
+      setPickedImage(null);
+      commit(withoutImage(saved, at));
+      return false;
+    }
+    const thing = thingAt(cell);
+    if (thing) {
+      setWhy(`${thing.name} has a script, so it can't be erased here.`);
+      return false;
+    }
+    erased.current = new Set();
+    return true;
+  };
+  /** Back to the box that was worked in, if it can still be seen. */
+  const stopErasing = () =>
+    workIn(before !== null && !shut.has(before) ? before : null);
+  const start = (cell: Cell) => {
+    setIsStarting(false);
+    commit(withHero(saved, cell));
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) return;
-    if (tool === "images") return pressImages(event);
+    if (tool === "images" && !starting) return pressImages(event);
     const cell = cellOf(event);
-    if (!cell) return;
+    const spot = spotOf(event);
+    if (!cell || !spot) return;
     setCursor(cell);
+    if (starting) return start(cell);
+    if (tool === null) return setWhy(NO_BOX);
     event.currentTarget.setPointerCapture(event.pointerId);
-    if (tool === "scenery") {
+    if (tool === "erase") {
+      if (!erase(spot, cell)) return;
+      strokeRef.current = eraseIn(saved, cell);
+      setStroke(strokeRef.current);
+    } else if (tool === "scenery") {
+      setWhy("");
       strokeRef.current = paint(saved, cell);
       setStroke(strokeRef.current);
-    } else if (tool === "things") pressThing(cell, false);
-    else commit(withHero(saved, cell));
+    } else pressThing(cell, false);
   };
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (starting) return;
     if (tool === "images") return moveImages(event);
     const cell = cellOf(event);
     if (!cell) return;
     if (strokeRef.current || carriedRef.current) setCursor(cell);
     if (strokeRef.current) {
-      strokeRef.current = paint(strokeRef.current, cell);
+      strokeRef.current =
+        tool === "erase"
+          ? eraseIn(strokeRef.current, cell)
+          : paint(strokeRef.current, cell);
       setStroke(strokeRef.current);
     } else if (carriedRef.current && !same(carriedRef.current.at, cell)) {
       carriedRef.current = { ...carriedRef.current, at: cell };
@@ -1071,7 +1215,7 @@ function MapEditor({
     }
   };
   const onPointerUp = () => {
-    if (strokeRef.current) commit(strokeRef.current);
+    if (strokeRef.current) commit(strokeRef.current, true);
     const { path: moved, at } = carriedRef.current ?? {};
     const thing = places.find((each) => each.path === moved);
     if (thing && at) move(thing, at);
@@ -1080,7 +1224,15 @@ function MapEditor({
     setCarried(null);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (tool === "images" && keyImages(event)) return;
+    if (starting && event.key === "Escape") {
+      event.preventDefault();
+      return setIsStarting(false);
+    }
+    if (tool === "erase" && event.key === "Escape") {
+      event.preventDefault();
+      return stopErasing();
+    }
+    if (tool === "images" && !starting && keyImages(event)) return;
     const step = ARROWS[event.key];
     if (step) {
       event.preventDefault();
@@ -1099,13 +1251,17 @@ function MapEditor({
     if ((!isPress && !isRub) || event.ctrlKey || event.metaKey || event.altKey)
       return;
     event.preventDefault();
-    if (tool === "scenery")
-      commit(
-        isRub ? painted(saved, layer, cursor, null) : paint(saved, cursor),
-      );
-    else if (!isPress) return;
+    if (starting) {
+      if (isPress) start(cursor);
+    } else if (tool === "erase") {
+      if (erase(cursor, cursor)) commit(eraseIn(saved, cursor));
+    } else if (tool === "scenery") {
+      if (isRub) return commit(rubbed(saved, cursor));
+      setWhy("");
+      commit(paint(saved, cursor), true);
+    } else if (!isPress) return;
     else if (tool === "things") pressThing(cursor, true);
-    else if (tool === "level") commit(withHero(saved, cursor));
+    else if (tool === null) setWhy(NO_BOX);
   };
 
   /** Dragging an addon out of the drawer, onto a cell. */
@@ -1143,8 +1299,9 @@ function MapEditor({
   const here = thingAt(cursor);
   const under =
     tool === "images" ? onLevel[imageAt(onLevel, shapeOf, cursor) ?? -1] : null;
-  const told =
-    tool === "images" && placing
+  const told = starting
+    ? "Press a cell, or Enter, to say where the hero starts."
+    : tool === "images" && placing
       ? `You are carrying ${placing.file}. Press the map, or Enter, to put it down.`
       : tool === "images" && image
         ? `${image.file}: column ${image.column}, row ${image.row}, ${image.width} ${image.width === 1 ? "cell" : "cells"} wide, turned ${image.turn} degrees.`
@@ -1169,291 +1326,303 @@ function MapEditor({
     </p>
   );
 
-  return (
-    <div className="splat-studio-design">
-      <div className="splat-studio-form" aria-label={`The map of ${level}`}>
-        <div
-          className="splat-studio-as"
-          role="group"
-          aria-label="What to change on the map"
-        >
-          {TOOLS.map((each) => (
-            <Button
-              key={each.tool}
-              pressed={tool === each.tool}
-              onClick={() => {
-                setTool(each.tool);
-                setIsHeld(false);
-                setPlacing(null);
-                setWhy("");
+  /** The settings of what is picked, and what it is called. */
+  let settings: { key: string; name: string; form: ReactNode } | null = null;
+  if (item === "brush" && brush !== undefined)
+    settings = {
+      key: `brush ${brush}`,
+      name: brush,
+      form: (
+        <div className="splat-studio-field">
+          <label>
+            It goes
+            <PickList
+              label={`Where ${brush} goes`}
+              value={LAYERS.find((each) => each.layer === layer)!.name}
+              from={LAYERS.map(({ name }) => name)}
+              onPick={(name) => {
+                const to = LAYERS.find((each) => each.name === name);
+                if (to) setLayers((now) => ({ ...now, [brush]: to.layer }));
               }}
-            >
-              {each.name}
-            </Button>
-          ))}
+            />
+          </label>
         </div>
-
-        {tool === "scenery" ? (
-          <>
-            <div
-              className="splat-studio-as"
-              role="group"
-              aria-label="Where to paint"
+      ),
+    };
+  else if (item === "image" && image)
+    settings = {
+      key: `image ${pickedImage}`,
+      name: image.file,
+      form: (
+        <>
+          {isGone(image.file) ? (
+            <small>The game has no such picture, so it won't be seen.</small>
+          ) : null}
+          <NumberBox
+            name="How wide, in cells"
+            value={image.width}
+            least={IMAGE_WIDTH.min}
+            most={IMAGE_WIDTH.max}
+            less="Smaller"
+            more="Bigger"
+            next={(way) => nextWidth(image.width, way)}
+            onSet={(width) => changeImage({ ...image, width })}
+          />
+          <NumberBox
+            name="Turned, in degrees"
+            value={image.turn}
+            least={0}
+            most={359.99}
+            loops
+            less="Turn it left"
+            more="Turn it right"
+            next={(way) => nextTurn(image.turn, way)}
+            onSet={(turn) => changeImage({ ...image, turn })}
+          />
+          <div className="splat-studio-dialog-buttons">
+            <Button
+              disabled={pickedImage === onLevel.length - 1}
+              onClick={() => orderImage("front")}
             >
-              {LAYERS.map((each) => (
+              To the front
+            </Button>
+            <Button
+              disabled={pickedImage === 0}
+              onClick={() => orderImage("back")}
+            >
+              To the back
+            </Button>
+          </div>
+          <Button onClick={takeOff}>Take off the map</Button>
+          <small>
+            On the map, the arrow keys move it, + and - resize it, [ and ] turn
+            it, and Delete takes it off.
+          </small>
+        </>
+      ),
+    };
+  else if (item === "thing" && pickedThing)
+    settings = {
+      key: `thing ${pickedThing.path}`,
+      name: pickedThing.name,
+      form: (
+        <>
+          <div className="splat-studio-field">
+            <label>
+              It faces
+              <PickList
+                label={`The way ${pickedThing.name} faces`}
+                value={way}
+                from={[NO_WAY, ...SCRIPT_WINDOW_DIRECTIONS]}
+                onPick={(value) => {
+                  const next =
+                    value === NO_WAY
+                      ? THING_PLACED.remove(pickedThing.text, "direction")
+                      : THING_PLACED.write(
+                          pickedThing.text,
+                          "direction",
+                          value,
+                        );
+                  if (next === null)
+                    return setWhy(
+                      `The script of ${pickedThing.name} says which way it faces.`,
+                    );
+                  setWhy("");
+                  if (next !== pickedThing.text)
+                    onChange([{ path: pickedThing.path, text: next }]);
+                }}
+              />
+            </label>
+          </div>
+          <Button onClick={() => onOpen(pickedThing.path)}>
+            Open its script
+          </Button>
+        </>
+      ),
+    };
+
+  // What is picked may be picked on the map, with its settings out of sight:
+  // they are over the other boxes, which may be scrolled away.
+  const settingsKey = settings?.key;
+  useEffect(() => {
+    if (settingsKey !== undefined) formRef.current?.scrollTo({ top: 0 });
+  }, [settingsKey]);
+
+  /** What is in the box of each kind of thing to put on the map. */
+  const inBox: Record<Tool, ReactNode> = {
+    scenery: (
+      <>
+        {addons.length ? (
+          <div
+            className="splat-studio-addons"
+            role="group"
+            aria-label="What to paint with"
+          >
+            {addons.map(({ folder, look }) => (
+              <button
+                key={folder}
+                type="button"
+                aria-pressed={brush === folder}
+                onClick={() => pickBrush(folder)}
+              >
+                <Small file={look.still} size={sizes[look.still]} />
+                {folder}
+              </button>
+            ))}
+          </div>
+        ) : (
+          none
+        )}
+        <p className="splat-studio-map-hint">
+          Pick a picture, then press or drag on the map to paint with it.
+        </p>
+      </>
+    ),
+    images: (
+      <>
+        <Button look="main" onClick={() => setIsChoosing(true)}>
+          Image
+        </Button>
+        <p className="splat-studio-map-hint">
+          Press Image to pick one of the game's pictures, then press the map to
+          put it there. Drag an image to move it, a corner to resize it, and the
+          round mark by a corner to spin it.
+        </p>
+        {onLevel.length ? (
+          <div className="splat-studio-aside">
+            <strong>On this level</strong>
+            {onLevel
+              .map((each, at) => ({ each, at }))
+              .reverse()
+              .map(({ each, at }) => (
                 <Button
-                  key={each.layer}
-                  pressed={layer === each.layer}
-                  onClick={() => setLayer(each.layer)}
+                  key={at}
+                  pressed={pickedImage === at}
+                  onClick={() => {
+                    setPickedImage(at);
+                    setPlacing(null);
+                    setCursor(cellNear(each));
+                  }}
                 >
-                  {each.name}
+                  {each.file}
                 </Button>
               ))}
-            </div>
-            {addons.length ? (
-              <div
-                className="splat-studio-addons"
-                role="group"
-                aria-label="What to paint with"
-              >
-                {addons.map(({ folder, look }) => (
-                  <button
-                    key={folder}
-                    type="button"
-                    aria-pressed={brush === folder}
-                    onClick={() => setBrush(folder)}
-                  >
-                    <Small file={look.still} size={sizes[look.still]} />
-                    {folder}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={brush === null}
-                  onClick={() => setBrush(null)}
-                >
-                  <span className="splat-studio-rubber" aria-hidden="true" />
-                  Rub out
-                </button>
-              </div>
-            ) : (
-              none
-            )}
-            <p className="splat-studio-map-hint">
-              Pick a picture, then press or drag on the map to paint with it.
-            </p>
-          </>
+            {onLevel.length > 1 ? (
+              <small>The first is in front of the others.</small>
+            ) : null}
+          </div>
         ) : null}
-
-        {tool === "images" ? (
-          <>
-            <Button look="main" onClick={() => setIsChoosing(true)}>
-              Image
-            </Button>
-            <p className="splat-studio-map-hint">
-              Press Image to pick one of the game's pictures, then press the map
-              to put it there. Drag an image to move it, a corner to resize it,
-              and the round mark by a corner to spin it.
-            </p>
-            {image && pickedImage !== null ? (
-              <div className="splat-studio-picked" key={pickedImage}>
-                <strong>{image.file}</strong>
-                {isGone(image.file) ? (
-                  <small>
-                    The game has no such picture, so it won't be seen.
-                  </small>
-                ) : null}
-                <NumberBox
-                  name="How wide, in cells"
-                  value={image.width}
-                  least={IMAGE_WIDTH.min}
-                  most={IMAGE_WIDTH.max}
-                  less="Smaller"
-                  more="Bigger"
-                  next={(way) => nextWidth(image.width, way)}
-                  onSet={(width) => changeImage({ ...image, width })}
-                />
-                <NumberBox
-                  name="Turned, in degrees"
-                  value={image.turn}
-                  least={0}
-                  most={359.99}
-                  loops
-                  less="Turn it left"
-                  more="Turn it right"
-                  next={(way) => nextTurn(image.turn, way)}
-                  onSet={(turn) => changeImage({ ...image, turn })}
-                />
-                <div className="splat-studio-dialog-buttons">
-                  <Button
-                    disabled={pickedImage === onLevel.length - 1}
-                    onClick={() => orderImage("front")}
-                  >
-                    To the front
-                  </Button>
-                  <Button
-                    disabled={pickedImage === 0}
-                    onClick={() => orderImage("back")}
-                  >
-                    To the back
-                  </Button>
-                </div>
-                <Button onClick={takeOff}>Take off the map</Button>
+      </>
+    ),
+    things: (
+      <>
+        {addons.length ? (
+          <div
+            className="splat-studio-addons"
+            role="group"
+            aria-label="What to make a new thing of"
+          >
+            {addons.map(({ folder, look }) => (
+              <button
+                key={folder}
+                type="button"
+                aria-pressed={chosen === folder}
+                onClick={() => {
+                  if (skipClick.current)
+                    return void (skipClick.current = false);
+                  setChosen((now) => (now === folder ? null : folder));
+                  setPicked(null);
+                  setIsHeld(false);
+                }}
+                {...drag(folder)}
+              >
+                <Small file={look.still} size={sizes[look.still]} />
+                {folder}
+              </button>
+            ))}
+          </div>
+        ) : (
+          none
+        )}
+        <p className="splat-studio-map-hint">
+          Drag a picture onto the map to make a new thing. Drag a thing on the
+          map to move it, and press it twice to open its script.
+        </p>
+        {aside.length ? (
+          <div className="splat-studio-aside">
+            <strong>Not on the map</strong>
+            {aside.map((thing) => (
+              <div className="splat-studio-field" key={thing.path}>
+                <Button
+                  pressed={picked === thing.path}
+                  onClick={() => {
+                    setPicked(thing.path);
+                    setChosen(null);
+                    setIsHeld(false);
+                  }}
+                >
+                  {thing.name}
+                </Button>
                 <small>
-                  On the map, the arrow keys move it, + and - resize it, [ and ]
-                  turn it, and Delete takes it off.
+                  {thing.place.isFixed
+                    ? "Its script says where it is."
+                    : "Pick it, then press a cell to put it there."}
                 </small>
               </div>
-            ) : null}
-            {onLevel.length ? (
-              <div className="splat-studio-aside">
-                <strong>On this level</strong>
-                {onLevel
-                  .map((each, at) => ({ each, at }))
-                  .reverse()
-                  .map(({ each, at }) => (
-                    <Button
-                      key={at}
-                      pressed={pickedImage === at}
-                      onClick={() => {
-                        setPickedImage(at);
-                        setPlacing(null);
-                        setCursor(cellNear(each));
-                      }}
-                    >
-                      {each.file}
-                    </Button>
-                  ))}
-                {onLevel.length > 1 ? (
-                  <small>The first is in front of the others.</small>
-                ) : null}
-              </div>
-            ) : null}
-          </>
+            ))}
+          </div>
         ) : null}
+      </>
+    ),
+  };
 
-        {tool === "things" ? (
-          <>
-            {addons.length ? (
-              <div
-                className="splat-studio-addons"
-                role="group"
-                aria-label="What to make a new thing of"
-              >
-                {addons.map(({ folder, look }) => (
-                  <button
-                    key={folder}
-                    type="button"
-                    aria-pressed={chosen === folder}
-                    onClick={() => {
-                      if (skipClick.current)
-                        return void (skipClick.current = false);
-                      setChosen((now) => (now === folder ? null : folder));
-                      setPicked(null);
-                      setIsHeld(false);
-                    }}
-                    {...drag(folder)}
-                  >
-                    <Small file={look.still} size={sizes[look.still]} />
-                    {folder}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              none
-            )}
-            <p className="splat-studio-map-hint">
-              Drag a picture onto the map to make a new thing. Drag a thing on
-              the map to move it, and press it twice to open its script.
-            </p>
-            {pickedThing ? (
-              <div className="splat-studio-picked">
-                <strong>{pickedThing.name}</strong>
-                <div className="splat-studio-field">
-                  <label>
-                    It faces
-                    <PickList
-                      label={`The way ${pickedThing.name} faces`}
-                      value={way}
-                      from={[NO_WAY, ...SCRIPT_WINDOW_DIRECTIONS]}
-                      onPick={(value) => {
-                        const next =
-                          value === NO_WAY
-                            ? THING_PLACED.remove(pickedThing.text, "direction")
-                            : THING_PLACED.write(
-                                pickedThing.text,
-                                "direction",
-                                value,
-                              );
-                        if (next === null)
-                          return setWhy(
-                            `The script of ${pickedThing.name} says which way it faces.`,
-                          );
-                        setWhy("");
-                        if (next !== pickedThing.text)
-                          onChange([{ path: pickedThing.path, text: next }]);
-                      }}
-                    />
-                  </label>
-                </div>
-                <Button onClick={() => onOpen(pickedThing.path)}>
-                  Open its script
-                </Button>
-              </div>
-            ) : null}
-            {aside.length ? (
-              <div className="splat-studio-aside">
-                <strong>Not on the map</strong>
-                {aside.map((thing) => (
-                  <div className="splat-studio-field" key={thing.path}>
-                    <Button
-                      pressed={picked === thing.path}
-                      onClick={() => {
-                        setPicked(thing.path);
-                        setChosen(null);
-                        setIsHeld(false);
-                      }}
-                    >
-                      {thing.name}
-                    </Button>
-                    <small>
-                      {thing.place.isFixed
-                        ? "Its script says where it is."
-                        : "Pick it, then press a cell to put it there."}
-                    </small>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </>
-        ) : null}
-
-        {tool === "level" ? (
-          <>
-            <>
-              <NumberBox
-                name="Columns"
-                value={saved.columns}
-                least={LEVEL_CELLS.min}
-                most={LEVEL_CELLS.max}
-                isWhole
-                less="One column less"
-                more="One column more"
-                next={(way) => saved.columns + way}
-                onSet={(columns) => commit(resized(saved, columns, saved.rows))}
-              />
-              <NumberBox
-                name="Rows"
-                value={saved.rows}
-                least={LEVEL_CELLS.min}
-                most={LEVEL_CELLS.max}
-                isWhole
-                less="One row less"
-                more="One row more"
-                next={(way) => saved.rows + way}
-                onSet={(rows) => commit(resized(saved, saved.columns, rows))}
-              />
-            </>
+  return (
+    <div className="splat-studio-design">
+      <div
+        className="splat-studio-form"
+        ref={formRef}
+        aria-label={`The map of ${level}`}
+      >
+        {settings ? (
+          <Box
+            key={settings.key}
+            title="Settings"
+            icon={faSliders}
+            isOpen={!shut.has("settings")}
+            onTurn={(isOpen) => turn("settings", isOpen)}
+          >
+            <strong>{settings.name}</strong>
+            {settings.form}
+          </Box>
+        ) : (
+          <Box
+            title="Level"
+            icon={faMap}
+            isOpen={!shut.has("level")}
+            onTurn={(isOpen) => turn("level", isOpen)}
+          >
+            <NumberBox
+              name="Columns"
+              value={saved.columns}
+              least={LEVEL_CELLS.min}
+              most={LEVEL_CELLS.max}
+              isWhole
+              less="One column less"
+              more="One column more"
+              next={(way) => saved.columns + way}
+              onSet={(columns) => commit(resized(saved, columns, saved.rows))}
+            />
+            <NumberBox
+              name="Rows"
+              value={saved.rows}
+              least={LEVEL_CELLS.min}
+              most={LEVEL_CELLS.max}
+              isWhole
+              less="One row less"
+              more="One row more"
+              next={(way) => saved.rows + way}
+              onSet={(rows) => commit(resized(saved, saved.columns, rows))}
+            />
             {saved.columns > shape.columns || saved.rows > shape.rows ? (
               <p className="splat-studio-map-hint">
                 The game's window shows {shape.columns} by {shape.rows} cells:
@@ -1463,10 +1632,25 @@ function MapEditor({
             <div className="splat-studio-field">
               <strong>Where the hero starts</strong>
               <small>
-                {saved.hero
-                  ? `Column ${saved.hero.column}, row ${saved.hero.row}. Press a cell to move it.`
-                  : "Nowhere yet. Press a cell to say where."}
+                {starting
+                  ? "Press a cell on the map to say where."
+                  : saved.hero
+                    ? `Column ${saved.hero.column}, row ${saved.hero.row}.`
+                    : "Nowhere yet."}
               </small>
+              <Button
+                pressed={starting}
+                onClick={() => {
+                  setWhy("");
+                  setPlacing(null);
+                  setIsHeld(false);
+                  setIsStarting(!starting);
+                  // Enter on the map says where, too.
+                  if (!starting) canvasRef.current?.focus();
+                }}
+              >
+                {saved.hero ? "Move the start" : "Put the start on the map"}
+              </Button>
               {saved.hero ? (
                 <Button onClick={() => commit(withHero(saved, undefined))}>
                   Take the start away
@@ -1488,9 +1672,21 @@ function MapEditor({
                 <small>None yet.</small>
               )}
             </div>
-          </>
-        ) : null}
-        <Says good={why ? false : undefined}>{why}</Says>
+          </Box>
+        )}
+
+        {TOOLS.map((each) => (
+          <Box
+            key={each.tool}
+            title={each.name}
+            icon={each.icon}
+            isOpen={!shut.has(each.tool)}
+            onTurn={(isOpen) => turn(each.tool, isOpen)}
+            onPress={() => workIn(each.tool)}
+          >
+            {inBox[each.tool]}
+          </Box>
+        ))}
       </div>
 
       <div className="splat-studio-map">
@@ -1503,7 +1699,7 @@ function MapEditor({
             style={{
               width: wide,
               height: high,
-              ...(tool === "images"
+              ...(tool === "images" && !starting
                 ? { cursor: placing ? "copy" : pointer }
                 : {}),
             }}
@@ -1520,9 +1716,23 @@ function MapEditor({
             onKeyDown={onKeyDown}
           />
         </div>
-        <p className="splat-studio-map-told" aria-live="polite">
-          {told}
-        </p>
+        <div className="splat-studio-map-under">
+          {/* Why something couldn't be done is here too: a box may be out of
+              sight. */}
+          <p className="splat-studio-map-told" aria-live="polite">
+            {why ? <strong className="splat-studio-bad">{why} </strong> : null}
+            {told}
+          </p>
+          {/* It isn't any box's, and so it is always in sight. */}
+          <Button
+            icon={faEraser}
+            pressed={tool === "erase"}
+            title="Press or drag on the map to erase what is there."
+            onClick={() => (tool === "erase" ? stopErasing() : workIn("erase"))}
+          >
+            Erase
+          </Button>
+        </div>
       </div>
       {asking ? (
         <NameDialog

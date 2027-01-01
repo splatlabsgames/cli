@@ -21,7 +21,7 @@ type Reply = {
 
 type Batch = { epoch: number; events: StudioEvent[] };
 
-export type Kind = "folder" | "script" | "text" | "picture";
+export type Kind = "folder" | "script" | "text" | "picture" | "addon";
 export type Entry = { path: string; kind: Kind };
 
 export type Settings = {
@@ -57,7 +57,7 @@ export type Taken = {
   kind: "addon" | "picture";
   /** What it is called, for people. */
   name: string;
-  /** The name of the one that is there: an addon's folder, a picture's file. */
+  /** The name of the file that is there. */
   taken: string;
   /** The name that the new one could have beside it. */
   free: string;
@@ -65,14 +65,18 @@ export type Taken = {
 export type Settle = "replace" | "both" | "cancel";
 
 /**
- * What became of a file that was imported. With `cancelled`, nothing. An
- * addon is in a folder of its own, and a picture is a file in `images`.
+ * What became of a file that was imported. With `cancelled`, nothing. `file`
+ * is where it is now, and `name` what it is called, for people.
  */
 export type Imported =
   | { cancelled: true }
   | Taken
-  | { kind: "addon"; name: string; folder: string; warnings?: string[] }
-  | { kind: "picture"; name: string; file: string };
+  | {
+      kind: "addon" | "picture";
+      name: string;
+      file: string;
+      warnings?: string[];
+    };
 
 export type Boot = {
   name: string;
@@ -295,6 +299,10 @@ export const backend = {
   settleImport: (how: Settle) =>
     inTurn(() => call<Imported>("import.settle", { how })),
   list: () => call<{ entries: Entry[]; more: boolean }>("files.list"),
+  /**
+   * A file's words. An addon's are its addon.json, and a file in one has a path
+   * as if the addon were a folder. Neither can be written.
+   */
   read: (path: string) =>
     call<{ text: string; version: string }>("files.read", { path }),
   /** A sound of one of the game's addons, as an address that holds it. */

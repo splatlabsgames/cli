@@ -5,7 +5,9 @@ with the engine it carries, and [`host`](../host) runs them in Node. Another way
 
 A folder with a `test.json` in it is a test. Its script is `main.splatscript`,
 and any others are libraries it can import. A folder without a `main.splatscript` is
-a whole game. Other `.json` and `.txt` files are for it to read. `test.json` has:
+a whole game. Other `.json` and `.txt` files are for it to read. The files in an
+`.addon` are stored as they are, and not made smaller (`zip -0`), so that `host` needs
+nothing that reads zips. `test.json` has:
 
 - `about`: what it is a test of.
 - `folder`: the game it plays, when that is somewhere else, like in `examples`.

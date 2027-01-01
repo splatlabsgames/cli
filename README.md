@@ -51,6 +51,8 @@ my-game/
   dialog.json
   families/
     goblins.splatscript         {goblins}: what every goblin does
+  addons/
+    goblin.addon                an addon from Splat Labs, for a picture
   images/
     tree.png                    a picture of the game's own, for a level
   levels/
@@ -386,8 +388,8 @@ Windows and a Mac come with what it needs.
 ### Pictures in the window
 
 The window draws the level that is played, and the things in it. The pictures are the
-game's addons, each in a folder of its own in `addons`. [`splat import`](#addons) puts
-one there.
+game's addons, each an `.addon` file in `addons`. [`splat import`](#addons) puts one
+there, and so can you: copy the file.
 
 A thing says what it looks like and where it is, in its own script:
 
@@ -399,11 +401,11 @@ my row = 3
 my direction = "left"
 ```
 
-| Setting               | What it is                                                           |
-| --------------------- | -------------------------------------------------------------------- |
-| `my picture`          | The addon that is its picture, by the name of its folder in `addons` |
-| `my column`, `my row` | The cell it is in. Column 1 and row 1 are the top left cell          |
-| `my direction`        | The way it faces: `"left"`, `"right"`, `"up"` or `"down"`            |
+| Setting               | What it is                                                                       |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `my picture`          | The addon that is its picture: `"goblin"` is the file `goblin.addon` in `addons` |
+| `my column`, `my row` | The cell it is in. Column 1 and row 1 are the top left cell                      |
+| `my direction`        | The way it faces: `"left"`, `"right"`, `"up"` or `"down"`                        |
 
 The hero's script has the same four. A thing is drawn once it has a picture, a column
 and a row, and a hidden thing isn't drawn. With a direction it shows the addon's
@@ -469,6 +471,8 @@ can show 16 MB of them.
 `splat check` says when a script or a `level.json` names an addon or an image the game
 doesn't have, when a `level.json` is written wrong, and when a thing or an image is
 placed outside its level. Nothing is downloaded: an addon that only says where it is kept can't be drawn.
+It also checks every addon in the game. What is wrong with one is a warning, unless
+something in the game shows it.
 
 The game is still played with the menu in the terminal. The keyboard and the mouse
 don't do anything in the window yet.
@@ -1007,17 +1011,17 @@ splat import hero.addon --replace   Puts it in the place of the one that is ther
 
 Splat Labs can export an addon, like a hero you drew, as a file that ends with
 `.addon`. `import` puts it in the game of the folder you are in, or of the nearest
-folder above that has one. The addon gets a folder of its own, like `addons/hero`,
-with its `addon.json` and its pictures, sounds and scripts.
+folder above that has one. The addon stays one file, like `addons/hero.addon`: a zip,
+with its `addon.json` and its pictures, sounds and scripts in it.
 
 The addon is checked first. When something is wrong with it, `import` says what, ends
 with code 1, and writes nothing. So it does when the game has an addon of that name,
 unless you add `--replace`, and then the old one is gone.
 
 **A game can draw an addon's pictures**, in [its window](#pictures-in-the-window). That
-is all it can do with one yet: its sounds and scripts are in the game for when it can
-do more. A script in `addons` is no part of the game: a character's script there has
-words that only Splat Labs knows, so `run`, `check`, `test` and `format` leave it out.
+is all it can do with one yet: its sounds and scripts are in the file for when it can
+do more. A script in an addon is no part of the game, and `run`, `check`, `test` and
+`format` don't read it.
 
 ## What the command writes
 

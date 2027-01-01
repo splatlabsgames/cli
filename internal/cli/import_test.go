@@ -2,6 +2,7 @@ package cli
 
 import (
 	"archive/zip"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,6 @@ func TestImport(t *testing.T) {
 	os.Mkdir("bad", 0o755)
 	os.WriteFile("bad/addon.json", []byte(`{"addon": 1, "kind": "picture"}`), 0o644)
 	export(t, "bad", "bad.addon")
-	baker := filepath.Join("addons", "baker")
 
 	for _, test := range []struct {
 		folder, args string
@@ -62,12 +62,10 @@ func TestImport(t *testing.T) {
 		{folder: "pond", args: "import ../empty.addon", code: 1, has: "can't be opened"},
 		{folder: "pond", args: "import ../bad.addon", code: 1, has: "bad.addon can't be used."},
 		{folder: "pond", args: "import ../pointer.addon", code: 1, has: "Export the addon itself."},
-		{folder: "pond", args: "import ../baker.addon", out: "Imported Baker into addons/baker.\n"},
+		{folder: "pond", args: "import ../baker.addon", out: "Imported Baker into addons/baker.addon.\n"},
 		{folder: "pond", args: "import ../baker.addon", code: 1, has: "add --replace."},
-		{folder: "pond", args: "import ../baker.addon --replace", out: "Imported Baker into addons/baker.\n"},
-		{folder: "pond/levels/one", args: "import --replace ../../../baker.addon", out: "Imported Baker into ../../addons/baker.\n"},
-		// It has words that only Splat Labs knows.
-		{folder: "pond", args: "check " + filepath.Join(baker, "baker.splatscript"), code: 1, has: "error: "},
+		{folder: "pond", args: "import ../baker.addon --replace", out: "Imported Baker into addons/baker.addon.\n"},
+		{folder: "pond/levels/one", args: "import --replace ../../../baker.addon", out: "Imported Baker into ../../addons/baker.addon.\n"},
 		{folder: "pond", args: "check", out: "No problems found.\n"},
 		{folder: "pond", args: "format --check", out: "All 2 scripts are formatted.\n"},
 	} {
@@ -82,7 +80,46 @@ func TestImport(t *testing.T) {
 	if all, _ := filepath.Glob("pond/addons/*"); len(all) != 1 {
 		t.Errorf("there are %v", all)
 	}
-	for _, name := range []string{"addon.json", "baker.splatscript", "stand.png", "walk.png"} {
-		there(t, filepath.Join("pond", baker, name), true)
+	// It is the same file.
+	was, err := os.ReadFile("baker.addon")
+	now, wrong := os.ReadFile("pond/addons/baker.addon")
+	if err != nil || wrong != nil || !bytes.Equal(was, now) {
+		t.Errorf("it was %d bytes, and is %d: %v, %v", len(was), len(now), err, wrong)
 	}
+}
+
+// Someone can copy an addon into a game by hand. One that is wrong is only
+// told of, unless the game shows it.
+func TestCopiedAddon(t *testing.T) {
+	from, err := filepath.Abs(examples)
+	if err != nil {
+		t.Fatal(err)
+	}
+	games(t, map[string]string{
+		"pond/game.splatscript":     "when the game starts\n  say \"Hi\"\n  exit \"Bye\", 0\nend\n",
+		"pond/addons/broken.addon":  "not a zip",
+		"shown/game.splatscript":    "when the game starts\n  exit \"Bye\", 0\nend\n",
+		"shown/window.splatscript":  "my columns = 20\nmy rows = 10\n",
+		"shown/hero.splatscript":    "my picture = \"broken\"\n",
+		"shown/addons/broken.addon": "not a zip",
+	})
+	export(t, from+"/baker", "pond/addons/baker.addon")
+	t.Run("not shown", func(t *testing.T) {
+		t.Chdir("pond")
+		for _, args := range []string{"check", "run"} {
+			code, out, stderr := splat(args)
+			if code != 0 {
+				t.Errorf("%s gave %d, %q, %q", args, code, out, stderr)
+			}
+			if said := out + stderr; args == "check" && (!strings.Contains(said, "addons/broken.addon") || !strings.Contains(said, "warning") || strings.Contains(said, "baker")) {
+				t.Errorf("check says %q", said)
+			}
+		}
+	})
+	t.Run("shown", func(t *testing.T) {
+		t.Chdir("shown")
+		if code, out, stderr := splat("check"); code != 1 || !strings.Contains(out+stderr, `The addon "broken" can't be used. That addon file can't be opened.`) {
+			t.Errorf("it gave %d, %q, %q", code, out, stderr)
+		}
+	})
 }

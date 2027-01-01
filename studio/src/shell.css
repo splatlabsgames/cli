@@ -597,10 +597,27 @@
 
 /* ---- The window as a form ---- */
 
+/*
+ * Design and Code. They are as wide as themselves, and as high as a button:
+ * in Design, what is beside the form begins as high as they do.
+ */
 .splat-studio-as {
+  position: relative;
+  z-index: 1;
   display: flex;
+  height: 40px;
   flex: none;
+  align-self: flex-start;
   gap: 6px;
+}
+
+/* So the form is under them, and the rest is pulled up beside them. */
+.splat-studio-as + .splat-studio-design {
+  margin-top: -48px;
+}
+
+.splat-studio-as + .splat-studio-design > .splat-studio-form {
+  margin-top: 44px;
 }
 
 /* An addon, as it is shown. The viewer's own styles are its package's. */
@@ -637,9 +654,17 @@
   overflow: auto;
 }
 
-/* The parts of a drawer go on another line when it is narrow. */
-.splat-studio-form > .splat-studio-as {
-  flex-wrap: wrap;
+/*
+ * A map's boxes: the settings of what is picked, or of the level, and one for
+ * each kind of thing to put on it. They are drawn as the Files panel is.
+ */
+.splat-studio-box > .splat-drawer-body {
+  display: grid;
+  gap: 10px;
+}
+
+.splat-studio-box > .splat-drawer-body[hidden] {
+  display: none;
 }
 
 .splat-studio-field {
@@ -654,7 +679,7 @@
   font-weight: 800;
 }
 
-.splat-studio-picked > small,
+.splat-studio-box > .splat-drawer-body > small,
 .splat-studio-aside > small,
 .splat-studio-field > small {
   color: var(--splat-ink-quiet);
@@ -787,9 +812,22 @@
   outline-offset: 2px;
 }
 
-.splat-studio-map-told {
-  min-height: 1.4em;
+/* Under the map: what is in the cell, and Erase on its right. */
+.splat-studio-map-under {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.splat-studio-map-under > .splat-push {
+  flex: none;
+}
+
+.splat-studio-map-told {
+  min-width: 0;
+  min-height: 1.4em;
+  flex: 1;
   margin: 0;
   color: var(--splat-ink-quiet);
   font-size: 14px;
@@ -853,27 +891,6 @@
   background-position: 0 0;
 }
 
-.splat-studio-rubber {
-  display: block;
-  width: 32px;
-  height: 32px;
-  background:
-    linear-gradient(
-      45deg,
-      transparent 46%,
-      var(--splat-ink-quiet) 46% 54%,
-      transparent 54%
-    ),
-    linear-gradient(
-      -45deg,
-      transparent 46%,
-      var(--splat-ink-quiet) 46% 54%,
-      transparent 54%
-    );
-  border: 2px dashed var(--splat-ink-quiet);
-  border-radius: 6px;
-}
-
 /* The game's own pictures, in the box that one is picked from. */
 .splat-studio-images {
   display: grid;
@@ -917,7 +934,6 @@
   object-fit: contain;
 }
 
-.splat-studio-picked,
 .splat-studio-aside {
   display: grid;
   gap: 8px;

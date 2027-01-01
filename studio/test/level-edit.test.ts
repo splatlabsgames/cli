@@ -27,9 +27,11 @@ import {
   nextWidth,
   painted,
   resized,
+  rubbed,
   sizedFrom,
   spotAt,
   spunTo,
+  usualLayer,
   withHero,
   withImage,
   withoutImage,
@@ -92,6 +94,27 @@ test("a kind that is rubbed out everywhere is out of the key", () => {
     { character: "g", name: "grass", count: 12 },
     { character: "t", name: "tree", count: 2 },
   ]);
+});
+
+test("erasing takes what is on top in a cell, and then the ground", () => {
+  const tree = { column: 3, row: 1 };
+  const once = rubbed(yard, tree);
+  assert.deepEqual(once.top, ["....", "....", "t..."]);
+  assert.deepEqual(once.ground, yard.ground);
+  const twice = rubbed(once, tree);
+  assert.deepEqual(twice.ground, ["gg.g", "gggg", "gggg"]);
+  // A bare cell, and one that isn't in the level, leave the map as it is.
+  assert.equal(rubbed(twice, tree), twice);
+  assert.equal(rubbed(yard, { column: 9, row: 9 }), yard);
+});
+
+test("an addon is painted where the level has it already", () => {
+  assert.equal(usualLayer(yard, "grass"), "ground");
+  assert.equal(usualLayer(yard, "Tree"), "top");
+  assert.equal(usualLayer(yard, "rock"), "ground");
+  // One that is in both is as any other: on the ground.
+  const both = painted(yard, "ground", { column: 1, row: 1 }, "tree")!;
+  assert.equal(usualLayer(both, "tree"), "ground");
 });
 
 test("a level has only so many kinds", () => {

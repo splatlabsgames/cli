@@ -10,12 +10,12 @@
     "width": 160,
     "height": 120,
     "pictures": {
-      "addons/grass/grass.png": {
+      "addons/grass.addon/grass.png": {
         "width": 16,
         "height": 16,
         "cell": 16
       },
-      "addons/hammer/walk-down.png": {
+      "addons/hammer.addon/walk-down.png": {
         "width": 16,
         "height": 16,
         "cell": 16
@@ -34,14 +34,14 @@
       "icon": "",
       "level": {
         "key": {
-          "g": "addons/grass/grass.png"
+          "g": "addons/grass.addon/grass.png"
         },
         "ground": ["gggg", "gggg", "g..g"],
         "top": ["....", ".g..", "...."]
       },
       "things": [
         {
-          "picture": "addons/hammer/walk-down.png",
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 2,
           "row": 3
         }
@@ -53,19 +53,19 @@
       "icon": "",
       "level": {
         "key": {
-          "g": "addons/grass/grass.png"
+          "g": "addons/grass.addon/grass.png"
         },
         "ground": ["gggg", "gggg", "g..g"],
         "top": ["....", ".g..", "...."]
       },
       "things": [
         {
-          "picture": "addons/hammer/walk-down.png",
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 4,
           "row": 1
         },
         {
-          "picture": "addons/hammer/walk-down.png",
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 2,
           "row": 3
         }
@@ -77,19 +77,19 @@
       "icon": "",
       "level": {
         "key": {
-          "g": "addons/grass/grass.png"
+          "g": "addons/grass.addon/grass.png"
         },
         "ground": ["gggg", "gggg", "g..g"],
         "top": ["....", ".g..", "...."]
       },
       "things": [
         {
-          "picture": "addons/hammer/walk-down.png",
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 3,
           "row": 3
         },
         {
-          "picture": "addons/hammer/walk-down.png",
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 2,
           "row": 3
         }

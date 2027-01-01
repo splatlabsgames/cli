@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { checkAddon } from "../src/addon";
-import { planFolder } from "../src/folder";
 import { addCoders, bytesOf, Decoder, Encoder } from "../src/web";
 
 const examples = "node_modules/@splatlabsgames/addon-format/examples";
@@ -49,20 +48,6 @@ test("an addon that is wrong isn't given", async () => {
     assert.equal(addon, undefined);
     assert.ok(problems.length > 0);
   }
-});
-
-test("a game doesn't read the scripts of its addons", () => {
-  const script = (name: string) => ({ name, source: "" });
-  const plan = planFolder({
-    scripts: [
-      script("game"),
-      script("addons/baker/baker"),
-      script("addonsish/maths"),
-    ],
-    folders: ["addons", "addons/baker", "addonsish"],
-  });
-  assert.deepEqual([...plan.libraries.keys()], ["addonsish/maths"]);
-  assert.deepEqual(plan.problems, []);
 });
 
 test("the engine's text and bytes are as a browser's", () => {

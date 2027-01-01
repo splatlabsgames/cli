@@ -259,7 +259,11 @@ test("a level's image has to be one of the game's own pictures", () => {
 });
 
 /** A game with a window and a hero that is each of the format's examples. */
-function drawnWith(names: readonly string[], hero: string) {
+function drawnWith(
+  names: readonly string[],
+  hero: string,
+  broken: Record<string, string> = {},
+) {
   const splat = languageFor([], true);
   const plan = planFolder({
     scripts: [
@@ -269,17 +273,18 @@ function drawnWith(names: readonly string[], hero: string) {
     folders: [],
     addons: Object.fromEntries(
       names.map((name) => [
-        name,
+        `addons/${name}.addon`,
         readFileSync(`${examples}/${name}/addon.json`, "utf8"),
       ]),
     ),
+    broken,
   });
   return readDrawn(plan, ({ source, kind }) =>
     splat.parse(source, { owner: ownerOf(kind) }),
   );
 }
 
-test("a name is an addon's folder, however it is written", () => {
+test("a name is an addon's file, however it is written", () => {
   assert.equal(nameKey(" Long Beam "), "long-beam");
   assert.equal(nameKey("long_beam"), "long-beam");
   const drawn = drawnWith(["long-beam"], 'my picture = "Long Beam"');
@@ -291,11 +296,11 @@ test("an addon's pictures are its poses, and a way it faces has its own", () => 
   const drawn = drawnWith(["hammer"], 'my picture = "hammer"');
   assert.deepEqual(drawn.problems, []);
   assert.deepEqual(drawn.looks.get("hammer"), {
-    still: "addons/hammer/walk-down.png",
-    facing: { down: "addons/hammer/walk-down.png" },
+    still: "addons/hammer.addon/walk-down.png",
+    facing: { down: "addons/hammer.addon/walk-down.png" },
   });
   assert.deepEqual(drawn.pictures, {
-    "addons/hammer/walk-down.png": { width: 16, height: 16, cell: 16 },
+    "addons/hammer.addon/walk-down.png": { width: 16, height: 16, cell: 16 },
   });
 });
 
@@ -341,5 +346,24 @@ test("a picture that is no addon of the game's is a problem in the script", () =
   assert.match(
     drawnWith([], 'my picture = "goblin"').problems[0]!.message,
     /It has none yet: "splat import" puts one in\./,
+  );
+});
+
+test("an addon that can't be read is a problem only where it is named", () => {
+  const broken = { "addons/Old Crab.addon": "It is a link." };
+  assert.deepEqual(
+    drawnWith(["grass"], 'my picture = "grass"', broken).problems,
+    [],
+  );
+  const { problems } = drawnWith([], 'my picture = "old-crab"', broken);
+  assert.deepEqual(
+    problems.map(({ line, code, message }) => ({ line, code, message })),
+    [
+      {
+        line: 1,
+        code: "picture/no-addon",
+        message: 'The addon "old-crab" can\'t be used. It is a link.',
+      },
+    ],
   );
 });

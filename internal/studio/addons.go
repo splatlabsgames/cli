@@ -16,8 +16,7 @@ import (
 // on the page. What the file is comes from what is in it. When the game has
 // one of that name, it waits here until the person says what to do.
 
-// imported is what the page gets. One of Cancelled, Taken, Folder and File is
-// set.
+// imported is what the page gets. One of Cancelled, Taken and File is set.
 type imported struct {
 	// Cancelled: no file was picked.
 	Cancelled bool `json:"cancelled,omitempty"`
@@ -27,9 +26,8 @@ type imported struct {
 	// this one could have beside it.
 	Taken string `json:"taken,omitempty"`
 	Free  string `json:"free,omitempty"`
-	// Folder is where an addon is now, and File where a picture is.
-	Folder string `json:"folder,omitempty"`
-	File   string `json:"file,omitempty"`
+	// File is where it is now.
+	File string `json:"file,omitempty"`
 	// Name is what it is called, for people.
 	Name string `json:"name,omitempty"`
 	// Warnings are what is odd about it.
@@ -177,7 +175,7 @@ func (s *Studio) put(game *files.Game, does put, choice files.AddonChoice) (any,
 
 func putAddon(checked *addon.Checked) put {
 	return func(game *files.Game, choice files.AddonChoice) (any, error) {
-		folder, err := game.PutAddon(checked.Addon, choice, time.Now())
+		file, err := game.PutAddon(checked.Addon, choice, time.Now())
 		var taken files.Taken
 		if errors.As(err, &taken) {
 			return imported{Kind: "addon", Taken: taken.Name, Free: taken.Free, Name: checked.Name}, nil
@@ -185,7 +183,7 @@ func putAddon(checked *addon.Checked) put {
 		if err != nil {
 			return nil, err
 		}
-		done := imported{Kind: "addon", Folder: folder, Name: checked.Name}
+		done := imported{Kind: "addon", File: file, Name: checked.Name}
 		for _, problem := range checked.Warnings {
 			done.Warnings = append(done.Warnings, problem.Message)
 		}

@@ -294,7 +294,7 @@ Window                   window.splatscript        (only if the game has one)
 ▾ Helpers
     maths                maths.splatscript          (any other script)
 ▾ Addons
-    my-hero              addons/my-hero/            (see "Addons")
+    my-hero              addons/my-hero.addon       (see "Addons")
 ▾ Images
     tree.png             images/tree.png            (see "Images")
 ```
@@ -351,7 +351,7 @@ Shows the real folders and files, for advanced users.
   code-editor widget's explorer (`../code-editor/.../src/editor/explorer.tsx` is the
   model: copy its behavior, including "Sure? Delete" on the second press).
 - **Listed:** folders; `.splatscript`, `.json` and `.txt` files, which open in the
-  editor; pictures (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`), which are
+  editor; `.addon` files, which open as in game view; pictures (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`), which are
   listed but don't open.
 - **Not listed:** every other file, and every name that starts with a dot (so
   `.save`, `.git`).
@@ -394,18 +394,19 @@ tab, shows a menu with **Test**. It tests only that script.
 
 **Decided:** an addon that Splat Labs exported, a `.addon` file, gets in the open game
 in two ways: the **Import** button, which opens the system's file dialog, and dropping
-the file on the Files panel. The rest of this section is how it is built.
+the file on the Files panel. The rest of this section is how it is built. (**Planned:** a
+game can show one from any folder. See "Pictures and addons anywhere in the game".)
 
 - The same button and the same drop take a picture: see "Images". The file dialog
   offers `.addon` files and pictures. What was picked or dropped is told apart by how
   its bytes begin, not by its name: a zip is an addon, and a PNG, a JPEG or a WebP is
   a picture. Anything else is refused, and the bar over the editor says so.
-- It goes in `addons/<name>/`, by the same code as `splat import` (`internal/addon`).
-  A bad one isn't imported, and the bar over the editor says why.
+- It stays one file, `addons/<name>.addon`, with the same bytes, by the same code as
+  `splat import` (`internal/addon`). The name is the file's own, made safe. A bad one isn't imported, and the bar over the editor says why.
 - The whole Files panel takes a drop, and is outlined while a file is over it. Several
   files are imported one after another. A drop anywhere else does nothing.
 - When the game has an addon of that name, a box asks: **Replace it**, **Keep both**
-  (the new one is `my-hero-2`) or **Cancel**. One that is replaced goes to the trash.
+  (the new one is `my-hero-2.addon`) or **Cancel**. One that is replaced goes to the trash.
 - Afterwards the Files panel opens if it was put away, the addon's row is picked, and a
   line over the panel's buttons says where it went.
 - Import is off while no game is open.
@@ -438,10 +439,11 @@ playing on a canvas, a Play button for each sound, and its scripts as text. It i
 `AddonViewer` of [`@splatlabsgames/addons-viewer`](https://github.com/splatlabsgames/addons-viewer),
 in `studio/src/addon-view.tsx`. Nothing in it changes the addon.
 
-- What is open is the addon's `addon.json`, in a tab called `my-hero/addon.json`.
-  **Design** shows the viewer and **Code** its words, as for the window and a map. Game
-  view opens Design, and file view opens Code. Undo does nothing in Design.
-- In game view the addon's row is the picked one while its file is open.
+- What is open is the `.addon` file, in a tab called `my-hero.addon`. It can only be
+  looked at, so it has no Design and Code buttons. Both views open it the same way.
+- `files.read` gives the addon's `addon.json` for it. A file in an addon has a path, as
+  if the addon were a folder: `addons/my-hero.addon/walk.png`. Only Go knows that it is
+  a zip.
 - A file that is wrong, or that only says where an addon is, shows the viewer's own
   note of that.
 - **Pictures** come from `app://studio/game/<path>`, as the level editor's do. The
@@ -451,12 +453,13 @@ in `studio/src/addon-view.tsx`. Nothing in it changes the addon.
   gives, which has no headers and no ranges. So the page asks for each sound with
   `files.sound` when the addon is shown, and plays it from a `data:` address. The
   policy has `media-src data:` for that, and nothing else for sounds.
-- `Game.Sound` gives only `addons/<name>/<file>`, a `.wav` or an `.ogg` that begins as
-  one, at most 4 MB (the most a file of an addon can be), and no links.
-- **Scripts** are read with `files.read`. One that is open shows as it is typed.
+- `Game.Sound` gives only a file in an addon, a `.wav` or an `.ogg` that begins as one,
+  at most 4 MB (the most a file of an addon can be), and no links.
+- **Scripts** are read with `files.read`.
 - Tried on Linux: every example addon of `addon-format`, a sound and music playing, and
-  a file with a mistake. A Mac before macOS 15.4 may not play an `.ogg`.
-- **Not done:** file view doesn't list an addon's `.wav` and `.ogg` files.
+  a file with a mistake, when an addon was still a folder. As one file: a character
+  and its picture, and a file that can't be opened. A Mac before macOS 15.4 may not play
+  an `.ogg`.
 
 ## Save, and unsaved work
 
@@ -822,33 +825,33 @@ Go → page: `studioEvents(batch)`, a function the page defines.
 
 Calls of the main window:
 
-| Call             | Payload                                   | Value                                                                                                     |
-| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `boot`           |                                           | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                          |
-| `events.got`     |                                           | the page has shown the last batch                                                                         |
-| `games.list`     |                                           | `[{name, hasWindow, changed}]`, newest change first                                                       |
-| `games.new`      | `{name}`                                  | the game, opened                                                                                          |
-| `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                      |
-| `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                      |
-| `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.           |
-| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                            |
-| `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                               |
-| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                            |
-| `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                            |
-| `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`; `more`: the list was cut |
-| `files.read`     | `{path}`                                  | `{text, version}`                                                                                         |
-| `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                         |
-| `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                         |
-| `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                         |
-| `files.mkdir`    | `{path}`                                  |                                                                                                           |
-| `files.rename`   | `{from, to}`                              |                                                                                                           |
-| `files.delete`   | `{path}`                                  | (to the trash)                                                                                            |
-| `session.keep`   | `{game, tabs, open, unsaved, versions}`   |                                                                                                           |
-| `settings.set`   | any of `{view, filesShut, terminalShare}` |                                                                                                           |
-| `run.start`      |                                           |                                                                                                           |
-| `test.start`     | `{path?}`                                 |                                                                                                           |
-| `run.stop`       |                                           |                                                                                                           |
-| `run.showAnswer` |                                           | brings the answer window back                                                                             |
+| Call             | Payload                                   | Value                                                                                                              |
+| ---------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `boot`           |                                           | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
+| `events.got`     |                                           | the page has shown the last batch                                                                                  |
+| `games.list`     |                                           | `[{name, hasWindow, changed}]`, newest change first                                                                |
+| `games.new`      | `{name}`                                  | the game, opened                                                                                                   |
+| `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                               |
+| `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
+| `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
+| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                                     |
+| `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
+| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                                     |
+| `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                                     |
+| `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
+| `files.read`     | `{path}`                                  | `{text, version}`; for an addon, its `addon.json`                                                                  |
+| `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
+| `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
+| `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                                  |
+| `files.mkdir`    | `{path}`                                  |                                                                                                                    |
+| `files.rename`   | `{from, to}`                              |                                                                                                                    |
+| `files.delete`   | `{path}`                                  | (to the trash)                                                                                                     |
+| `session.keep`   | `{game, tabs, open, unsaved, versions}`   |                                                                                                                    |
+| `settings.set`   | any of `{view, filesShut, terminalShare}` |                                                                                                                    |
+| `run.start`      |                                           |                                                                                                                    |
+| `test.start`     | `{path?}`                                 |                                                                                                                    |
+| `run.stop`       |                                           |                                                                                                                    |
+| `run.showAnswer` |                                           | brings the answer window back                                                                                      |
 
 Calls of the play window (text game) and the answer window: `play.boot` →
 `{mode:"text"|"answer", title, epoch, events}`; `events.got`; `play.answer {text}`;
@@ -869,8 +872,8 @@ Rules for every call in `calls.go`:
 
 - No game open → every `files.*`, `import.*`, `session.*`, `run.*` and `test.*` call
   fails, but `import.dropped`.
-- What was imported is `{kind:"addon", folder, name, warnings?}` or
-  `{kind:"picture", file, name}`.
+- What was imported is `{kind, file, name, warnings?}`; `kind`: `addon`, `picture`.
+- A `path` may go into an addon, for `files.read`, `files.sound` and a picture.
 - A `path` is relative to the open game, with `/` between parts. It never names
   another game. Go never takes a folder path from the page: a game is named by its
   name, and the folder for "Add a game" comes from Go's own dialog. So does an addon's
@@ -895,7 +898,8 @@ All of these are tested in Go without a window.
 - **Read:** a `script` or `text` file only, at most 1 MB, valid UTF-8 (else:
   "This file can't be opened here."). A file with `\r\n` line ends is given to the
   page with `\n`, and written back with `\r\n`: remember which per file, as
-  `Source` and `Rewrite` do. Reuse their code.
+  `Source` and `Rewrite` do. Reuse their code. An `.addon` gives its `addon.json`, and a
+  path into one gives a script or text there. Neither can be written.
 - **Write:** to a temporary file in the same folder, then rename, keeping the file's
   mode. Only `script` and `text` files. At most 1 MB.
 - **Create, mkdir, rename:** the name rules of "Names a kid types"; never over
@@ -1276,7 +1280,8 @@ a Mac app bundle, installers, signing, updates, and releasing Studio at all.
 
 ## After the first version
 
-These were talked through and **decided in outline**. Both are built.
+These were talked through and **decided in outline**. The two editors are built.
+Of "Pictures and addons anywhere in the game", step 1 is.
 
 ### The window editor
 
@@ -1315,8 +1320,7 @@ values beside a small copy of the window, like Visual Basic's form designer.
 ### The level editor
 
 **Built.** In game view, each level of a game with a window has a **Map** row. It
-shows the level as the game's window draws it, beside a drawer of the game's addons
-and its own pictures.
+shows the level as the game's window draws it, beside boxes of what can be put on it.
 
 - **The files stay the only source of truth.** Scenery is in
   `levels/<level>/level.json`, beside `level.splatscript`: a `key` that says which
@@ -1326,19 +1330,63 @@ and its own pictures.
   `splat` reads the same files to draw the level (`host/src/level.ts`,
   `host/src/drawn.ts`).
 - **Design** and **Code**, as for the window: the map, or the words of `level.json`.
-  File view opens the words.
-- The drawer has four parts, in the order they are drawn:
-  - **Scenery**: pick an addon, or Rub out, and press or drag on the map to paint the
-    ground or what is on top. One drag is one change.
-  - **Images**: the game's own pictures, from its `images` folder. See "Images on a
-    map", below.
+  File view opens the words. In Design, for the window too, the two buttons are over
+  the form only, and the map or the window's picture begins as high as they do
+  (**Decided**). In Code they are over the words.
+- **A box for each kind of thing that is put on a map** (**Decided**, 2027-01-01). Each
+  is drawn as the Files panel is, and opens and shuts by its header. They are in the
+  order they are drawn:
+  - **Scenery**: pick an addon, and press or drag on the map to paint with it. One
+    drag is one change. Picking it again lets go of it.
+  - **Images**: the **Image** button, and a list of the images on the level. See
+    "Images on a map", below.
   - **Things**: drag an addon onto the map. It asks "What is it called?", and makes
     the thing's script with `my name`, `my picture`, `my column`, `my row` and the
     usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
-    its `my column` and `my row`. Pressing it twice opens its script. The picked
-    thing's way to face is a list, which writes `my direction`.
-  - **Level**: its columns and rows, where the hero starts, and the kinds of scenery
-    in it.
+    its `my column` and `my row`. Pressing it twice opens its script.
+- **A press on the map is for the box that was last pressed in** (**Decided**). No box
+  shows that it is the one: what shows is the picture that is picked in it, which has
+  a gold edge (**Decided**; a gold ring round the whole box was built first, and taken
+  out). So only one picture is picked at a time: pressing in another box, or Erase,
+  lets go of what was picked. Opening a box is a press in it. Shutting the box that
+  presses are for leaves none, and a press on the map then says "Open Scenery, Images
+  or Things first."
+- **What is picked has its settings in a box of their own, Settings, over the other
+  boxes** (**Decided**). It is only there when what is picked has settings:
+  - **Something to paint with:** "It goes" **On the ground** or **On top**.
+    These are the two layers of `level.json`. (They were two buttons in Scenery.)
+  - **An image on the map:** its width and its turn as numbers, **To the front**, **To
+    the back** and **Take off the map**.
+  - **A thing on the map:** the way it faces, a list that writes `my direction`, and
+    **Open its script**.
+- **When nothing that is picked has settings, that box is the level's own, Level**
+  (**Decided**): its columns and rows, where the hero starts, and the kinds of scenery in
+  it. It begins open (**Decided**), as Settings does.
+- **Erase is a button of its own** (**Decided**), and no longer a "Rub out" among the
+  scenery. The rest of it is **Proposed**:
+  - It is under the map, on the right of the line that says what is in the cell
+    (**Decided**), so it is in sight wherever the boxes are scrolled to.
+  - While it is pressed, a press on the map is for erasing and nothing is picked in a
+    box. A press in a box, Escape or Erase again ends it, and the last two go back to
+    the box that presses were for.
+  - A press erases what is uppermost there: an image, or else the cell's scenery,
+    first what is on top and then the ground. A drag goes on to erase the scenery of
+    each cell it passes, one layer a cell, as one change.
+  - A thing isn't erased, as it is a script: a press on one says so, and a drag passes
+    it by. The hero's start isn't either: Level has **Take the start away**.
+- The rest of the boxes is **Proposed**: choices made while building, which Sean has not
+  confirmed.
+  - **Each addon keeps its own layer** while the map is open. When it is first picked,
+    that is On top if the level has it only there, and else On the ground. So a tree
+    that is painted over grass stays on top the next time. It is in no file.
+  - **The hero's start is moved with a button**, **Move the start**, in Level: the next
+    press on the map, or Enter, puts it there, and Escape lets go. (Level was a part of
+    the drawer that took every press on the map.)
+  - **Which boxes are shut is kept for as long as Studio is open**, and not between two
+    starts of it.
+  - **Picking something brings its settings into sight:** the boxes scroll to the top.
+  - **What couldn't be done is said under the map**, before what is in the cell, as a
+    box may be out of sight.
 - **Images on a map.** One **Image** button opens a box with the game's pictures.
   Picking one closes the box, the picture follows the pointer over the map, and a
   press puts it there. It is as big as the window draws its own dots, and no bigger
@@ -1349,8 +1397,7 @@ and its own pictures.
     Dragging a square resizes it: it keeps its shape, and the corner across from it
     stays where it is. Dragging a round mark spins it about its middle, by whole
     degrees, and it is straight when it is within 5 degrees of that.
-  - The drawer has the picked image's width and turn as numbers, **To the front**,
-    **To the back** and **Take off the map**, and a list of the images on the level.
+  - Its width and turn, its order and **Take off the map** are in Settings (above).
   - They are in `level.json`, as `images`: each with its `file`, the `column` and
     `row` of its middle, its `width` in cells, and its `turn` in degrees. The list is
     the order they are drawn, over the scenery and under the things. An image has no
@@ -1367,12 +1414,14 @@ and its own pictures.
 - **A level can be bigger than the window.** The part the window shows is inside a
   dashed line, and the rest is darker.
 - **With the keyboard:** the arrow keys move a cursor over the cells, Enter or Space
-  presses the cell, and Delete rubs scenery out. In Things, Enter on a thing picks
+  presses the cell, and Delete erases the cell's uppermost scenery. With Erase pressed,
+  Enter erases as a press does. In Things, Enter on a thing picks
   it up, the arrows carry it, and Enter puts it down. In Images, Enter picks the
   image under the cursor, the arrows move it by a quarter of a cell (a whole one with
   Shift), `+` and `-` resize it, `[` and `]` turn it by 15 degrees, Delete takes it
   off, and Escape lets go. A picture from the box goes with the cursor, and Enter
-  puts it down. Under the map a line says what is in the cell, or what is picked.
+  puts it down. "In Things" and "In Images" mean that box was the last one pressed in. Under the map
+  a line says what is in the cell, or what is picked.
 - **Every change goes through the open files** (`workspace.ts`): it shows a dot, is
   kept as unsaved work is, and Save and Run write it. A thing's script that the map
   changed is unsaved without a tab (`loaded`), and Save on a map saves it too.
@@ -1384,13 +1433,246 @@ and its own pictures.
   reads any file, and shows a picture from `app://studio/game/<path>`.
 - `studio/src/level-edit.ts` has the changes to a map, and `studio/src/placed.ts`
   the reading and rewriting of a thing's place, both without a page and both tested.
-  `studio/src/level-editor.tsx` is the map and its drawer. It draws with
+  `studio/src/level-editor.tsx` is the map and its boxes, and `studio/src/box.tsx`
+  draws one: the library's own `Drawer` keeps to itself whether it is shut. It draws with
   `window/src/draw.ts`, as the game's window does.
 
 **Not built:** deleting a thing from the map (the Files panel does), zooming or
 scrolling a very big level in comfort, cropping or flipping an image, and opening a
 picture to look at it. (An addon's own view is built: see "An addon's
 view".)
+
+### Pictures and addons anywhere in the game
+
+**Step 1 is built, and the rest isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
+replaces parts of "Addons", "Images", "An addon's view" and "The level editor". Until a
+step below is built, those sections say how the program works.
+
+**The problem.** All of a game's addons have to be in `addons/`, and all its pictures in
+`images/`. That gets hard to find your way in as a game grows. And a thing whose script
+has no `my picture` is a "?" on the map and isn't drawn in the game, even when a picture
+of it is right there.
+
+**Decided:**
+
+- An addon or a picture can be in any folder of the game. `gnome.addon` can sit beside
+  `gnome.splatscript`.
+- An addon in a game is always **one `.addon` file**. Import doesn't unpack it.
+- Addon folders (`addons/hammer/addon.json`) stop working. They were never in a release.
+- With no `my picture`, a thing shows the addon or picture beside its script that has the
+  script's name.
+- Nothing here changes the language. `my picture` is there already, and the spec leaves
+  it to the game which pictures there are and "what a thing shows when its script doesn't
+  say".
+
+The rest is **Proposed**.
+
+#### Which file it is
+
+**Decided:** what is written is a path, and it starts from the folder of the script it is
+written in. A name alone, `"foo"`, works only when `foo.png` or `foo.addon` is in that
+same folder. Everything else needs the path. The game is never searched for a name.
+
+In `levels/den/gnome.splatscript`:
+
+| Written                               | The file                                                    |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `my picture = "elf"`                  | `levels/den/elf.addon`, or `levels/den/elf.png`             |
+| `my picture = "elf.png"`              | `levels/den/elf.png`                                        |
+| `my picture = "../../images/foo.png"` | `images/foo.png`                                            |
+| Nothing                               | `levels/den/gnome.addon`, or `levels/den/gnome.png`, if any |
+
+The hero's script works the same way from the game's folder, where it is:
+`my picture = "images/foo.png"`. So does `my icon` already, in `window.splatscript`.
+
+The details are **Proposed**:
+
+- One function works out the file, in the host (`host/src/picture-path.ts`), for `splat`
+  and Studio both. It gets the words, the folder they are written in, and the paths of the
+  game's addons and pictures.
+- A file counts when it ends with `.addon`, `.png`, `.jpg`, `.jpeg` or `.webp`.
+- **Only a name alone can leave out its ending.** The endings are tried in that order, so
+  `gnome.addon` is used before `gnome.png`. Writing the ending picks the other one.
+- Capitals don't count, so a game works the same on every system. Otherwise a name has to
+  be the file's own: a space, `_` and `-` are no longer the same.
+- **`level.json` has the same rule**, from the level's folder:
+  `"key": { "g": "../../addons/grass.addon" }` and `"file": "../../images/tree.png"`.
+  `key` takes a picture as well as an addon. `file`, in `images`, takes only a picture.
+- **No such file** is the error `picture/not-found`, which says where it looked. It
+  replaces `picture/no-addon`, `level/no-addon` and `level/no-image`. A path that leads
+  out of the game is an error too, `picture/outside-game`.
+- **The script's own name is used only when it has no `my picture` at its top.** One that
+  is set in a rule takes over when the rule runs. `{Gnome}'s picture` is still nothing
+  when no script has set it.
+- **If a file found by the script's name can't be drawn,** that is a warning and not an
+  error, as no script asked for it. A sound addon beside a script is such a file.
+- The language allows 64 letters in `my picture`, and the path counts. That is enough for
+  a file of any name Import gives in `addons/` or `images/`, from a level's folder.
+
+**A plain picture on a thing or in a cell** is one cell wide. Its height follows its own
+shape, and it stands on the bottom edge of the cell, as a tall addon does. It looks the
+same whichever way the thing faces.
+
+#### How an addon is read
+
+**A file in an addon has a path**, as if the addon were a folder:
+`levels/den/gnome.addon/walk-down.png`. The host, the game's window and Studio's page all
+name it that way, where they have `addons/gnome/walk-down.png` today. Only Go knows that
+it is in a zip.
+
+- **Nothing is unpacked to the disk.** Sean said a temporary folder is fine. None is
+  needed: the window already gets each picture's bytes from Go, not from a file. So there
+  is nothing to clean up after a crash, and no old copy to show by mistake.
+- **Only the needed part of a zip is read.** To list a game's addons, Go opens each one
+  and reads its `addon.json`. A picture or a sound is read when it is asked for. Open an
+  addon once for all the pictures a game shows from it.
+- **An addon is checked each time**, since a file can be copied into a game without
+  Import. Reading the list uses the same rules for names and sizes as `ReadAddon`.
+  `splat check` also does the full check that `splat import` does, hashes too.
+- **A broken addon doesn't stop a game that doesn't use it.** It is an error where
+  something names it. Else `splat check` gives a warning.
+- The limits stay: 500 addons, 2,000 pictures, 4 MB for a picture, 16 MB for all that a
+  game shows, and no links anywhere on the way to a file.
+- A _folder_ whose name ends in `.addon` is no addon.
+
+What changes in the code:
+
+| Where                                            | Change                                                                                                                                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `internal/files/looks.go`                        | `Looks` walks the whole game. Addons and pictures are listed by path. `drawing` allows any listed picture, and a file in any `.addon`. It still decides what a picture is by its first bytes            |
+| `internal/files/addon.go`                        | Keeps the file's bytes as they came. `putAddon` writes one file. New: read one file out of an addon that is in the game                                                                                 |
+| `internal/files/image.go`                        | `PutImage` takes the folder to put it in                                                                                                                                                                |
+| `internal/files/format.go`, `host/src/folder.ts` | The rule that leaves out scripts in `addons/` goes, with `isInAddons`: an addon's scripts are in its file                                                                                               |
+| `host/src/messages.ts`, `internal/engine`        | `Folder.addons` by path, and `Folder.images` with paths. New: `Folder.broken`, why each unreadable addon can't be used, by path                                                                         |
+| `host/src/drawn.ts`, `host/src/game.ts`          | The same words can mean two files in two folders. So `looks` is kept by file, and each script has its own list of which file each of its paths is. `pictureOf` gets the thing as well as the name       |
+| `host/src/level.ts`                              | `isImageFile` allows a path                                                                                                                                                                             |
+| `window/src/draw.ts`                             | A cell or a thing can show a plain picture (`Mode.images`), sized by `ownSize`                                                                                                                          |
+| `internal/files/studio.go`                       | `List` gives a new kind, `addon`. `Picture`, `Sound` and `Read` take a path into an addon. `Write`, `Rename` and `Delete` refuse one. Such a path may have 9 parts: 8 for the addon, and the file in it |
+
+#### Import
+
+- It **checks the file and copies it**, byte for byte. So an addon taken out of a game is
+  the one that Splat Labs exported.
+- Its name is the file's own, made safe as today. (Now it comes from the folder in the
+  zip.)
+- **The Import button and `splat import`** put an addon in `addons/` and a picture in
+  `images/`, as today. Those are ordinary folders with no meaning of their own.
+- **A dropped file goes in the folder it is dropped on.** See "Dropping files", below.
+- **Replace it**, **Keep both** and **Cancel** ask about a file of that name in the same
+  folder.
+- On the command line, a file is put elsewhere by copying it there.
+
+#### Dropping files
+
+**Decided:** the Files panel is no longer one place to drop on. Each folder is its own,
+and so is the game's own folder (the root). The empty space under the tree counts as the
+root. This replaces "The whole Files panel takes a drop" in "Addons".
+
+The details are **Proposed**:
+
+- **A folder's place** is its row and the rows of the files right in it. So a drop on
+  `gnome.splatscript` puts `gnome.addon` beside it. Over a folder inside another, the
+  inner one counts. A shut folder takes a drop on its row, and opens afterwards.
+- **The root's place** is the top row of file view, the files right in the game's folder,
+  and the empty space under the tree.
+- **In game view** the levels are the only folders that show. A level's place is its row
+  and the rows in it. Everything else there is the root's, the Addons and Images groups
+  too: those list files from anywhere, and aren't folders.
+- **Only the folder that would get the file is outlined**, and never the whole panel. A
+  line over the panel's buttons names it while the file is held there: "Put it in
+  levels/den", or "Put it in the game's folder".
+- The panel's header and its buttons take no drop, and neither does the rest of the page.
+- Files that are dropped together all go in the same folder.
+- What kind of file it is doesn't matter: a picture that is dropped on `addons/` goes in
+  `addons/`. Only the Import button picks a folder by kind.
+- The page settles the folder at the moment of the drop, and sends it: `import.drop` and
+  `import.take` get a `folder`, `""` for the root. Go checks it as any path from the page,
+  and refuses one that isn't there any more. What waits for **Replace it** or **Keep
+  both** remembers its folder.
+- On Linux the page hears of the drag and the drop, and only the files come from Go. So
+  the folder should be worked out the same way on every system. That the web view there
+  says which row the pointer is over is **not tried yet**: try it first.
+- Which folder a row stands for is a function in `studio/src/game-tree.ts`, tested without
+  a page.
+
+#### In Studio
+
+- **File view** lists `.addon` files. Clicking one opens the addon's view.
+- **Game view** keeps its Addons and Images groups, with all of them wherever they are.
+  Two of the same name show their folder too: `den/gnome`.
+- **An addon can only be looked at.** Its tab is `gnome.addon`, with no Design and Code
+  buttons, since there is no `addon.json` to edit any more. To change an addon, export it
+  from Splat Labs again and import it with **Replace it**.
+- **The map finds pictures with the same function as `splat`**, so it shows what the
+  game will.
+- **The picked thing has an "Its picture" button**, and so does the hero, on the **Level**
+  part. It opens a box with the game's addons and pictures, like the one for images, and the
+  choice is written as `my picture`. **The one beside its script** takes the line out, and
+  is only there when there is one.
+- **A "?" says how to mend it**, in the line under the map: "gnome has no picture. Pick
+  one, or put gnome.png beside its script." For a file that isn't there, it gives the
+  words of `splat`'s problem.
+- **The Things part** has the game's pictures as well as its addons. So has **Scenery**.
+- **What Studio writes:** the path from the script's or the level's folder, with its
+  ending, so the kid never has to type a `../`. For a file right beside the script that is
+  only its name: `gnome.png`.
+- **Renaming keeps what every thing looks like.** Before a file, a script or a folder is
+  renamed in file view, Studio notes which file each path in the game leads to. Afterwards it
+  rewrites only the paths that now lead to another file, or to none. A thing that showed
+  the file beside its script, and no longer would, gets a `my picture` line. The changes
+  go through the open files, as the map's do.
+  - Renaming outside Studio changes nothing in the scripts. `splat check` then says what
+    isn't found.
+
+#### Order to build in
+
+Work in the main checkout (the worktree in "Rules for the builder" is gone). `pnpm check`
+passes after each step, and `README.md`, `CHANGELOG.md` and `screen.md` are changed in the
+step that changes what they say. Steps 1 and 2 belong in the same release, so that no
+release has addon folders or an `images` list that only looks in `images/`.
+
+1. **One file for an addon. Built (2027-01-01).** Go and the host read `.addon` files by path, Import copies
+   them, and Studio lists and shows them. A name is still looked for in `addons/`, as
+   today, until step 2.
+   - The test games `level-drawn`, `level-images`, `level-two` and `level-wrong` have
+     addon folders. Pack each into a `.addon` with its files stored and not compressed, so
+     that `host/test/support/shared.ts` can read `addon.json` out of it without a zip
+     library. Add `*.addon binary` to `.gitattributes`.
+   - **Tests:** an addon that was copied into `addons/` by hand is drawn.
+     A broken one that nothing uses only gives a warning. A link, a path such as
+     `gnome.addon/../x`, a picture over 4 MB and a file that isn't a picture are each
+     refused. An imported file has the same bytes as the original.
+2. **Paths.** `picture-path.ts`, plain pictures on things and in cells,
+   and paths in `level.json`.
+   - **Tests:** every row of the table and every rule under it. Two levels that each have
+     a `gnome.png` beside a `gnome.splatscript`, each showing its own. A name alone whose
+     file is only in another folder is an error.
+3. **The map.** "Its picture", the "?" line, and pictures in Things and Scenery.
+   - **Tests:** `studio/test` for the path that is written for a file beside the script, in another
+     folder, and in the game's own.
+     **By hand:** put `gnome.png` beside a script that is a "?", and it shows on the map
+     and in the game.
+4. **Dropping on a folder, and renaming.** Until this step, a drop does what the Import
+   button does.
+   - **Tests:** the folder of every kind of row, in both views. Rename a picture, a script
+     and a folder that has both, and every thing looks the same before and after.
+   - **By hand, on each system:** drop a file on a folder, on a script in a folder, on a
+     shut folder, on the top row and on the empty space. Each time the outline shows where
+     it will go, and it goes there. A drop on the panel's header or buttons does nothing.
+     Change the item about dropping in "The hand test on a Mac and on Windows" to this.
+
+Games that were made before this, Sean's own included, need their addons imported again.
+In them `my picture = "goblin"` and a `level.json` with `"grass"` or `"tree.png"` need
+paths too, unless the file is moved beside them.
+
+#### Not in this plan
+
+- **`[Icon = "gnome.png"]`**, a line that the language would ignore and only Studio would
+  read. It was where this began. A thing the player sees needs a real picture, which this
+  plan gives it. The idea is kept for things that are meant to be unseen, like a trap. It
+  would be a change to the language.
+- Opening a picture to look at it, and dragging files from folder to folder in the Files
+  panel.
 
 ## Still open
 

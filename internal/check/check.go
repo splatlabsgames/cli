@@ -3,6 +3,7 @@
 package check
 
 import (
+	"github.com/splatlabsgames/cli/internal/addon"
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/screen"
 	"github.com/splatlabsgames/cli/internal/scripts"
@@ -26,6 +27,9 @@ func Path(out *screen.Screen, path string, disable []string) int {
 		return scripts.Fail(out, err)
 	}
 	problems := script.Real(answer.Problems)
+	if script.IsGame() {
+		problems = append(problems, addon.InGame(host, script.Folder, script.Start.Folder)...)
+	}
 	script.Show(out, problems)
 	for _, problem := range problems {
 		if problem.Severity == "error" {

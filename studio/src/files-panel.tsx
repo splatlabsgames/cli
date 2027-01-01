@@ -21,11 +21,9 @@ import { Button, Tree, type TreeItem } from "@splatlabsgames/ui";
 import type { Plan } from "../../host/src/folder";
 import type { Entry, Settings } from "./backend";
 import {
-  ADDON,
   fileRows,
   gameRows,
   isPath,
-  rowOf,
   showing,
   TOP,
   type Row,
@@ -199,9 +197,13 @@ export function FilesPanel({
     const kind = entries.find(({ path }) => path === id)?.kind;
     const row = showing(rows, open).find((row) => row.id === id);
     // A level's map is there to open before its file is.
-    if (kind === "script" || kind === "text" || row?.kind === "map") onOpen(id);
-    // An addon is a folder, and is shown from the file that says what it is.
-    else if (row?.kind === "addon") onOpen(`${id}/${ADDON}`);
+    if (
+      kind === "script" ||
+      kind === "text" ||
+      kind === "addon" ||
+      row?.kind === "map"
+    )
+      onOpen(id);
     else if (kind === "picture") setRefused("Pictures can't be opened here.");
   };
   const startNew = (kind: "file" | "folder") => {
@@ -375,7 +377,7 @@ export function FilesPanel({
                 : drawn
             }
             open={open}
-            picked={isFiles || picked === null ? picked : rowOf(picked)}
+            picked={picked}
             naming={
               naming && {
                 id: "path" in naming ? naming.path : NEW,

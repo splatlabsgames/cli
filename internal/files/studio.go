@@ -48,6 +48,7 @@ const (
 	KindScript  = "script"
 	KindText    = "text"
 	KindPicture = "picture"
+	KindAddon   = "addon"
 )
 
 // kindOf is what a file is, by its name: "" for one that isn't shown.
@@ -57,6 +58,8 @@ func kindOf(name string) string {
 		return KindScript
 	case strings.HasSuffix(name, ".json"), strings.HasSuffix(name, ".txt"):
 		return KindText
+	case isAddon(name):
+		return KindAddon
 	}
 	switch strings.ToLower(path.Ext(name)) {
 	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg":
@@ -521,9 +524,53 @@ func version(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// packed gives a file in an addon of the game. own is its name there, and a
+// page names it too, so both are checked.
+func (g *Game) packed(name, own string) ([]byte, error) {
+	if !reachable(name) {
+		return nil, Mistake("That file can't be used here.")
+	}
+	addon, err := findZipped(g.root, name)
+	if err != nil {
+		return nil, err
+	}
+	gone := Mistake("That file isn't there any more.")
+	if addon == nil {
+		return nil, gone
+	}
+	defer addon.Close()
+	data, err := addon.read(own)
+	if err == nil && data == nil {
+		err = gone
+	}
+	return data, err
+}
+
+// readPacked is Read for an addon and for what is in one, which Write won't
+// change. An addon's own words are its addon.json.
+func (g *Game) readPacked(addon, own string) (words, version_ string, err error) {
+	if kind := kindOf(own); kind != KindScript && kind != KindText {
+		return "", "", Mistake("This file can't be opened here.")
+	}
+	data, err := g.packed(addon, own)
+	if err != nil {
+		return "", "", err
+	}
+	if words, err = text(data); err != nil {
+		return "", "", fmt.Errorf("This file can't be opened here: %w.", err)
+	}
+	return words, version(data), nil
+}
+
 // Read gives a file's words, with every line ending the same. The version is
 // what Write wants, to know that the file is still that one.
 func (g *Game) Read(name string) (words, version_ string, err error) {
+	if isAddon(name) {
+		return g.readPacked(name, manifest)
+	}
+	if addon, own, ok := inAddon(name); ok {
+		return g.readPacked(addon, own)
+	}
 	file, there, err := g.textAt(name)
 	if err != nil {
 		return "", "", err
@@ -607,7 +654,11 @@ func (g *Game) Picture(name string) (data []byte, kind string, err error) {
 	if kindOf(name) != KindPicture {
 		return nil, "", Mistake("That isn't a picture.")
 	}
-	data, err = g.shown(name, "picture", "shown")
+	if addon, own, ok := inAddon(name); ok {
+		data, err = g.packed(addon, own)
+	} else {
+		data, err = g.shown(name, "picture", "shown")
+	}
 	if err != nil {
 		return nil, "", err
 	}
@@ -619,14 +670,14 @@ func (g *Game) Picture(name string) (data []byte, kind string, err error) {
 
 // Sound gives a sound of one of the game's addons, for a page to play: a WAV
 // or an Ogg, by how the file begins and not only by its name. Only an addon
-// has sounds, so only addons/<name>/<file> is given.
+// has sounds, so only a file in one is given.
 func (g *Game) Sound(name string) (data []byte, kind string, err error) {
-	parts := strings.Split(name, "/")
+	addon, own, ok := inAddon(name)
 	ending := path.Ext(name)
-	if len(parts) != 3 || parts[0] != addons || (ending != ".wav" && ending != ".ogg") {
+	if !ok || (ending != ".wav" && ending != ".ogg") {
 		return nil, "", Mistake("That isn't a sound of an addon.")
 	}
-	data, err = g.shown(name, "sound", "played")
+	data, err = g.packed(addon, own)
 	if err != nil {
 		return nil, "", err
 	}
@@ -680,7 +731,12 @@ func (g *Game) free(name, kind, but string) error {
 	folder = path.Clean(folder)
 	stem := own
 	if kind != KindFolder {
-		if stem = strings.TrimSuffix(own, path.Ext(own)); kindOf(own) != kind && (kind == KindPicture || kindOf(own) == KindPicture || kindOf(own) == "") {
+		words := func(kind string) bool { return kind == KindScript || kind == KindText }
+		stem = strings.TrimSuffix(own, path.Ext(own))
+		if kind == KindAddon && kindOf(own) != kind {
+			return Mistake("An addon's name has to end with " + AddonEnding + ".")
+		}
+		if kindOf(own) != kind && !(words(kind) && words(kindOf(own))) {
 			return Mistake("A file's name has to end with " + Ending + ", .json or .txt.")
 		}
 	}

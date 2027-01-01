@@ -68,12 +68,12 @@ func (s *Script) openGame(path string) error {
 		folder.Close()
 		return err
 	}
-	maps, addons, images, err := folder.Looks()
+	looks, err := folder.Looks()
 	if err != nil {
 		folder.Close()
 		return err
 	}
-	game := &engine.Folder{Scripts: []engine.Script{}, Folders: append([]string{}, folders...), Maps: maps, Addons: addons, Images: images}
+	game := &engine.Folder{Scripts: []engine.Script{}, Folders: append([]string{}, folders...), Maps: looks.Maps, Addons: looks.Addons, Broken: looks.Broken, Images: looks.Images}
 	for _, script := range found {
 		game.Scripts = append(game.Scripts, engine.Script(script))
 	}

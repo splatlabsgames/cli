@@ -33,6 +33,12 @@ func packed(t *testing.T, files ...[2]string) []byte {
 	return out.Bytes()
 }
 
+// addonOf is the file of an addon that has these files, and an addon.json.
+func addonOf(t *testing.T, files ...[2]string) string {
+	t.Helper()
+	return string(packed(t, append([][2]string{{manifest, "{}"}}, files...)...))
+}
+
 func unpacked(t *testing.T, name string, files ...[2]string) *Addon {
 	t.Helper()
 	a, err := ReadAddon(name, packed(t, files...))
@@ -47,15 +53,15 @@ func TestReadAddon(t *testing.T) {
 		{"My Hero!/", ""}, {"My Hero!/addon.json", "\uFEFF{}"}, {"My Hero!/a.png", "A"},
 		{"__MACOSX/My Hero!/._a.png", "?"}, {"My Hero!/.DS_Store", "?"}, {".hidden", "?"},
 	}...)
-	if a.folder != "my-hero" || a.Text() != "{}" || len(a.files) != 1 || string(a.files["a.png"]) != "A" {
+	if a.name != "x.addon" || a.Text() != "{}" || len(a.files) != 1 || string(a.files["a.png"]) != "A" {
 		t.Errorf("it is %+v", a)
 	}
-	for name, folder := range map[string]string{
-		"Red  Racer (1).ADDON": "red-racer-1", "猫.addon": "addon", "con.addon": "x-con", "Levels.addon": "levels-addon",
-		strings.Repeat("ab ", 30) + ".addon": strings.TrimRight(strings.Repeat("ab-", 14)[:40], "-"),
+	for name, want := range map[string]string{
+		"My Hero.addon": "my-hero.addon", "Red  Racer (1).ADDON": "red-racer-1.addon", "猫.addon": "addon.addon", "con.addon": "x-con.addon",
+		strings.Repeat("ab ", 30) + ".addon": strings.TrimRight(strings.Repeat("ab-", 14)[:40], "-") + ".addon",
 	} {
-		if a := unpacked(t, name, [2]string{"addon.json", "{}"}); a.folder != folder {
-			t.Errorf("%s goes in %s, and not %s", name, a.folder, folder)
+		if a := unpacked(t, name, [2]string{"addon.json", "{}"}); a.name != want {
+			t.Errorf("%s will be %s, and not %s", name, a.name, want)
 		}
 	}
 	script := strings.Repeat("猫", 50_000)
@@ -128,7 +134,7 @@ func TestOpenAddon(t *testing.T) {
 	t.Chdir(t.TempDir())
 	os.WriteFile("My Hero.addon", packed(t, [2]string{"addon.json", "{}"}), 0o644)
 	os.Mkdir("folder.addon", 0o755)
-	if a, err := OpenAddon("My Hero.addon"); err != nil || a.folder != "my-hero" {
+	if a, err := OpenAddon("My Hero.addon"); err != nil || a.name != "my-hero.addon" {
 		t.Errorf("it gave %+v, %v", a, err)
 	}
 	for name, has := range map[string]string{"nope.addon": "no file called nope.addon", "folder.addon": "can't be read"} {
@@ -166,16 +172,25 @@ func hero(t *testing.T, picture string) *Addon {
 // inAddons is all that is there, also what is hidden.
 func inAddons(t *testing.T, game string) string {
 	t.Helper()
-	all, err := filepath.Glob(filepath.Join(game, "addons", "*"))
-	hidden, _ := filepath.Glob(filepath.Join(game, "addons", ".*"))
+	all, err := os.ReadDir(filepath.Join(game, "addons"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for at, each := range all {
-		data, _ := os.ReadFile(filepath.Join(each, "a.png"))
-		all[at] = filepath.Base(each) + "=" + string(data)
+	var said []string
+	for _, each := range all {
+		said = append(said, each.Name()+"="+picture(t, filepath.Join(game, "addons", each.Name())))
 	}
-	return strings.Join(append(all, hidden...), " ")
+	return strings.Join(said, " ")
+}
+
+// picture is what the a.png in an addon has.
+func picture(t *testing.T, file string) string {
+	t.Helper()
+	a, err := OpenAddon(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(a.files["a.png"])
 }
 
 func TestPutAddon(t *testing.T) {
@@ -201,11 +216,11 @@ func TestPutAddon(t *testing.T) {
 			at, left    string
 			taken, free string
 		}{
-			{picture: "1", at: "addons/my-hero", left: "my-hero=1"},
-			{picture: "2", taken: "my-hero", free: "my-hero-2", left: "my-hero=1"},
-			{picture: "2", choice: Both, at: "addons/my-hero-2", left: "my-hero=1 my-hero-2=2"},
-			{picture: "3", taken: "my-hero", free: "my-hero-3", left: "my-hero=1 my-hero-2=2"},
-			{picture: "3", choice: Replace, at: "addons/my-hero", left: "my-hero=3 my-hero-2=2"},
+			{picture: "1", at: "addons/my-hero.addon", left: "my-hero.addon=1"},
+			{picture: "2", taken: "my-hero.addon", free: "my-hero-2.addon", left: "my-hero.addon=1"},
+			{picture: "2", choice: Both, at: "addons/my-hero-2.addon", left: "my-hero-2.addon=2 my-hero.addon=1"},
+			{picture: "3", taken: "my-hero.addon", free: "my-hero-3.addon", left: "my-hero-2.addon=2 my-hero.addon=1"},
+			{picture: "3", choice: Replace, at: "addons/my-hero.addon", left: "my-hero-2.addon=2 my-hero.addon=3"},
 		} {
 			at, err := game.put(hero(t, step.picture), step.choice)
 			var taken Taken
@@ -218,18 +233,31 @@ func TestPutAddon(t *testing.T) {
 			}
 		}
 	}
-	old, _ := filepath.Glob(filepath.Join(filepath.Dir(edited.Path()), trash, "*", addons, "my-hero", "a.png"))
+	old, _ := filepath.Glob(filepath.Join(filepath.Dir(edited.Path()), trash, "*", addons, "my-hero.addon"))
 	if len(old) != 1 {
 		t.Fatalf("the trash has %v", old)
 	}
-	if data, _ := os.ReadFile(old[0]); string(data) != "1" {
-		t.Errorf("the trash has %q", data)
+	if was := picture(t, old[0]); was != "1" {
+		t.Errorf("the trash has %q", was)
+	}
+}
+
+// What is in the game is the file that came, and not another zip of the same.
+func TestPutAddonCopies(t *testing.T) {
+	data := packed(t, [2]string{"Hero/", ""}, [2]string{"Hero/addon.json", "{}"}, [2]string{"Hero/.DS_Store", "?"}, [2]string{"Hero/a.png", "A"})
+	a, err := ReadAddon("Hero.addon", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game := folder(t, map[string]string{"game.splatscript": ""})
+	if at, err := game.PutAddon(a, Refuse); err != nil || at != "addons/hero.addon" || exact(game, at) != string(data) {
+		t.Errorf("it gave %q, %v", at, err)
 	}
 }
 
 func TestPutAddonKeepsCapitals(t *testing.T) {
-	game := folder(t, map[string]string{"game.splatscript": "", "addons/My-Hero/a.png": "1"})
-	if at, err := game.PutAddon(hero(t, "2"), Replace); err != nil || at != "addons/My-Hero" {
+	game := folder(t, map[string]string{"game.splatscript": "", "addons/My-Hero.addon": "1"})
+	if at, err := game.PutAddon(hero(t, "2"), Replace); err != nil || at != "addons/My-Hero.addon" {
 		t.Errorf("it gave %q, %v", at, err)
 	}
 }
@@ -251,31 +279,26 @@ func TestPutAddonFails(t *testing.T) {
 		t.Errorf("it wrote %v outside", all)
 	}
 
-	// A file that can't be written, halfway: nothing is left, and an old one is
-	// as it was.
-	broken := hero(t, "2")
-	broken.files["no/such/folder"] = nil
-	game = folder(t, map[string]string{"game.splatscript": ""})
-	if _, err := game.PutAddon(broken, Refuse); err == nil || isThere(filepath.Join(game.path, addons)) {
-		t.Errorf("it gave %v", err)
+	// An old one that is a folder isn't replaced, and nothing is left beside it.
+	game = folder(t, map[string]string{"game.splatscript": "", "addons/my-hero.addon/a.txt": "1"})
+	if at, err := game.PutAddon(hero(t, "2"), Replace); err == nil {
+		t.Errorf("it gave %q", at)
 	}
-	game = folder(t, map[string]string{"game.splatscript": "", "addons/my-hero/a.png": "1"})
-	if _, err := game.PutAddon(broken, Replace); err == nil || inAddons(t, game.path) != "my-hero=1" {
-		t.Errorf("it gave %v, and left %q", err, inAddons(t, game.path))
+	if all, _ := os.ReadDir(filepath.Join(game.path, addons)); len(all) != 1 || exact(game, "addons/my-hero.addon/a.txt") != "1" {
+		t.Errorf("it left %v", all)
 	}
 }
 
-func TestFormatLeavesAddons(t *testing.T) {
+// What is in an addon is no script of the game's, but what is beside one is.
+func TestAddonsAndScripts(t *testing.T) {
 	t.Chdir(t.TempDir())
-	put(t, ".", map[string]string{"game/game.splatscript": "", "game/addons/a/a.splatscript": "", "other/addons/b.splatscript": ""})
-	for path, want := range map[string]string{"game": "[game]", "other": "[addons/b]"} {
-		folder, names, err := OpenScripts(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		folder.Close()
-		if fmt.Sprint(names) != want {
-			t.Errorf("%s has %v", path, names)
-		}
+	put(t, ".", map[string]string{"game/game.splatscript": "", "game/addons/b.splatscript": "", "game/addons/a.addon": addonOf(t, [2]string{"a.splatscript", ""})})
+	folder, names, err := OpenScripts("game")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder.Close()
+	if fmt.Sprint(names) != "[addons/b game]" {
+		t.Errorf("it has %v", names)
 	}
 }

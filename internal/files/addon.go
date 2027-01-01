@@ -19,17 +19,20 @@ import (
 	"unicode/utf8"
 )
 
-// This is how an addon that Splat Labs exported gets into a game. It comes as
-// one file, a zip of the addon's folder, and goes in a folder of its own in
-// the game's addons. The zip may come from anyone, so nothing in it is
+// An addon that Splat Labs exported is one file, a zip of the addon's folder,
+// and it stays that one file in a game. This is how it gets there, and how
+// what is in it is read. The zip may come from anyone, so nothing in it is
 // believed: not its names, and not the sizes that it lists. What an addon.json
 // means isn't known here, but in the game host (host/src/addon.ts).
+//
+// A file in an addon has a path, as if the addon were a folder:
+// "addons/hammer.addon/swing.png". Nothing is unpacked to the disk.
 
 // AddonEnding is what an exported addon's file ends with.
 const AddonEnding = ".addon"
 
 const (
-	// addons is the folder that a game's addons are in.
+	// addons is the folder that an addon is imported into.
 	addons = "addons"
 	// manifest is the file that says what an addon is.
 	manifest = "addon.json"
@@ -50,10 +53,12 @@ const (
 // addonFile is the name of a file beside an addon.json, as the format has it.
 var addonFile = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
-// Addon is an addon that was unpacked, and isn't in a game yet.
+// Addon is an addon that was read whole.
 type Addon struct {
-	// folder is what its folder will be called.
-	folder string
+	// name is what its file will be called in a game.
+	name string
+	// data is the file, as it came.
+	data []byte
 	// json is its addon.json, as it came.
 	json  []byte
 	files map[string][]byte
@@ -80,7 +85,7 @@ func OpenAddon(file string) (*Addon, error) {
 
 // addonSize says what is wrong with a file before it is read.
 func addonSize(name string, size int64) error {
-	if !strings.HasSuffix(strings.ToLower(name), AddonEnding) {
+	if !isAddon(name) {
 		return Mistake(fmt.Sprintf("%s isn't an addon file: its name has to end with %s.", name, AddonEnding))
 	}
 	if size > mostZip {
@@ -94,12 +99,43 @@ var (
 	errNotOpen = errors.New("That addon file can't be opened. It may be broken: export it again.")
 )
 
-// ReadAddon unpacks an addon. name is its file's own, with no folder.
+// ReadAddon reads all that is in an addon. name is its file's own, with no
+// folder.
 func ReadAddon(name string, data []byte) (*Addon, error) {
 	if err := addonSize(name, int64(len(data))); err != nil {
 		return nil, err
 	}
-	packed, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	packed, err := contents(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, err
+	}
+	name = name[:len(name)-len(AddonEnding)]
+	a := &Addon{name: safeName(name, "addon") + AddonEnding, data: data, files: map[string][]byte{}}
+	var size int64
+	for own, each := range packed {
+		bytes, err := unpack(own, each)
+		if err != nil {
+			return nil, err
+		}
+		if own == manifest {
+			a.json = bytes
+			continue
+		}
+		if size += int64(len(bytes)); size > mostAddonBytes {
+			return nil, errTooBig
+		}
+		a.files[own] = bytes
+	}
+	if !utf8.Valid(a.json) {
+		return nil, errNotText
+	}
+	return a, nil
+}
+
+// contents gives the files in an addon by their names, with an addon.json
+// among them. None of them is read yet.
+func contents(from io.ReaderAt, size int64) (map[string]*zip.File, error) {
+	packed, err := zip.NewReader(from, size)
 	if err != nil {
 		return nil, errNotOpen
 	}
@@ -121,11 +157,7 @@ func ReadAddon(name string, data []byte) (*Addon, error) {
 		folder, _, _ := strings.Cut(found[0].Name, "/")
 		top = folder + "/"
 	}
-	a := &Addon{folder: addonFolder(strings.TrimSuffix(top, "/")), files: map[string][]byte{}}
-	if top == "" {
-		a.folder = addonFolder(name[:len(name)-len(AddonEnding)])
-	}
-	var size int64
+	files := map[string]*zip.File{}
 	for _, each := range found {
 		own, inTop := strings.CutPrefix(each.Name, top)
 		if !inTop {
@@ -137,42 +169,30 @@ func ReadAddon(name string, data []byte) (*Addon, error) {
 		if own != manifest && !(addonFile.MatchString(own) && allowed(own)) {
 			return nil, fmt.Errorf("The addon has a file called %q, which isn't a name that an addon's file can have.", own)
 		}
-		if _, twice := a.files[own]; twice || own == manifest && a.json != nil {
+		if files[own] != nil {
 			return nil, fmt.Errorf("The addon has two files called %s.", own)
 		}
-		most := int64(mostAddonFile)
-		if own == manifest {
-			most = mostManifest
-		}
-		if each.UncompressedSize64 > uint64(most) {
-			return nil, errTooBig
-		}
-		bytes, err := unpack(each, most)
-		if err != nil {
-			return nil, err
-		}
-		if own == manifest {
-			a.json = bytes
-			continue
-		}
-		if size += int64(len(bytes)); size > mostAddonBytes {
-			return nil, errTooBig
-		}
-		a.files[own] = bytes
+		files[own] = each
 	}
-	if a.json == nil {
+	if files[manifest] == nil {
 		return nil, errNoManifest
 	}
-	if !utf8.Valid(a.json) {
-		return nil, fmt.Errorf("The addon's %s isn't plain text.", manifest)
-	}
-	return a, nil
+	return files, nil
 }
 
 var errNoManifest = errors.New("That file has no addon.json in it, so it isn't an addon.")
 
-// unpack reads one file of a zip, and no more of it than there may be.
-func unpack(packed *zip.File, most int64) ([]byte, error) {
+var errNotText = fmt.Errorf("The addon's %s isn't plain text.", manifest)
+
+// unpack reads one file of an addon, and no more of it than there may be.
+func unpack(own string, packed *zip.File) ([]byte, error) {
+	most := int64(mostAddonFile)
+	if own == manifest {
+		most = mostManifest
+	}
+	if packed.UncompressedSize64 > uint64(most) {
+		return nil, errTooBig
+	}
 	if !packed.Mode().IsRegular() {
 		return nil, fmt.Errorf("The addon has something in it that isn't a file: %q.", packed.Name)
 	}
@@ -191,29 +211,134 @@ func unpack(packed *zip.File, most int64) ([]byte, error) {
 	return data, nil
 }
 
-var notInFolder = regexp.MustCompile(`[^a-z0-9]+`)
+// isAddon says whether a file is an addon, by its name.
+func isAddon(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), AddonEnding)
+}
 
-// addonFolder makes a folder's name out of any other.
-func addonFolder(name string) string {
-	name = strings.Trim(notInFolder.ReplaceAllString(strings.ToLower(name), "-"), "-")
+// inAddon takes the path of a file in an addon apart: the addon, and the
+// file's own name in it.
+func inAddon(name string) (addon, own string, ok bool) {
+	addon, own = path.Split(name)
+	addon = strings.TrimSuffix(addon, "/")
+	return addon, own, isAddon(addon) && addonFile.MatchString(own)
+}
+
+// zipped is an addon in a game that is open. What is in it is read when it is
+// asked for.
+type zipped struct {
+	file  *os.File
+	files map[string]*zip.File
+}
+
+func (z *zipped) Close() { z.file.Close() }
+
+// openZipped opens an addon in a game. No link leads to it: whoever asks has
+// seen to that.
+func openZipped(root *os.Root, name string) (*zipped, error) {
+	name = filepath.FromSlash(name)
+	info, err := root.Lstat(name)
+	if err != nil {
+		return nil, fmt.Errorf("The addon can't be read: %w.", reason(err))
+	}
+	// (Opening a pipe would wait for ever.)
+	if !info.Mode().IsRegular() {
+		return nil, errors.New("The addon isn't a file.")
+	}
+	if info.Size() > mostZip {
+		return nil, errTooBig
+	}
+	file, err := root.Open(name)
+	if err != nil {
+		return nil, fmt.Errorf("The addon can't be read: %w.", reason(err))
+	}
+	files, err := contents(file, info.Size())
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	return &zipped{file: file, files: files}, nil
+}
+
+// findZipped opens an addon by a name that may be any. It gives nil when there
+// is none.
+func findZipped(root *os.Root, name string) (*zipped, error) {
+	if !allowed(name) {
+		return nil, nil
+	}
+	there, _, err := find(root, name)
+	if err != nil {
+		return nil, fmt.Errorf("The addon can't be used: %w.", err)
+	}
+	if !there {
+		return nil, nil
+	}
+	return openZipped(root, name)
+}
+
+// read gives a file in the addon, or nil when there is none of that name.
+func (z *zipped) read(own string) ([]byte, error) {
+	packed := z.files[own]
+	if packed == nil {
+		return nil, nil
+	}
+	return unpack(own, packed)
+}
+
+// text is what is in its addon.json.
+func (z *zipped) text() (string, error) {
+	data, err := z.read(manifest)
+	if err != nil {
+		return "", err
+	}
+	if !utf8.Valid(data) {
+		return "", errNotText
+	}
+	return withoutMark(data), nil
+}
+
+// withoutMark is a file's words without the mark some programs start one with.
+func withoutMark(data []byte) string {
+	return string(bytes.TrimPrefix(data, []byte("\uFEFF")))
+}
+
+// Addon reads all of an addon that is in the game.
+func (f *Folder) Addon(name string) (*Addon, error) {
+	info, err := f.root.Lstat(filepath.FromSlash(name))
+	if err != nil {
+		return nil, fmt.Errorf("The addon can't be read: %w.", reason(err))
+	}
+	if info.Size() > mostZip {
+		return nil, errTooBig
+	}
+	data, err := whole(info, mostZip, func() (*os.File, error) { return f.root.Open(filepath.FromSlash(name)) })
+	if err != nil {
+		return nil, fmt.Errorf("The addon can't be read: %w.", reason(err))
+	}
+	return ReadAddon(path.Base(name), data)
+}
+
+var notInName = regexp.MustCompile(`[^a-z0-9]+`)
+
+// safeName makes a file's name out of any other, both without an ending: one
+// that works on every system. otherwise is for when nothing is left of it.
+func safeName(name, otherwise string) string {
+	name = strings.Trim(notInName.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if len(name) > 40 {
 		name = strings.TrimRight(name[:40], "-")
 	}
 	switch {
 	case name == "":
-		return "addon"
+		return otherwise
 	case windowsOwn.MatchString(name):
 		return "x-" + name
-	case name == levels:
-		// The folder of all the addons would look like a game.
-		return name + "-addon"
 	}
 	return name
 }
 
 // Text is what is in its addon.json.
 func (a *Addon) Text() string {
-	return string(bytes.TrimPrefix(a.json, []byte("\uFEFF")))
+	return withoutMark(a.json)
 }
 
 // Heads are its files by name: the start of each, and all of a script.
@@ -265,8 +390,8 @@ func (a *Addon) Keep(named []string) error {
 	return nil
 }
 
-// Taken is why an addon isn't in the game yet: the game has one in the folder
-// of this name.
+// Taken is why something isn't in the game yet: the folder that it goes in has
+// a file of this name.
 type Taken struct {
 	Name string
 	// Free is a name that it could have instead.
@@ -277,7 +402,7 @@ func (t Taken) Error() string {
 	return fmt.Sprintf("There is an addon called %s in the game already.", t.Name)
 }
 
-// AddonChoice is what to do when the game has an addon of that name.
+// AddonChoice is what to do when the folder has a file of that name.
 type AddonChoice int
 
 const (
@@ -289,43 +414,43 @@ const (
 	Both
 )
 
-// putAddon writes an addon into a game's folder, and gives the path of its
-// folder there. Nobody sees half of one: it is written beside the others
-// under a hidden name first. away takes the old one out of the way, and gives
-// what brings it back, and what is to be done once the new one is there.
-func putAddon(root *os.Root, a *Addon, choice AddonChoice, away func(old string) (back, done func(), err error)) (string, error) {
+// putFile writes a file into one of a game's folders, which is made when it
+// isn't there, and gives its path from the game's own. what is the word for it
+// in an error. away, when there is one, takes an old file out of the way:
+// without it the old one is gone.
+func putFile(root *os.Root, folder, name, what string, data []byte, choice AddonChoice, away func(old string) error) (string, error) {
 	failed := func(err error) (string, error) {
 		var wrong Mistake
 		if errors.As(err, &wrong) {
 			return "", wrong
 		}
-		return "", fmt.Errorf("The addon can't be put in the game: %w.", reason(err))
+		return "", fmt.Errorf("The %s can't be put in the game: %w.", what, reason(err))
 	}
-	isThere, _, err := find(root, addons)
+	isThere, _, err := find(root, folder)
 	if err != nil {
 		return failed(err)
 	}
 	if !isThere {
-		if err := root.Mkdir(addons, 0o755); err != nil {
+		if err := root.Mkdir(folder, 0o755); err != nil {
 			return failed(err)
 		}
 		// (It only goes when there is nothing in it.)
-		defer root.Remove(addons)
-	} else if info, err := root.Lstat(addons); err != nil {
+		defer root.Remove(folder)
+	} else if info, err := root.Lstat(folder); err != nil {
 		return failed(err)
 	} else if !info.IsDir() {
-		return failed(fmt.Errorf("%s isn't a folder", addons))
+		return failed(fmt.Errorf("%s isn't a folder", folder))
 	}
-	name := a.folder
-	old, err := there(root, addons, name)
+	old, err := there(root, folder, name)
 	if err != nil {
 		return failed(err)
 	}
 	if old != "" {
-		free := ""
+		ending := path.Ext(name)
+		stem, free := strings.TrimSuffix(name, ending), ""
 		for count, is := 2, old; is != ""; count++ {
-			free = fmt.Sprintf("%s-%d", a.folder, count)
-			if is, err = there(root, addons, free); err != nil {
+			free = fmt.Sprintf("%s-%d%s", stem, count, ending)
+			if is, err = there(root, folder, free); err != nil {
 				return failed(err)
 			}
 		}
@@ -338,53 +463,33 @@ func putAddon(root *os.Root, a *Addon, choice AddonChoice, away func(old string)
 			name, old = free, ""
 		}
 	}
-	half := filepath.Join(addons, fmt.Sprintf(".importing-%d", os.Getpid()))
-	defer root.RemoveAll(half)
-	root.RemoveAll(half)
-	if err := root.Mkdir(half, 0o755); err != nil {
+	// Nobody sees half of one: it is written under a hidden name first.
+	half := filepath.Join(folder, fmt.Sprintf(".importing-%d", os.Getpid()))
+	defer root.Remove(half)
+	if err := writeWhole(root, half, string(data), 0o644); err != nil {
 		return failed(err)
 	}
-	for file, data := range a.files {
-		if err := writeWhole(root, filepath.Join(half, file), string(data), 0o644); err != nil {
-			return failed(err)
-		}
-	}
-	if err := writeWhole(root, filepath.Join(half, manifest), string(a.json), 0o644); err != nil {
-		return failed(err)
-	}
-	at := path.Join(addons, name)
-	back, done := func() {}, func() {}
-	if old != "" {
-		if back, done, err = away(at); err != nil {
+	at := path.Join(folder, name)
+	if old != "" && away != nil {
+		if err := away(at); err != nil {
 			return failed(err)
 		}
 	}
 	if err := root.Rename(half, filepath.FromSlash(at)); err != nil {
-		back()
 		return failed(err)
 	}
-	done()
 	return at, nil
 }
 
-// PutAddon writes an addon into the game, and gives the path of its folder
-// from the game's own. One that is replaced is gone.
+// PutAddon writes an addon's file into the game, as it came, and gives its
+// path from the game's own folder. One that is replaced is gone.
 func (f *Folder) PutAddon(a *Addon, choice AddonChoice) (string, error) {
-	return putAddon(f.root, a, choice, func(old string) (back, done func(), err error) {
-		at, aside := filepath.FromSlash(old), filepath.Join(addons, fmt.Sprintf(".replaced-%d", os.Getpid()))
-		if err := f.root.RemoveAll(aside); err != nil {
-			return nil, nil, err
-		}
-		return func() { f.root.Rename(aside, at) }, func() { f.root.RemoveAll(aside) }, f.root.Rename(at, aside)
-	})
+	return putFile(f.root, addons, a.name, "addon", a.data, choice, nil)
 }
 
 // PutAddon is a Folder's, but one that is replaced goes in the trash.
 func (g *Game) PutAddon(a *Addon, choice AddonChoice, now time.Time) (string, error) {
-	return putAddon(g.root, a, choice, func(old string) (back, done func(), err error) {
-		nothing := func() {}
-		return nothing, nothing, g.Delete(old, now)
-	})
+	return putFile(g.root, addons, a.name, "addon", a.data, choice, func(old string) error { return g.Delete(old, now) })
 }
 
 // GameHere opens the game that the person is in: in this folder, or in the

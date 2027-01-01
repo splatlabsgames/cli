@@ -54,8 +54,10 @@ export type Plan = {
   families: Family[];
   /** The scripts others can import, by the name they import them by. */
   libraries: ReadonlyMap<string, string>;
-  /** What is in each addon's addon.json, by its folder in `addons`. */
+  /** What is in each addon's addon.json, by its file. */
   addons: ReadonlyMap<string, string>;
+  /** Why each addon that can't be read can't be, by its file. */
+  broken: ReadonlyMap<string, string>;
   /** The names of the pictures in the game's `images` folder. */
   images: ReadonlySet<string>;
   /** What is wrong with the folder itself. */
@@ -68,12 +70,6 @@ const WINDOW = "window";
 const LEVELS = "levels";
 const LEVEL = "level";
 const FAMILIES = "families";
-/**
- * The addons of the game, each a folder. Their scripts are written for the
- * game that the addon is for, so they are none of this game's.
- */
-const ADDONS = "addons";
-
 /**
  * IDs that mean something already, in every script: the terminal's own, and
  * the language's (`{sender}`, `{Family}` and the others).
@@ -96,20 +92,18 @@ const idOf = (name: string) => cleanScriptId(name.replace(/[-_]/g, " "));
 const byName = (one: { id: string }, other: { id: string }) =>
   scriptIdKey(one.id) < scriptIdKey(other.id) ? -1 : 1;
 
-/** Whether a file is an addon's, by its path in the game's folder. */
-export const isInAddons = (path: string) => path.startsWith(`${ADDONS}/`);
-
 export function planFolder({
   scripts: found,
   folders,
   maps = {},
   addons = {},
+  broken = {},
   images = [],
 }: Folder): Plan {
   // Whoever lists the folder may do it in any order.
-  const scripts = found
-    .filter(({ name }) => !isInAddons(name))
-    .sort((one, other) => (one.name < other.name ? -1 : 1));
+  const scripts = [...found].sort((one, other) =>
+    one.name < other.name ? -1 : 1,
+  );
   const problems: Problem[] = [];
   const wrong = (
     path: string,
@@ -309,6 +303,7 @@ export function planFolder({
     families,
     libraries,
     addons: new Map(Object.entries(addons)),
+    broken: new Map(Object.entries(broken)),
     images: new Set(images),
     problems,
   };

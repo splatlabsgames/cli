@@ -3,15 +3,14 @@ import { test } from "node:test";
 
 import type { Entry } from "../src/backend";
 import {
-  addonOf,
   around,
   fileRows,
   gameRows,
+  isAddon,
   levelOfMap,
   levelsOf,
   openAtFirst,
   planOf,
-  rowOf,
   showing,
   tabNames,
   windowPath,
@@ -25,9 +24,11 @@ const entries = (...paths: string[]): Entry[] =>
       ? "script"
       : path.endsWith(".png")
         ? "picture"
-        : path.includes(".")
-          ? "text"
-          : "folder",
+        : path.endsWith(".addon")
+          ? "addon"
+          : path.includes(".")
+            ? "text"
+            : "folder",
   }));
 
 const words = (rows: readonly Row[], depth = 0): string[] =>
@@ -80,25 +81,37 @@ test("game view has the parts of the game", () => {
   assert.equal(windowPath(planOf(entries("game.splatscript"))), undefined);
 });
 
-test("game view has the addons, and none of their scripts", () => {
+test("game view has the addons, wherever they are", () => {
   const some = entries(
     "addons",
-    "addons/baker",
-    "addons/baker/addon.json",
-    "addons/baker/baker.splatscript",
-    "addons/baker/stand.png",
-    "addons/empty",
-    "addons/loose.splatscript",
-    "addons/my-hero",
-    "addons/my-hero/addon.json",
+    "addons/baker.addon",
+    "addons/my-hero.addon",
+    "addons/maths.splatscript",
     "game.splatscript",
+    "levels",
+    "levels/den",
+    "levels/den/baker.addon",
+    "levels/den/crab.addon",
   );
   const rows = gameRows(planOf(some), some);
-  assert.deepEqual(words(rows), ["Game", "Addons", " baker", " my-hero"]);
-  assert.deepEqual(planOf(some).problems, []);
-  assert.deepEqual(around(rows, "addons/my-hero"), ["?addons"]);
-  const { kind, items } = rows[1]!.items![1]!;
-  assert.deepEqual([kind, items], ["addon", undefined]);
+  assert.deepEqual(words(rows), [
+    "Game",
+    "Levels",
+    " den",
+    "Helpers",
+    " addons/maths",
+    "Addons",
+    " addons/baker",
+    " my-hero",
+    " den/baker",
+    " crab",
+  ]);
+  assert.deepEqual(around(rows, "levels/den/crab.addon"), ["?addons"]);
+  const { id, kind, items } = rows[3]!.items![1]!;
+  assert.deepEqual(
+    [id, kind, items],
+    ["addons/my-hero.addon", "addon", undefined],
+  );
   assert.ok(openAtFirst(planOf(some), some).has("?addons"));
 });
 
@@ -120,22 +133,13 @@ test("game view has the game's own pictures", () => {
   assert.ok(openAtFirst(planOf(some), some).has("?images"));
 });
 
-test("an addon is shown from the file that says what it is", () => {
-  assert.equal(addonOf("addons/baker/addon.json"), "addons/baker");
-  for (const path of [
-    null,
-    "addons/addon.json",
-    "addons/baker/in/addon.json",
-    "addons/baker/baker.splatscript",
-    "levels/baker/addon.json",
-    "addon.json",
-  ])
-    assert.equal(addonOf(path), undefined, String(path));
-  // Its row in game view is its folder's.
-  assert.equal(rowOf("addons/baker/addon.json"), "addons/baker");
-  assert.equal(rowOf("levels/yard/level.json"), "levels/yard/level.json");
-  assert.deepEqual(tabNames(["addons/baker/addon.json", "hero.splatscript"]), [
-    "baker/addon.json",
+test("an addon is a file of its own", () => {
+  assert.ok(isAddon("addons/baker.addon"));
+  assert.ok(isAddon("levels/den/Crab.ADDON"));
+  for (const path of [null, "addon", "addons/baker.addon/addon.json"])
+    assert.equal(isAddon(path), false, String(path));
+  assert.deepEqual(tabNames(["addons/baker.addon", "hero.splatscript"]), [
+    "baker.addon",
     "hero",
   ]);
 });

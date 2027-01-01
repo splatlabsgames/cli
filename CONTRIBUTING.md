@@ -72,14 +72,17 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **One package opens the files of a game:** `internal/files`. It decides which names a
   script may use, and writes only in `.save`. A script's own file is changed by `format`,
   with `Rewrite`, and by Splat Studio, through `internal/files/studio.go`, which checks
-  every path that the page sends. An addon is unpacked and put in a game by
-  `internal/files/addon.go`, and a picture of the game's own is put in its `images`
+  every path that the page sends. An addon stays one file, a zip, which only
+  `internal/files/addon.go` opens: it puts one in a game, and reads a file in one. Everywhere
+  else such a file has a path, as if the addon were a folder:
+  `addons/hammer.addon/swing.png`. A picture of the game's own is put in its `images`
   folder by `internal/files/image.go`. What a file is, is told by how its bytes begin,
   and never by its name.
 - **What an addon is isn't here either.** `host/src/addon.ts` asks
   [`addon-format`](https://github.com/splatlabsgames/addon-format), which Splat Labs
   writes addons with. `internal/addon` joins the two halves, for `splat import` and for
-  Splat Studio. The zip may come from anyone, so Go believes nothing in it.
+  Splat Studio, and checks the addons in a game for `splat check`. The zip may come
+  from anyone, so Go believes nothing in it.
 - **`splat` never has Studio in it.** `internal/studio` may import `internal/cli`, and
   nothing that `cmd/splat` uses may import `internal/studio`. `TestNotInTheCommand` looks.
 - **The formatter isn't here either.** It is the language's `format`, which Splat

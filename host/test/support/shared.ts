@@ -116,7 +116,35 @@ export function sharedTests(): string[] {
     .sort();
 }
 
-/** The scripts in a folder, and the files they can read. */
+/**
+ * The addon.json in an addon. The files of the ones in tests/ are stored as
+ * they are, and not made smaller, so this needs nothing that reads zips.
+ */
+function manifestIn(addon: string): string {
+  const zip = fs.readFileSync(addon);
+  // The list of the files is at the end, and the zip's last 22 bytes say where.
+  let at = zip.readUInt32LE(zip.length - 6);
+  while (zip.readUInt32LE(at) === 0x02014b50) {
+    const size = zip.readUInt32LE(at + 20);
+    const named = zip.readUInt16LE(at + 28);
+    const name = zip.toString("utf8", at + 46, at + 46 + named);
+    if (name.split("/").at(-1) === "addon.json") {
+      if (zip.readUInt16LE(at + 10) !== 0)
+        throw new Error(`The files in ${addon} have to be stored`);
+      const file = zip.readUInt32LE(at + 42);
+      const start =
+        file + 30 + zip.readUInt16LE(file + 26) + zip.readUInt16LE(file + 28);
+      return zip.toString("utf8", start, start + size);
+    }
+    at += 46 + named + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  throw new Error(`${addon} has no addon.json`);
+}
+
+/**
+ * The scripts in a folder, and the files they can read. An addon is there as
+ * its addon.json.
+ */
 export function filesIn(folder: string): { scripts: Scripts; files: Scripts } {
   /** The files with these endings, by name without `cut`. */
   const those = (endings: RegExp, cut = "") =>
@@ -135,11 +163,17 @@ export function filesIn(folder: string): { scripts: Scripts; files: Scripts } {
   const pictures = (fs.readdirSync(folder, { recursive: true }) as string[])
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /^images\/[^/.][^/]*\.(png|jpe?g|webp)$/i.test(file));
+  const addons = (fs.readdirSync(folder, { recursive: true }) as string[])
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.addon$/i.test(file));
   return {
     scripts: those(/\.splatscript$/, ".splatscript"),
     files: new Map([
       ...those(/\.(json|txt)$/),
       ...pictures.map((file) => [file, ""] as const),
+      ...addons.map(
+        (file) => [file, manifestIn(path.join(folder, file))] as const,
+      ),
     ]),
   };
 }
@@ -169,9 +203,9 @@ const foldersOf = (scripts: Scripts) => [
 ];
 
 /**
- * Each level's level.json by its folder, each addon's addon.json by its
- * folder in `addons`, and the names of the pictures in `images`, as the
- * command gives them with a game's scripts.
+ * Each level's level.json by its folder, each addon's addon.json by the
+ * addon's path, and the names of the pictures in `images`, as the command
+ * gives them with a game's scripts.
  */
 function looksIn(files: Scripts): Pick<Folder, "maps" | "addons" | "images"> {
   const maps: Record<string, string> = {};
@@ -180,11 +214,13 @@ function looksIn(files: Scripts): Pick<Folder, "maps" | "addons" | "images"> {
   for (const [name, text] of files) {
     const parts = name.split("/");
     if (parts.length === 2 && parts[0] === "images") images.push(parts[1]!);
-    if (parts.length !== 3) continue;
-    if (parts[0] === "levels" && parts[2] === "level.json")
+    if (/\.addon$/i.test(name)) addons[name] = text;
+    if (
+      parts.length === 3 &&
+      parts[0] === "levels" &&
+      parts[2] === "level.json"
+    )
       maps[`levels/${parts[1]}`] = text;
-    if (parts[0] === "addons" && parts[2] === "addon.json")
-      addons[parts[1]!] = text;
   }
   return {
     ...(Object.keys(maps).length ? { maps } : {}),

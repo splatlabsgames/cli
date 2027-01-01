@@ -20,8 +20,9 @@ import type { Level, Member, Plan } from "./folder";
 import { readLevel, type LevelMap } from "./level";
 import type { Picture, Problem } from "./messages";
 
-/** The folder of a game that its addons are in, each in one of its own. */
-export const ADDONS = "addons";
+/** The name of an addon that a game can draw, by its file, if it is one. */
+export const addonName = (file: string) =>
+  /^addons\/([^/]+)\.addon$/i.exec(file)?.[1];
 /** The folder of a game that its own pictures are in. */
 export const IMAGES = "images";
 /** What a level's looks are in, beside its script. */
@@ -48,8 +49,8 @@ export type Drawn = {
 };
 
 /**
- * A name as it is looked up: "Long Beam" and "long-beam" are the addon in
- * the folder long-beam.
+ * A name as it is looked up: "Long Beam" and "long-beam" are the addon
+ * long-beam.addon.
  */
 export const nameKey = (name: string) =>
   name
@@ -79,13 +80,13 @@ function lineOf(source: string, name: string) {
 
 /**
  * What an addon looks like in a window, and how big its pictures are: or why
- * it can't be drawn. `folder` is its own in `addons`, `text` its addon.json,
- * and `name` what it was called by whoever asks.
+ * it can't be drawn. `file` is the addon's own, `text` its addon.json, and
+ * `name` what it was called by whoever asks.
  */
 export function addonLook(
-  folder: string,
+  file: string,
   text: string,
-  name = folder,
+  name: string,
 ): { look: Look; pictures: Record<string, Picture> } | string {
   const { addon, problems: wrong } = readAddon(text);
   const error = wrong.find(({ kind }) => kind === "error");
@@ -103,7 +104,8 @@ export function addonLook(
     cell: block.cell ?? block.width,
     ...(block.smooth ? { smooth: true as const } : {}),
   };
-  const fileOf = (file: string) => `${ADDONS}/${folder}/${file}`;
+  // A file in an addon has a path, as if the addon were a folder.
+  const fileOf = (own: string) => `${file}/${own}`;
   const look: Look = { still: fileOf(first.file), facing: {} };
   const pictures = { [look.still]: size };
   for (const direction of ["left", "right", "up", "down"] as const) {
@@ -128,9 +130,13 @@ export function readDrawn(
   const looks = new Map<string, Look>();
   const maps = new Map<string, LevelMap>();
   const images = new Set<string>();
-  const folders = new Map(
-    [...plan.addons.keys()].map((folder) => [nameKey(folder), folder]),
-  );
+  const names = [...plan.addons.keys(), ...plan.broken.keys()]
+    .flatMap((file) => {
+      const name = addonName(file);
+      return name === undefined ? [] : [{ name, file }];
+    })
+    .sort((one, other) => (one.name < other.name ? -1 : 1));
+  const files = new Map(names.map(({ name, file }) => [nameKey(name), file]));
   /** Why a name has no look: said once for each place that names it. */
   const refused = new Map<string, string>();
 
@@ -143,14 +149,17 @@ export function readDrawn(
       refused.set(key, message);
       return message;
     };
-    const folder = folders.get(key);
-    if (folder === undefined)
+    const file = files.get(key);
+    if (file === undefined)
       return why(
-        plan.addons.size
-          ? `The game has no addon called "${name}". It has ${list([...plan.addons.keys()].sort())}.`
+        names.length
+          ? `The game has no addon called "${name}". It has ${list(names.map(({ name }) => name))}.`
           : `The game has no addon called "${name}". It has none yet: "splat import" puts one in.`,
       );
-    const read = addonLook(folder, plan.addons.get(folder)!, name);
+    const broken = plan.broken.get(file);
+    if (broken !== undefined)
+      return why(`The addon "${name}" can't be used. ${broken}`);
+    const read = addonLook(file, plan.addons.get(file)!, name);
     if (typeof read === "string") return why(read);
     const { look } = read;
     Object.assign(pictures, read.pictures);
