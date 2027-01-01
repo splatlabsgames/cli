@@ -234,8 +234,10 @@ function drawnFrom(scripts: Record<string, string>, rest: Made = {}) {
       const named = familyNamed(splat, thing.source);
       if (named !== undefined) thing.family = named;
     }
-  return readDrawn(plan, ({ source, kind }) =>
-    splat.parse(source, { owner: ownerOf(kind) }),
+  return readDrawn(
+    plan,
+    ({ source, kind }) => splat.parse(source, { owner: ownerOf(kind) }),
+    { columns: 3, rows: 2 },
   );
 }
 const told = ({ problems }: ReturnType<typeof drawnFrom>) =>
@@ -463,4 +465,35 @@ test("a family's picture starts from its own folder", () => {
     [...mended.looks.values()].at(-1)!.named.get("rat.png")!.still,
     "levels/den/rat.png",
   );
+});
+
+test("the game and the map have each thing in the same cell", () => {
+  const drawn = drawnFrom(
+    {
+      "levels/den/ant": "",
+      "levels/den/bee": "my row = 2",
+      "levels/den/cat": "my column = 1\nmy row = 1",
+      "levels/den/dog": "my column = @x",
+      "levels/den/elk": "my family = {herd}",
+      "levels/yard/fox": "",
+      "families/herd": "my column = 3\nmy row = 1",
+    },
+    {
+      folders: ["levels", "levels/den", "levels/yard"],
+      maps: {
+        "levels/den": JSON.stringify({ level: 1, key: {}, ground: ["...."] }),
+      },
+    },
+  );
+  const cellOf = (name: string) =>
+    [...drawn.cells].find(([ref]) => ref.endsWith(name))?.[1];
+  assert.deepEqual(cellOf("ant"), { column: 2, row: 1 });
+  // (The level has one row, so a row 2 is past its edge.)
+  assert.deepEqual(cellOf("bee"), { column: 1, row: 2 });
+  // Those that say where they are, or work it out, are told nothing.
+  for (const name of ["cat", "dog", "elk"])
+    assert.equal(cellOf(name), undefined, name);
+  // A level with no level.json is as big as the window.
+  assert.deepEqual(cellOf("fox"), { column: 1, row: 1 });
+  assert.deepEqual(told(drawn), ["levels/den/bee:0 warning picture/outside"]);
 });

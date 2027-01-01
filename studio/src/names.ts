@@ -2,6 +2,7 @@
  * What a kid types, as the name of a file, and what a new script begins with.
  * Whether a name will do is Go's to say (internal/files/studio.go).
  */
+import type { Cell } from "../../host/src/level";
 import { ENDING } from "./game-tree";
 
 /** A name as the file of a script has it: "Rat King" is rat-king. */
@@ -30,8 +31,11 @@ export function newPath(what: Thing, typed: string, level = "") {
   return file + ENDING;
 }
 
-/** What a new script begins with. `splat format` has nothing to change in it. */
-export function newText(what: Thing, typed: string, game: string) {
+/**
+ * What a new script begins with. `splat format` has nothing to change in it.
+ * `cell` is where a thing is on its level's map, in a game with a window.
+ */
+export function newText(what: Thing, typed: string, game: string, cell?: Cell) {
   const name = typed.trim().replace(/\s+/g, " ");
   // A game that was copied from somewhere can be called anything.
   const title = game.replace(/["\\{}]/g, "");
@@ -39,7 +43,7 @@ export function newText(what: Thing, typed: string, game: string) {
     case "level":
       return `my name = "${name}"\n\nwhen any {Heroes} enters\n  say "You are in ${name}."\nend\n`;
     case "thing":
-      return `my name = "${name}"\n\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
+      return `my name = "${name}"\n${cell ? `my column = ${cell.column}\nmy row = ${cell.row}\n` : ""}\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
     case "hero":
       return "my health = 5\n";
     case "window":
@@ -47,20 +51,4 @@ export function newText(what: Thing, typed: string, game: string) {
     default:
       return "";
   }
-}
-
-/**
- * What the script of a thing begins with when it is put on a level's map:
- * the path of its picture, and the cell it is in.
- */
-export function placedText(
-  typed: string,
-  picture: string,
-  column: number,
-  row: number,
-) {
-  const name = typed.trim().replace(/\s+/g, " ");
-  // A plain "@" in quotes would be the start of a @variable's name.
-  const path = picture.replaceAll("@", "\\@");
-  return `my name = "${name}"\nmy picture = "${path}"\nmy column = ${column}\nmy row = ${row}\n\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
 }

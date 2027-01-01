@@ -427,8 +427,17 @@ folder needs the ending. Capitals don't count. `my picture` can have 64 letters,
 `@` in a file's name is written `\@`. In the
 script of a family the path starts from `families`, for every thing in it.
 
-The hero's script has the same four. A thing is drawn once it has a picture, a column
-and a row, and a hidden thing isn't drawn. With a direction it shows the addon's
+Every script in a level's folder is on the level. A thing whose script doesn't say where
+it is is in the first empty cell, counted from the top left, a row at a time. An empty
+cell has nobody in it, isn't where the hero starts, and has nothing `on top` of the
+ground. Its `my column` and `my row` are that cell's, for its rules to read and change.
+The things without a cell of their own take them in the order of their names, so such a
+thing can be in another cell once something else takes or leaves one. Write `my column`
+and `my row` to keep it where it is. With only one of them, it is in the first empty cell
+of that column or row.
+
+The hero's script has the same four. A thing with a picture is drawn, unless it is
+hidden, and the hero once they have a picture and a cell. With a direction it shows the addon's
 picture for walking that way, where the addon has one. A picture stands still: nothing
 in the window moves by itself yet.
 

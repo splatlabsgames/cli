@@ -44,6 +44,8 @@ export type Place = Partial<PlacedValues> & {
    * the map can't move it.
    */
   isFixed: boolean;
+  /** One of those two is written out, and won't do. */
+  isWrong?: true;
 };
 
 export function placeOf(text: string, settings = THING_PLACED): Place {
@@ -53,6 +55,7 @@ export function placeOf(text: string, settings = THING_PLACED): Place {
       (key) => at[key] !== undefined && at[key].is !== "written",
     ),
   };
+  if (at.column?.is === "wrong" || at.row?.is === "wrong") place.isWrong = true;
   if (at.picture?.is === "written") place.picture = at.picture.value;
   else if (at.picture) place.isPictureWorkedOut = true;
   if (at.column?.is === "written") place.column = at.column.value;

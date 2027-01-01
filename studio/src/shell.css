@@ -1006,8 +1006,6 @@
   font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
-  /* It can be dragged onto the map, which a finger would scroll instead. */
-  touch-action: none;
 }
 
 .splat-studio-addons > button[aria-pressed="true"] {

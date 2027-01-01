@@ -144,7 +144,9 @@ What came out otherwise than planned:
   language's words. `my picture` is the path of an addon (a `.addon` file, which
   only the command looks in) or of a picture of the game's own, from the folder
   of the script. Without it, a thing shows the file beside its script that has
-  the script's name. `host/src/picture-path.ts` has the whole rule. A
+  the script's name. `host/src/picture-path.ts` has the whole rule. Without a
+  column and a row, a thing is in the first empty cell of its level
+  (`host/src/places.ts`, **Decided** 2027-01-01). A
   level's `level.json` says which of them is in each cell of its ground and on top
   of it, and where the hero starts. The host reads all of it before the game
   starts (`host/src/level.ts`, `host/src/drawn.ts`): the mode lists every

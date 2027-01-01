@@ -26,9 +26,15 @@ import { isScriptWindowIcon, scriptIdKey } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { addonLook } from "../../host/src/drawn";
-import { emptyLevel, levelText, type Cell } from "../../host/src/level";
+import {
+  emptyLevel,
+  levelText,
+  readLevel,
+  type Cell,
+} from "../../host/src/level";
 import type { Picture } from "../../host/src/messages";
-import { folderOf, gameFiles } from "../../host/src/picture-path";
+import { folderOf } from "../../host/src/picture-path";
+import { cellsOf, saidOf } from "../../host/src/places";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { ImportDialog } from "./import-dialog";
@@ -58,6 +64,7 @@ import {
   isAddon,
   levelOfMap,
   levelsOf,
+  MAP,
   openAtFirst,
   planOf,
   tabNames,
@@ -66,9 +73,8 @@ import {
 import { GamesDialog, type Wanted } from "./games-dialog";
 import { Handle, SideHandle } from "./handle";
 import { LevelEditor, type Change } from "./level-editor";
-import { pictureWords } from "./map-pictures";
 import { Menu, type MenuAt } from "./menu";
-import { newPath, newText, placedText, type Thing } from "./names";
+import { newPath, newText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
 import { familyOf, HERO_PLACED, placeOf } from "./placed";
 import { keepLooks, namingPictures, type Kept } from "./renamed";
@@ -266,6 +272,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         });
     }
   }, [mapFiles, game, windowFile, work.files, beside, gameRef, changeBeside]);
+  /** The script of the thing that New made last on the open map. */
+  const [made, setMade] = useState<string | null>(null);
   /** What the open map shows, from the words of those files. */
   const mapShown = useMemo(() => {
     if (!mapFiles) return null;
@@ -672,13 +680,62 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       return why;
     },
   };
-  const make = async (what: Thing, typed: string, level: string) => {
-    const why = await create(
-      newPath(what, typed, level),
-      newText(what, typed, gameRef.current!.name),
+  /** The words of a file as they are now, whether it is open or not. */
+  const wordsIn = async (path: string) =>
+    textNow(path) ?? (await backend.read(path).catch(() => null))?.text;
+  /** A level with nothing in it, as big as the game's window. */
+  const levelOfWindow = async (file: string) => {
+    const window = WINDOW_SETTINGS.read((await wordsIn(file)) ?? "");
+    return emptyLevel(
+      writtenIn(window.columns) ?? USUAL_MODE.columns,
+      writtenIn(window.rows) ?? USUAL_MODE.rows,
     );
-    if (why === null) setDialog(null);
-    return why;
+  };
+  /**
+   * The first empty cell of a level, for a new thing. Those that have none of
+   * their own stay where they are. Undefined: the level has no map.
+   */
+  const cellIn = async (folder: string): Promise<Cell | undefined> => {
+    const entries = gameRef.current?.entries ?? [];
+    const plan = planOf(entries);
+    const path = `${folder}/${MAP}`;
+    const level = levelOfMap(plan, entries, path);
+    const window = windowPath(plan);
+    if (!level || window === undefined) return undefined;
+    const words = await wordsIn(path);
+    const map =
+      words === undefined
+        ? await levelOfWindow(window)
+        : readLevel(words).level;
+    if (!map) return undefined;
+    const saidBy = async (path: string) => {
+      const text = (await wordsIn(path)) ?? "";
+      const named = familyOf(text);
+      const family = plan.families.find(
+        ({ id }) =>
+          named !== undefined && scriptIdKey(id) === scriptIdKey(named),
+      );
+      const its = family && (await wordsIn(family.file + ENDING));
+      return saidOf(placeOf(text), its === undefined ? {} : placeOf(its));
+    };
+    const there = await Promise.all(
+      level.things.map(({ path }) => saidBy(path)),
+    );
+    return cellsOf(map, [...there, {}]).at(-1);
+  };
+  const make = async (what: Thing, typed: string, level: string) => {
+    const path = newPath(what, typed, level);
+    const cell = what === "thing" ? await cellIn(level) : undefined;
+    const text = newText(what, typed, gameRef.current!.name, cell);
+    // On the map it is going on, it is there to be seen, and not its script.
+    const isSeen = cell !== undefined && isDesign && mapLevel?.folder === level;
+    const why = isSeen
+      ? await alter(() => backend.create(path, text))
+      : await create(path, text);
+    if (why !== null) return why;
+    if (isSeen) setMade(path);
+    setDialog(null);
+    return null;
   };
 
   /* ---- A level's map ---- */
@@ -696,16 +753,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     if (isThere || !isMap) return open(path, {});
     // A map that has no file yet is as big as the window. The file is made
     // when the map is changed and saved.
-    const file = windowPath(plan)!;
-    const words =
-      workRef.current.files.get(file)?.text ??
-      (await backend.read(file).catch(() => null))?.text ??
-      "";
-    const window = WINDOW_SETTINGS.read(words);
-    const empty = emptyLevel(
-      writtenIn(window.columns) ?? USUAL_MODE.columns,
-      writtenIn(window.rows) ?? USUAL_MODE.rows,
-    );
+    const empty = await levelOfWindow(windowPath(plan)!);
     changeWork((now) => desk.begun(now, path, levelText(empty)));
     reveal(path);
     setNotice("");
@@ -755,21 +803,6 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     put(to);
     (isBack ? history.undone : history.done).push(step);
   };
-  /** Makes the script of a thing that was put on the map. */
-  const makeOnMap = async (
-    name: string,
-    picture: string,
-    { column, row }: Cell,
-  ) => {
-    if (!mapLevel) return "There is no level to put it in.";
-    const script = newPath("thing", name, mapLevel.folder);
-    const its = pictureWords(script, picture, gameFiles([picture]));
-    if ("why" in its) return its.why;
-    return alter(() =>
-      backend.create(script, placedText(name, its.words, column, row)),
-    );
-  };
-
   /* ---- Addons and pictures ---- */
 
   /**
@@ -1193,7 +1226,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     {...mapShown}
                     mark={imports}
                     onChange={changeMap}
-                    onMake={makeOnMap}
+                    made={made}
                     onOpen={(path) => void open(path, {})}
                     side={side}
                   />

@@ -19,7 +19,7 @@ import {
 } from "@splatlabsgames/splat-script";
 
 import type { Level, Member, Plan } from "./folder";
-import { readLevel, type Cell, type LevelMap } from "./level";
+import { emptyLevel, readLevel, type Cell, type LevelMap } from "./level";
 import type { Picture, Problem, Scene } from "./messages";
 import {
   folderOf,
@@ -31,6 +31,7 @@ import {
   pictureFile,
   type NoFile,
 } from "./picture-path";
+import { cellsOf, saidOf, type Said } from "./places";
 
 /** What a level's looks are in, beside its script. */
 export const LEVEL_FILE = "level.json";
@@ -67,6 +68,11 @@ export type Drawn = {
   looks: ReadonlyMap<string, Looks>;
   /** By the level's ref. */
   levels: ReadonlyMap<string, DrawnLevel>;
+  /**
+   * The cell of each thing whose script leaves out its column or its row, by
+   * its ref: where it is when the hero enters its level.
+   */
+  cells: ReadonlyMap<string, Cell>;
   problems: Problem[];
 };
 
@@ -132,13 +138,29 @@ export function addonLook(
   return { look, pictures };
 }
 
+/** What a script says of where its thing is. */
+function saidIn(read: ParsedScript): Said {
+  const { column, row } = scriptWindowPlaced(read);
+  const lines = new Set(read.setup.map(({ word }) => word));
+  const isFixed =
+    (column === undefined && lines.has("window_my_column")) ||
+    (row === undefined && lines.has("window_my_row"));
+  return {
+    ...(column === undefined ? {} : { column }),
+    ...(row === undefined ? {} : { row }),
+    isFixed,
+  };
+}
+
 /**
  * Reads what the game's window will draw. `parsed` gives the script of a
- * member, or of a family, as its owner's.
+ * member, or of a family, as its owner's. `grid` is how many cells the window
+ * has: a level with no level.json is as big as that.
  */
 export function readDrawn(
   plan: Plan,
   parsed: (script: Pick<Member, "kind" | "source">) => ParsedScript,
+  grid: { columns: number; rows: number },
 ): Drawn {
   const problems: Problem[] = [];
   const pictures: Record<string, Picture> = {};
@@ -146,6 +168,7 @@ export function readDrawn(
   const looks = new Map<string, Looks>();
   const levels = new Map<string, DrawnLevel>();
   const sizes = new Map<string, LevelMap>();
+  const places = new Map<string, Said>();
   const files = gameFiles([
     ...plan.addons.keys(),
     ...plan.broken.keys(),
@@ -237,7 +260,10 @@ export function readDrawn(
       );
     }
     const looked: Looks = { named: new Map([...(its?.looks ?? []), ...own]) };
-    const { picture = its?.picture, column, row } = scriptWindowPlaced(read);
+    const { picture = its?.picture } = scriptWindowPlaced(read);
+    const said = saidOf(saidIn(read), its?.said);
+    const { column, row } = said;
+    if (level) places.set(member.ref, said);
     const beside = picture === undefined ? ownPicture(file, files) : undefined;
     if (beside !== undefined) {
       const look = lookOf(beside, nameOf(beside));
@@ -314,11 +340,31 @@ export function readDrawn(
       const read = parsed({ kind: "thing", source });
       const { picture } = scriptWindowPlaced(read);
       const looks = writtenIn(file, source, read);
-      return [scriptIdKey(id), { file, looks, picture }];
+      return [scriptIdKey(id), { file, looks, picture, said: saidIn(read) }];
     }),
   );
   shown(plan.hero);
-  for (const level of plan.levels)
+  const cells = new Map<string, Cell>();
+  for (const level of plan.levels) {
     for (const thing of level.things) shown(thing, level);
-  return { pictures, images: [...images].sort(), looks, levels, problems };
+    const things = level.things.filter(({ ref }) => places.has(ref));
+    const map = sizes.get(level.ref) ?? emptyLevel(grid.columns, grid.rows);
+    const found = cellsOf(
+      map,
+      things.map(({ ref }) => places.get(ref)!),
+    );
+    for (const [at, { ref }] of things.entries()) {
+      const { column, row } = places.get(ref)!;
+      const isSaid = column !== undefined && row !== undefined;
+      if (found[at] && !isSaid) cells.set(ref, found[at]);
+    }
+  }
+  return {
+    pictures,
+    images: [...images].sort(),
+    looks,
+    levels,
+    cells,
+    problems,
+  };
 }

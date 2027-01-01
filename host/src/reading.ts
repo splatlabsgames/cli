@@ -211,23 +211,26 @@ export function readFolder({ folder, disable }: StartRequest): Read {
   });
   const { window } = plan;
   // Only a game with a window has anything drawn.
-  const drawn =
+  const mode =
     window?.file === undefined
       ? undefined
-      : readDrawn(plan, ({ source, kind }) =>
-          splat.parse(source, { owner: ownerOf(kind) }),
-        );
+      : readMode(splat.parse(window.source, { owner: ownerOf("window") }));
+  const drawn =
+    mode &&
+    readDrawn(
+      plan,
+      ({ source, kind }) => splat.parse(source, { owner: ownerOf(kind) }),
+      mode,
+    );
   const shows = drawn && Object.keys(drawn.pictures).length > 0;
   return {
     splat,
     plan,
-    ...(window?.file === undefined
+    ...(mode === undefined
       ? {}
       : {
           window: {
-            ...readMode(
-              splat.parse(window.source, { owner: ownerOf("window") }),
-            ),
+            ...mode,
             ...(shows ? { pictures: drawn.pictures } : {}),
             ...(drawn?.images.length ? { images: drawn.images } : {}),
           },

@@ -316,17 +316,18 @@ Window                   window.splatscript        (only if the game has one)
 What each new script starts with (**Tried:** all pass `splat check` and
 `splat format --check`; `<Name>` is what the kid typed):
 
-| Made   | Starts with                                                                                           |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| Level  | `my name = "<Name>"`, a blank line, `when any {Heroes} enters` / `  say "You are in <Name>."` / `end` |
-| Thing  | `my name = "<Name>"`, a blank line, `when the {Hero} looks at me` / `  say "You see <Name>."` / `end` |
-| Family | an empty file                                                                                         |
-| Helper | an empty file                                                                                         |
-| Hero   | `my health = 5`                                                                                       |
-| Window | `my title = "<game's name>"` / `my columns = 16` / `my rows = 12`                                     |
+| Made   | Starts with                                                                                                                             |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Level  | `my name = "<Name>"`, a blank line, `when any {Heroes} enters` / `  say "You are in <Name>."` / `end`                                   |
+| Thing  | `my name = "<Name>"`, its cell in a game with a window, a blank line, `when the {Hero} looks at me` / `  say "You see <Name>."` / `end` |
+| Family | an empty file                                                                                                                           |
+| Helper | an empty file                                                                                                                           |
+| Hero   | `my health = 5`                                                                                                                         |
+| Window | `my title = "<game's name>"` / `my columns = 16` / `my rows = 12`                                                                       |
 
 Each file ends with one newline. A new level is not joined to the others: the kid
-writes `I lead to the {…}` or `play the {…}` themselves.
+writes `I lead to the {…}` or `play the {…}` themselves. In a game with a window, a new
+thing has `my column` and `my row` under its name: the first empty cell of its level.
 
 **How the tree is made (Tried).** Don't write the rules for what a file means a
 second time. `host/src/folder.ts` has them in `planFolder`, which "goes by their
@@ -1376,17 +1377,39 @@ shows the level as the game's window draws it, beside boxes of what can be put o
     drag is one change. Picking it again lets go of it.
   - **Images**: the **Image** button, and a list of the images on the level. See
     "Images on a map", below.
-  - **Things**: drag an addon or a picture onto the map. It asks "What is it called?", and makes
-    the thing's script with `my name`, `my picture`, `my column`, `my row` and the
-    usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
-    its `my column` and `my row`. Pressing it twice opens its script.
+- **Every script in a level's folder is on its map** (**Decided**, 2027-01-01). Adding a
+  `.splatscript` is what puts a thing there, and a script is never in a box. (There was a
+  **Things** box, where dragging a picture onto the map made a thing, with a list, "Not on
+  the map". Both are gone.)
+  - **A thing whose script doesn't say where it is is in the first empty cell**
+    (**Decided**), in the game too. `host/src/places.ts` has the rule for both, so they
+    show the same. Nothing is written in the script until the thing is dragged. So it can
+    be in another cell when something else takes its cell, or leaves one before it.
+  - **Things are always there to press** (**Decided**), whichever box was last pressed in:
+    a press picks one, a drag moves it and rewrites its `my column` and `my row`, and two
+    presses open its script. Not while a picture is picked to paint with or to put down,
+    while Erase is on, or while the hero's start is being moved.
+  - **New makes a thing** (**Decided**), with the first empty cell written in its script.
+    Its picture is the one beside its script, or is picked with **Its picture**.
+  - **Proposed**, chosen while building:
+    - Scenery that is `on top` is in the way of a thing, and so is the hero's start. The
+      ground and images aren't. Things take their cells by name. When no cell is empty, a
+      thing is on the scenery, and in a full level it is in the top left cell.
+    - With only a column or only a row, it is in the first empty cell of that. What a
+      thing leaves out, its family may say.
+    - A level with no `level.json` is as big as the window, in the game as on the map.
+    - On the map of the level it is made for, a new thing is picked and the map stays
+      open. Anywhere else New opens its script, as for all it makes.
+    - A thing is over the images, so a press picks it before an image, but for the marks
+      on the corners of the picked image.
+    - Escape lets go of a thing, or of what was picked to paint with.
 - **A press on the map is for the box that was last pressed in** (**Decided**). No box
   shows that it is the one: what shows is the picture that is picked in it, which has
   a gold edge (**Decided**; a gold ring round the whole box was built first, and taken
   out). So only one picture is picked at a time: pressing in another box, or Erase,
   lets go of what was picked. Opening a box is a press in it. Shutting the box that
-  presses are for leaves none, and a press on the map then says "Open Scenery, Images
-  or Things first."
+  presses are for leaves none, and a press on an empty cell then says "Open Scenery or
+  Images first." A thing stays picked in another box, until something else is.
 - **What is picked has its settings in a box of their own, Settings, over the other
   boxes** (**Decided**). It is only there when what is picked has settings:
   - **Something to paint with:** "It goes" **On the ground** or **On top**.
@@ -1441,9 +1464,9 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   - One whose file the game doesn't have shows as a "?", as a cell or a thing does.
   - After an import the map asks for its pictures again, so one that was replaced
     shows as it is now.
-- A thing whose script works its place out (`my column = @x`), or has none, is
-  listed under **Not on the map**. One with no place is put in a cell by picking it
-  and pressing the cell. One that works it out can't be moved here.
+- A thing whose script works its place out (`my column = @x`), or puts it outside the
+  level, can't be shown in a cell. A line under the map says which, and why
+  (**Decided**; the words are in `studio/src/not-on-map.ts`).
 - **The row is there before the file is.** A level with no `level.json` opens as an
   empty map of the window's size, and the file is made when the map is first saved
   (`begun` in `workspace.ts`).
@@ -1451,17 +1474,17 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   dashed line, and the rest is darker.
 - **With the keyboard:** the arrow keys move a cursor over the cells, Enter or Space
   presses the cell, and Delete erases the cell's uppermost scenery. With Erase pressed,
-  Enter erases as a press does. In Things, Enter on a thing picks
+  Enter erases as a press does. In any box, Enter on a thing picks
   it up, the arrows carry it, and Enter puts it down. In Images, Enter picks the
   image under the cursor, the arrows move it by a quarter of a cell (a whole one with
   Shift), `+` and `-` resize it, `[` and `]` turn it by 15 degrees, Delete takes it
   off, and Escape lets go. A picture from the box goes with the cursor, and Enter
-  puts it down. "In Things" and "In Images" mean that box was the last one pressed in. Under the map
+  puts it down. "In Images" means that box was the last one pressed in. Under the map
   a line says what is in the cell, or what is picked.
 - **Every change goes through the open files** (`workspace.ts`): it shows a dot, is
   kept as unsaved work is, and Save and Run write it. A thing's script that the map
   changed is unsaved without a tab (`loaded`), and Save on a map saves it too.
-  Making a thing writes its file at once, as New does.
+  New writes a thing's file at once.
 - **Undo and Redo** on a map are its own (`changeMap` and `stepMap` in `shell.tsx`),
   as one change can be in two files. Each takes back or does one change, and both
   forget what was done when something else changed those files since.
@@ -1665,13 +1688,12 @@ The details are **Proposed**:
   one, or put gnome.png beside its script." For a file that isn't there, it gives the
   words of `splat`'s problem.
   - The line under the map says it for the cell that was pressed last, or the cursor is in:
-    for a thing, the hero, an image and scenery. A thing that is in no cell has it while
-    it is picked.
+    for a thing, the hero, an image and scenery.
 - **Proposed**, chosen while building: for a thing whose family has a picture, the box has
   **Its family's** and not **The one beside its script**, as that is what shows when the
   line is gone. The button has under it what the picture is now, and where it comes from.
   Save on a map saves the hero's script too, as it can be changed there.
-- **The Things part** has the game's pictures as well as its addons. So has **Scenery**.
+- **Scenery** has the game's pictures as well as its addons.
 - **What Studio writes:** the path from the script's or the level's folder, with its
   ending, so the kid never has to type a `../`. For a file right beside the script that is
   only its name: `gnome.png`.
@@ -1723,7 +1745,7 @@ release has addon folders or an `images` list that only looks in `images/`.
    - **Tests:** every row of the table and every rule under it. Two levels that each have
      a `gnome.png` beside a `gnome.splatscript`, each showing its own. A name alone whose
      file is only in another folder is an error.
-3. **The map. Built (2027-01-01).** "Its picture", the "?" line, and pictures in Things and
+3. **The map. Built (2027-01-01).** "Its picture", the "?" line, and pictures in
    Scenery. Which picture a thing has, and what is written for one, is in
    `studio/src/map-pictures.ts`.
    - **Tests:** `studio/test` for the path that is written for a file beside the script, in another

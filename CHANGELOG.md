@@ -16,6 +16,8 @@ with `0.`, any release may change how it works.
   folder of the game.
 - A script with no `my picture` has the picture beside it with its name: `gnome.png` is
   what `gnome.splatscript` looks like.
+- Every script in a level's folder is on the level. A thing whose script has no `my column`
+  and `my row` is in the first empty cell, counted from the top left.
 - A level can have a `level.json` beside its script. It says which picture or addon is in
   each cell of the ground, which is on top of that, and where the hero is put when they
   enter. The README has what it looks like.
