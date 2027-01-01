@@ -99,7 +99,7 @@ wins.
 
 ```
 ┌ Cheese Cellar - Splat Studio ───────────────────────── native title bar ─ □ x ┐
-│ [Open] [Save] [▶ Run] [■ Stop] [✓ Test]                         (blue header)  │
+│ [Open] [Save] [▶ Run] [■ Stop] [✓ Test] [Format] [About]        (blue header)  │
 ├──────────────┬────────────────────────────────────────────────────────────────┤
 │ Files      ‹ │ [ game ] [ rat king • ]                              (tabs)    │
 │ (Game|Files) │  1  my name = "the rat king"                                   │
@@ -121,7 +121,7 @@ wins.
 - **No native menu bar** on Windows and Linux. A Mac always has one: it gets the
   smallest that works (see "Mac menu"). Everything a kid needs is inside the window.
 - **The header inside the window** has no logo and no name. Its buttons are on the
-  left, in this order: **Open, Save, Run, Stop, Test**.
+  left, in this order: **Open, Save, Run, Stop, Test, Format, About**.
 - **The Files panel** on the left. It can be put away, as in the code-editor widget.
 - **The editor** with tabs above it. A tab with unsaved changes has a dot.
 - **The Terminal panel** under the editor, split from it by a bar that can be dragged
@@ -415,6 +415,9 @@ tab, shows a menu with **Test**. It tests only that script.
 - **Test** tests the whole game and shows the results in the Terminal, with the
   results of the script in the open tab first.
 - **Test in the right-click menu** tests only that script.
+- **Format** runs the whole game through `splat format`.
+- **About** gives the name, the version, and the licenses of Studio and of the
+  software inside it.
 
 **Proposed:**
 
@@ -462,6 +465,10 @@ Studio process (splat-studio)                Child process (the same program)
   in the game's folder. A test reads no stdin. Stop kills it. In child mode for
   `test`, a goroutine reads the real stdin to its end and then exits the process
   with 130, so a test doesn't outlive Studio either.
+- **Format** saves everything, runs `format .` in the game's folder, and then reads the
+  open files again. `splat format` has no `--json`: each line it writes is shown in the
+  Terminal, and each of its errors too. What is typed while it goes on stays, and isn't
+  formatted. Undo in the editor undoes the formatting of that file.
 - One child at a time. Opening another game, and closing the main window, stop it
   first.
 - Go reads the child's stdout by line (allow lines up to 1 MB), and sends the page
@@ -899,7 +906,7 @@ draw correctly from `app://` under the policy above.
 
 Short, plain, and the same word for the same thing every time.
 
-- Buttons: Open, Save, Run, Stop, Test, New, Send, Clear, Play again.
+- Buttons: Open, Save, Run, Stop, Test, Format, About, New, Send, Clear, Play again.
 - Never "project", "directory", "workspace", "process", "stdin". Say "game",
   "folder", "file", "script".
 - First start: "Make a new game, or open one you have." with **New game** and
@@ -907,8 +914,8 @@ Short, plain, and the same word for the same thing every time.
 - No games yet, in Open: "You have no games yet." with **New game** and **Add a game**.
 - Asking for a name: "What is your game called?", "What is the level called?",
   "What is it called?", "Which level is it in?".
-- Run and Test in the Terminal: "Playing Cheese Cellar…", "Testing Cheese Cellar…",
-  "Testing rat king…", "Stopped.", "The game is over."
+- Run, Test and Format in the Terminal: "Playing Cheese Cellar…", "Testing Cheese Cellar…",
+  "Testing rat king…", "Formatting Cheese Cellar…", "Stopped.", "The game is over."
 - A message from `splat` (a problem, an error, a test result) is shown in `splat`'s
   own words. Don't reword it.
 
@@ -1160,7 +1167,7 @@ Nobody has run Studio on either. Whoever does should check, and write down:
 
 ## Not in the first version
 
-Find and replace; formatting from Studio (`splat format`); problems underlined as
+Find and replace; problems underlined as
 the kid types (`splat check` has no `--json` yet); auto-complete; a dark look;
 renaming or deleting a game; emptying or restoring the trash from Studio; "start
 over" that removes what a game wrote; choosing a seed or a level to start at;
@@ -1281,8 +1288,13 @@ Where the program and the plan disagree, the program is right:
 - **Files of the page:** `playing.ts` has what a play window shows, `new-dialog.tsx`
   the New dialog, `words.tsx` the colored text and `handle.tsx` the bar over the
   Terminal. `test-results.ts` is in `terminal.ts`.
-- **Studio has no license list of its own yet.** It needs one before it is given to
-  anyone, with React, CodeMirror, FontAwesome and Nunito in it.
+- **The list of licenses makes itself.** `scripts/licenses.mjs` finds the Go packages in
+  the program and the npm packages that esbuild really put in the pages, and the build
+  fails when one has no license. `build-studio.mjs` writes them to
+  `internal/studio/web/licenses.json` for the About box, and `studio:release` puts them
+  beside each program.
+- **New words from outside change only what is different in the editor** (`changes.ts`),
+  so the cursor stays where it was after Format, and Undo takes them back.
 
 ## What was tried
 

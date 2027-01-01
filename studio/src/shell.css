@@ -17,6 +17,13 @@
   font-size: 15px;
 }
 
+/* All the buttons fit in one row of the smallest window. */
+@media (max-width: 759px) {
+  .splat-studio > .splat-frame-header .splat-button {
+    padding: 0 11px;
+  }
+}
+
 .splat-studio .splat-button:disabled {
   color: #d3e5ff;
   background: none;
@@ -449,6 +456,42 @@
   gap: 12px;
   padding: 16px;
   overflow: auto;
+}
+
+.splat-studio-about-name,
+.splat-studio-dialog h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.splat-studio-license summary {
+  padding: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.splat-studio-license pre {
+  max-height: 240px;
+  padding: 8px 12px;
+  margin: 4px 4px 12px;
+  overflow: auto;
+  font-family: var(--splat-studio-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--splat-tint);
+  border: 1px solid var(--splat-edge-soft);
+  border-radius: 8px;
+}
+
+.splat-studio-license :is(summary, pre):focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: 0;
 }
 
 .splat-studio-dialog .splat-says {

@@ -3,6 +3,7 @@ package studio
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -44,7 +45,7 @@ const (
 	over   = "over"
 )
 
-// stage plays and tests the game that is open: one thing at a time.
+// stage plays, tests and formats the game that is open: one thing at a time.
 type stage struct {
 	screens    Screens
 	main, play feed
@@ -52,7 +53,7 @@ type stage struct {
 	lock sync.Mutex
 	// now is the child that is going on, or nil.
 	now *child
-	// what is "run" or "test", and state how it is with it.
+	// what is "run", "test" or "format", and state how it is with it.
 	what, state string
 	// title is the game's.
 	title string
@@ -99,6 +100,13 @@ func (s *stage) test(title, folder, script string) error {
 	return s.begin("test", title, folder, script, []string{"test", "--json", "--debug", "--", path})
 }
 
+// format formats every script of the game in a folder.
+func (s *stage) format(title, folder string) error {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	return s.begin("format", title, folder, "", []string{"format", "."})
+}
+
 func (s *stage) begin(what, title, folder, script string, args []string) error {
 	if s.now != nil {
 		return errBusy
@@ -120,7 +128,7 @@ func (s *stage) begin(what, title, folder, script string, args []string) error {
 	return nil
 }
 
-// is tells the main window's page how it is with the run or the test.
+// is tells the main window's page how it is with what is going on.
 func (s *stage) is(state string, more map[string]any) {
 	s.state = state
 	event := map[string]any{"is": "run", "what": s.what, "state": state, "windowed": s.windowed}
@@ -143,7 +151,7 @@ func (s *stage) told(object json.RawMessage) {
 	s.lock.Lock()
 	defer s.lock.Unlock()
 	line := about.Is == "line" || about.Is == "clear"
-	if s.what == "test" {
+	if s.what != "run" {
 		s.main.add(object, line)
 		return
 	}
@@ -203,6 +211,13 @@ func (s *stage) gone(code int, broke string) {
 		s.main.add(end, false)
 		if !s.windowed {
 			s.play.add(end, false)
+		}
+	}
+	if s.what == "format" && broke != "" {
+		// Each script that couldn't be read or written has a line.
+		for why := range strings.Lines(broke) {
+			why = strings.TrimPrefix(strings.TrimSpace(why), "splat: ")
+			s.main.add(encode(map[string]any{"is": "error", "message": why}), false)
 		}
 	}
 	s.now = nil

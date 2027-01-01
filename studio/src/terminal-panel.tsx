@@ -148,7 +148,7 @@ function Row({ entry, goTo }: { entry: Entry; goTo: GoTo }) {
   }
 }
 
-/** What Run and Test told. Nothing can be typed in it. */
+/** What Run, Test and Format told. Nothing can be typed in it. */
 export function TerminalPanel({
   terminal,
   onClear,

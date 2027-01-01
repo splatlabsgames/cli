@@ -172,4 +172,5 @@ goes on from there.
 `pnpm publish` in each folder of `dist/npm`, with `splatscript` last.
 
 A new version of the engine or of what is in it may need new texts in
-[`licenses`](licenses), for what Go's packages don't come with a license of.
+[`licenses`](licenses), for what Go's packages don't come with a license of. All other
+licenses are found by `scripts/licenses.mjs`, also those in Splat Studio's About box.

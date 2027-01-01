@@ -113,6 +113,7 @@ var calls map[string]call
 func init() {
 	calls = map[string]call{
 		"boot":           with(func(s *Studio, _ nothing) (any, error) { return s.boot() }),
+		"about.licenses": with(func(*Studio, nothing) (any, error) { return licenses() }),
 		"events.got":     with(func(s *Studio, _ nothing) (any, error) { s.stage.main.got(); return nil, nil }),
 		"games.list":     with(func(s *Studio, _ nothing) (any, error) { return s.list() }),
 		"games.new":      with(func(s *Studio, given oneName) (any, error) { return s.newGame(given.Name) }),
@@ -161,6 +162,9 @@ func init() {
 				return nil, files.Mistake("That script isn't there any more.")
 			}
 			return nil, s.stage.test(game.Name(), game.Path(), given.Path)
+		}),
+		"format.start": inGame(func(s *Studio, game *files.Game, _ nothing) (any, error) {
+			return nil, s.stage.format(game.Name(), game.Path())
 		}),
 	}
 }

@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { asText, licensesOfGo, THIRD_PARTY } from "./licenses.mjs";
 import { programOf, SYSTEMS } from "./systems.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,7 +26,6 @@ const write = (file, text) => {
 
 const { version } = JSON.parse(fs.readFileSync(at("package.json"), "utf8"));
 const REPO = "https://github.com/splatlabsgames/cli";
-const THIRD_PARTY = "THIRD_PARTY_LICENSES.txt";
 
 /** What every package's package.json has. */
 const COMMON = {
@@ -36,61 +36,13 @@ const COMMON = {
   bugs: `${REPO}/issues`,
 };
 
-/**
- * The licenses of what is in the program: the Go packages it uses, Go itself,
- * and what is inside the JavaScript engine (licenses/).
- */
-function thirdParty() {
-  const modules = run("go", [
-    "list",
-    "-deps",
-    "-f",
-    "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}\t{{.Dir}}{{end}}{{end}}",
-    "./cmd/splat",
-  ]);
-  const found = new Map(
-    // golang.org/x/sys is another one on each system, but the same module.
-    modules
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => line.split("\t")),
-  );
-  found.set(
-    `Go ${run("go", ["env", "GOVERSION"]).trim().replace(/^go/, "")}`,
-    run("go", ["env", "GOROOT"]).trim(),
-  );
-  const parts = [...found].map(([name, folder]) => {
-    const files = fs
-      .readdirSync(folder)
-      .filter((file) => /^(licen[sc]e|notice|patents|copying)/i.test(file))
-      .sort();
-    if (!files.some((file) => /^(licen[sc]e|copying)/i.test(file)))
-      throw new Error(`${name} has no license in ${folder}.`);
-    const texts = files.map((file) =>
-      fs.readFileSync(path.join(folder, file), "utf8").trim(),
-    );
-    return [name, texts.join("\n\n")];
-  });
-  for (const file of fs.readdirSync(at("licenses")).sort())
-    parts.push([
-      file.replace(/\.txt$/, ""),
-      fs.readFileSync(at("licenses", file), "utf8").trim(),
-    ]);
-  const line = "=".repeat(72);
-  return [
-    "The splat program has the software below in it.",
-    ...parts.map(([name, text]) => `${line}\n${name}\n${line}\n\n${text}`),
-    "",
-  ].join("\n\n");
-}
-
 fs.rmSync(at("dist"), { recursive: true, force: true });
 run("pnpm", ["build:host"], {
   stdio: "inherit",
   shell: process.platform === "win32",
 });
 
-const licenses = thirdParty();
+const licenses = asText("The splat program", licensesOfGo("./cmd/splat"));
 const license = fs.readFileSync(at("LICENSE"), "utf8");
 const downloads = at("dist", "downloads");
 fs.mkdirSync(downloads, { recursive: true });

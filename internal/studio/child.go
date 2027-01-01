@@ -57,8 +57,8 @@ type child struct {
 }
 
 // begin starts a splat command in a folder. each gets every object it tells,
-// one after another, and ended how it ended: its code, and what went wrong
-// when it didn't end as it should.
+// one after another, or its plain lines as objects. ended gets how it ended:
+// its code, and what went wrong when it didn't end as it should.
 func begin(folder string, args []string, each func(json.RawMessage), ended func(code int, broke string)) (*child, error) {
 	program, err := os.Executable()
 	if err != nil {
@@ -68,7 +68,8 @@ func begin(folder string, args []string, each func(json.RawMessage), ended func(
 	command := exec.Command(program, append([]string{ChildArg}, args...)...)
 	command.Dir = folder
 	command.WaitDelay = after
-	command.Stdout = &lines{each: each}
+	// (format has no --json: it says all it has to in a line for each script.)
+	command.Stdout = &lines{each: each, plain: args[0] == "format"}
 	broke := &some{}
 	command.Stderr = broke
 	stdin, err := command.StdinPipe()
@@ -119,11 +120,13 @@ func (c *child) wasStopped() bool {
 }
 
 // lines hands on each whole line that is an object. One that is too long is
-// left out, and so is anything else: a child writes nothing but objects.
+// left out, and so is anything else: a child writes nothing but objects. With
+// plain it writes only words, and each line is made an object.
 type lines struct {
-	each func(json.RawMessage)
-	part []byte
-	skip bool
+	each  func(json.RawMessage)
+	plain bool
+	part  []byte
+	skip  bool
 }
 
 func (l *lines) Write(data []byte) (int, error) {
@@ -143,7 +146,11 @@ func (l *lines) Write(data []byte) (int, error) {
 		if at < 0 {
 			return count, nil
 		}
-		if !l.skip && json.Valid(l.part) {
+		switch {
+		case l.skip:
+		case l.plain:
+			l.each(encode(map[string]any{"is": "line", "kind": "out", "text": string(l.part)}))
+		case json.Valid(l.part):
 			l.each(json.RawMessage(l.part))
 		}
 		l.part, l.skip = nil, false

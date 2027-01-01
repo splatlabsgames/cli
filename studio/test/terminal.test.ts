@@ -6,7 +6,7 @@ import { BLOCK, MOST } from "../src/long";
 import { after, placeOf, QUIET, summary, type Terminal } from "../src/terminal";
 
 const run = (
-  what: "run" | "test",
+  what: "run" | "test" | "format",
   more: Partial<Extract<StudioEvent, { is: "run" }>> = {},
 ): StudioEvent => ({
   is: "run",
@@ -133,4 +133,22 @@ test("the words of splat test", () => {
     " (line 3 of b)",
   );
   assert.equal(placeOf(check, "a"), "");
+});
+
+test("Format says what it did", () => {
+  const over = (stopped: boolean) =>
+    run("format", { state: "over", code: 0, stopped });
+  const start = after(
+    QUIET,
+    [
+      run("format", { title: "Cellar" }),
+      { is: "line", kind: "out", text: "Formatted 1 of 2 scripts." },
+    ],
+    null,
+  );
+  assert.deepEqual(shown(after(start, [over(false)], null)), [
+    "Formatting Cellar…",
+    "Formatted 1 of 2 scripts.",
+  ]);
+  assert.equal(shown(after(start, [over(true)], null)).at(-1), "Stopped.");
 });

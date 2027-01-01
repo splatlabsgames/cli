@@ -12,7 +12,9 @@ import {
   type MouseEvent,
 } from "react";
 import {
+  faAlignLeft,
   faCheck,
+  faCircleInfo,
   faFloppyDisk,
   faFolderOpen,
   faPlay,
@@ -20,6 +22,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
+import { AboutDialog } from "./about-dialog";
 import {
   backend,
   Refused,
@@ -81,13 +84,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [work, workRef, changeWork] = useLatest<Workspace>(desk.EMPTY);
   const [terminal, terminalRef, changeTerminal] = useLatest<Terminal>(QUIET);
   const [settings, setSettings] = useState(boot.settings);
-  const [dialog, setDialog] = useState<"open" | "new game" | "new" | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    "open" | "new game" | "new" | "about" | null
+  >(null);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   /** Something went wrong. */
   const [notice, setNotice] = useState("");
-  /** Run or Test was pressed, and nothing is told of it yet. */
+  /** Run, Test or Format was pressed, and nothing is told of it yet. */
   const [isStarting, setIsStarting] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
@@ -248,26 +251,39 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     return new Set(entries.map(({ path }) => path));
   }, [changeGame]);
 
-  /** Looks at what else changed the files, when the window is used again. */
-  const look = useCallback(async () => {
-    if (!gameRef.current) return;
-    try {
-      const { name } = gameRef.current;
-      const there = await list();
-      await Promise.all(
-        [...workRef.current.files].map(async ([path, file]) => {
-          if (!there.has(path))
-            return changeWork((now) => desk.missing(now, path));
-          if (desk.isUnsaved(file)) return;
-          const read = await backend.read(path).catch(() => null);
-          if (read && gameRef.current?.name === name)
-            changeWork((now) => desk.reread(now, path, read));
-        }),
-      );
-    } catch (error) {
-      setNotice(wordsOf(error));
-    }
-  }, [changeWork, gameRef, list, workRef]);
+  /**
+   * Looks at what else changed the files, when the window is used again. After
+   * Format it was Studio itself: what was typed meanwhile goes over that.
+   */
+  const look = useCallback(
+    async (isOurs = false) => {
+      if (!gameRef.current) return;
+      try {
+        const { name } = gameRef.current;
+        const there = await list();
+        await Promise.all(
+          [...workRef.current.files].map(async ([path, file]) => {
+            if (!there.has(path))
+              return changeWork((now) => desk.missing(now, path));
+            if (desk.isUnsaved(file) && !isOurs) return;
+            const read = await backend.read(path).catch(() => null);
+            if (read && gameRef.current?.name === name)
+              changeWork((now) =>
+                isOurs
+                  ? desk.formatted(now, path, read)
+                  : desk.reread(now, path, read),
+              );
+          }),
+        );
+      } catch (error) {
+        setNotice(wordsOf(error));
+      }
+    },
+    [changeWork, gameRef, list, workRef],
+  );
+  useEffect(() => {
+    if (run?.what === "format" && run.state === "over") void look(true);
+  }, [run, look]);
 
   /** Saves a file. It gives whether all of it is saved. */
   const save = async (path: string, isMine = false) => {
@@ -371,7 +387,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     return why;
   };
 
-  /* ---- Run, Stop and Test ---- */
+  /* ---- Run, Stop, Test and Format ---- */
 
   const go = async (does: () => Promise<void>) => {
     setIsStarting(true);
@@ -394,6 +410,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   };
   const test = (path?: string) => {
     if (gameRef.current && !isBusy()) void go(() => backend.test(path));
+  };
+  const format = () => {
+    if (gameRef.current && !isBusy()) void go(backend.format);
   };
   const stop = () => void backend.stop();
   const testItem = (path: string) => ({
@@ -537,6 +556,17 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             onClick={() => test()}
           >
             Test
+          </FrameButton>
+          <FrameButton
+            icon={faAlignLeft}
+            disabled={!game || isGoing}
+            title={noGame ?? (isGoing ? "Press Stop first." : undefined)}
+            onClick={format}
+          >
+            Format
+          </FrameButton>
+          <FrameButton icon={faCircleInfo} onClick={() => setDialog("about")}>
+            About
           </FrameButton>
         </div>
       </header>
@@ -695,7 +725,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         </main>
       )}
 
-      {dialog === "new" && game ? (
+      {dialog === "about" ? (
+        <AboutDialog
+          name={boot.name}
+          version={boot.version}
+          onClose={() => setDialog(null)}
+        />
+      ) : dialog === "new" && game ? (
         <NewDialog
           levels={levelsOf(plan, game.entries)}
           level={

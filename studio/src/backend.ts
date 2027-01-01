@@ -63,6 +63,12 @@ export type Boot = {
 
 export type PlayBoot = { mode: "text" | "answer"; title: string };
 
+/** The name of a piece of software, and the text of its license. */
+export type License = { name: string; text: string };
+
+/** Studio's own license, and those of the software that is inside it. */
+export type Licenses = { own: string; others: License[] };
+
 /** What `splat run --json` and `splat test --json` write, and a few more. */
 export type Text = {
   text: string;
@@ -71,7 +77,7 @@ export type Text = {
 export type StudioEvent =
   | {
       is: "run";
-      what: "run" | "test";
+      what: "run" | "test" | "format";
       state: "going" | "asking" | "over";
       /** The game has a window of its own. */
       windowed: boolean;
@@ -238,8 +244,11 @@ export const backend = {
   run: () => call("run.start"),
   /** Tests one script, or the whole game. */
   test: (path?: string) => call("test.start", { path }),
+  /** Formats every script of the game, as they are on the disk. */
+  format: () => call("format.start"),
   stop: () => call("run.stop"),
   showAnswer: () => call("run.showAnswer"),
+  licenses: () => call<Licenses>("about.licenses"),
 };
 
 /** The same for the window that a game is played or answered in. */

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 
+import { asText, THIRD_PARTY } from "./licenses.mjs";
 import { SYSTEMS } from "./systems.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,6 +19,12 @@ const OUT = path.join(ROOT, "dist", "studio");
 const run = promisify(execFile);
 const { version } = JSON.parse(
   fs.readFileSync(path.join(ROOT, "package.json"), "utf8"),
+);
+const { own, others } = JSON.parse(
+  fs.readFileSync(
+    path.join(ROOT, "internal", "studio", "web", "licenses.json"),
+    "utf8",
+  ),
 );
 const inMB = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
@@ -45,6 +52,10 @@ for (const {
       env: { ...process.env, CGO_ENABLED: "0", GOOS: os, GOARCH: arch },
     },
   );
+  const beside = (name, text) =>
+    fs.writeFileSync(path.join(path.dirname(file), name), text);
+  beside("LICENSE.txt", `${own}\n`);
+  beside(THIRD_PARTY, asText("Splat Studio", others));
   const program = fs.readFileSync(file);
   console.log(
     `${name.padEnd(14)} ${inMB(program.length)}, ${inMB(gzipSync(program).length)} zipped`,

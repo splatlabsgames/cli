@@ -129,6 +129,17 @@ export const reread = (at: Workspace, path: string, read: Read) =>
     return { ...file, ...read, saved: read.text };
   });
 
+/**
+ * The file was formatted. What was typed since it was saved for that stays as
+ * it is, and is saved over it.
+ */
+export const formatted = (at: Workspace, path: string, read: Read) => {
+  const file = at.files.get(path);
+  return file && isUnsaved(file)
+    ? saved(at, path, read)
+    : reread(at, path, read);
+};
+
 /** The file on the disk is taken, and what was typed here is dropped. */
 export const taken = (at: Workspace, path: string, read: Read) =>
   change(at, path, ({ id }) => ({ id, ...read, saved: read.text }));

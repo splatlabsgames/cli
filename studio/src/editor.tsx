@@ -8,6 +8,7 @@ import {
   history,
   historyKeymap,
   indentWithTab,
+  isolateHistory,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -18,7 +19,6 @@ import {
   Annotation,
   Compartment,
   EditorState,
-  Transaction,
   type StateEffect,
 } from "@codemirror/state";
 import {
@@ -30,6 +30,7 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 
+import { changesTo } from "./changes";
 import { languageOf } from "./language";
 
 const LOOK = EditorView.theme({
@@ -178,10 +179,12 @@ export function Editor(props: Props) {
     // The file has another name now, or the game has a window or none.
     if (LANGUAGE.get(view.state) !== language)
       view.dispatch({ effects: LANGUAGE.reconfigure(language) });
-    if (view.state.doc.toString() !== text)
+    const before = view.state.doc.toString();
+    if (before !== text)
+      // Undo takes it back, by itself: Format may not be what was wanted.
       view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text },
-        annotations: [fromOutside.of(true), Transaction.addToHistory.of(false)],
+        changes: changesTo(before, text),
+        annotations: [fromOutside.of(true), isolateHistory.of("full")],
       });
     if (place && place !== wentTo.current && place.path === path) {
       wentTo.current = place;

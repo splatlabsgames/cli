@@ -1,5 +1,5 @@
 /**
- * What is in the Terminal: what Run and Test told, as rows to show. There is
+ * What is in the Terminal: what Run, Test and Format told, as rows to show. There is
  * nothing of a page in here.
  */
 import type { Check, Problem, StudioEvent, Tested, Text } from "./backend";
@@ -24,7 +24,7 @@ export type Terminal = {
   gone: number;
   /** What is going on, or was last: null when nothing was. */
   run: {
-    what: "run" | "test";
+    what: "run" | "test" | "format";
     state: "going" | "asking" | "over";
     windowed: boolean;
     title: string;
@@ -53,6 +53,8 @@ export const cleared = (at: Terminal): Terminal => ({
 
 /** A path as the rest of the page has it. Windows writes "\" in its own. */
 export const pathOf = (file: string) => file.replaceAll("\\", "/");
+
+const DOING = { run: "Playing", test: "Testing", format: "Formatting" };
 
 const WHAT_IT_IS = "A test is a rule that begins with: when testing";
 
@@ -112,13 +114,9 @@ export function after(
           gone = 0;
           first = open;
           run = { what, state, windowed, title, path };
-          says(
-            what === "run"
-              ? `Playing ${title}…`
-              : `Testing ${path === undefined ? title : nameOf(path)}…`,
-          );
+          says(`${DOING[what]} ${path === undefined ? title : nameOf(path)}…`);
         } else if (run) run = { ...run, state, windowed };
-        if (state === "over" && what === "test" && event.stopped)
+        if (state === "over" && what !== "run" && event.stopped)
           says("Stopped.");
         break;
       }

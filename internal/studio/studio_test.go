@@ -386,6 +386,86 @@ func TestTests(t *testing.T) {
 	}
 }
 
+func TestFormat(t *testing.T) {
+	d := starts(t)
+	tidy := "when the game starts\n  dance\nend\n"
+	d.game("Hall", map[string]string{"game": tidy, "hero": "when I move\r\nsay \"hi\"\r\nend", "levels/hall/cat": "when I move\nsay \"hi\"\nend"})
+	said := func(is string) (lines []string) {
+		d.screens.lock.Lock()
+		defer d.screens.lock.Unlock()
+		for _, each := range d.main {
+			if each.Is == is {
+				lines = append(lines, each.Text+each.Message)
+			}
+		}
+		return lines
+	}
+	text := func(name string) string {
+		data, err := os.ReadFile(filepath.Join(d.places.Games, "Hall", filepath.FromSlash(name)+".splatscript"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	d.do("format.start", nil, nil)
+	d.refuses("format.start", nil, "Press Stop first")
+	if last := d.state(t, over); last.What != "format" || last.Code != 0.0 || last.Stopped {
+		t.Errorf("it is over as %+v", last)
+	}
+	want := []string{"Formatted hero.splatscript", "Formatted " + filepath.Join("levels", "hall", "cat.splatscript"), "Formatted 2 of 3 scripts."}
+	if got := said("line"); !slices.Equal(got, want) {
+		t.Errorf("it said %q", got)
+	}
+	if text("game") != tidy || text("hero") != "when I move\r\n  say \"hi\"\r\nend\r\n" || text("levels/hall/cat") != "when I move\n  say \"hi\"\nend\n" {
+		t.Errorf("the scripts are %q, %q and %q", text("game"), text("hero"), text("levels/hall/cat"))
+	}
+	d.clear()
+	d.do("format.start", nil, nil)
+	d.state(t, over)
+	if got := said("line"); !slices.Equal(got, []string{"All 3 scripts are formatted already."}) {
+		t.Errorf("the second time it said %q", got)
+	}
+
+	// One that can't be read doesn't keep the others from being formatted.
+	d.game("Hall", map[string]string{"game": "\xff", "hero": "when I move\nsay \"hi\"\nend"})
+	d.clear()
+	d.do("format.start", nil, nil)
+	if last := d.state(t, over); last.Code != 1.0 {
+		t.Errorf("with one that can't be read it is over as %+v", last)
+	}
+	if got := said("error"); len(got) != 1 || !strings.HasPrefix(got[0], "game.splatscript can't be read") {
+		t.Errorf("its errors are %q", got)
+	}
+	if text("hero") != "when I move\n  say \"hi\"\nend\n" {
+		t.Errorf("the hero is %q", text("hero"))
+	}
+	if len(d.windows) > 0 {
+		t.Errorf("it opened %v", d.windows)
+	}
+}
+
+func TestLicenses(t *testing.T) {
+	d := starts(t)
+	var all struct {
+		Own    string
+		Others []struct{ Name, Text string }
+	}
+	d.do("about.licenses", nil, &all)
+	if !strings.HasPrefix(all.Own, "MIT License") {
+		t.Errorf("its own is %.40q", all.Own)
+	}
+	for _, want := range []string{"react ", "react-dom ", "@codemirror/view ", "@lezer/common ", "@fortawesome/free-solid-svg-icons ", "Nunito", "github.com/crgimenes/glaze ", "github.com/tetratelabs/wazero ", "Go ", "QuickJS-ng", "wasi-libc"} {
+		if !slices.ContainsFunc(all.Others, func(each struct{ Name, Text string }) bool { return strings.HasPrefix(each.Name, want) }) {
+			t.Errorf("%s isn't there", want)
+		}
+	}
+	for _, each := range all.Others {
+		if len(each.Text) < 200 {
+			t.Errorf("the license of %s is %q", each.Name, each.Text)
+		}
+	}
+}
+
 func TestBrokenGame(t *testing.T) {
 	d := starts(t)
 	d.game("Hall", map[string]string{"game": "when the game starts\n  dance\nend\n"})
@@ -645,6 +725,10 @@ func TestPages(t *testing.T) {
 	const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src app:; style-src app: 'nonce-`
 	found := 0
 	for _, each := range all {
+		if each.Name() == "licenses.json" {
+			// The page asks for it with a call.
+			continue
+		}
 		body, kind, ok := page(site + each.Name() + "?1#2")
 		if !ok || len(body) == 0 {
 			t.Errorf("%s isn't given", each.Name())
@@ -663,7 +747,7 @@ func TestPages(t *testing.T) {
 	if found != 2 {
 		t.Errorf("there are %d pages", found)
 	}
-	for _, address := range []string{"", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", "app://other/main.js", "https://studio/main.js"} {
+	for _, address := range []string{"", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", site + "licenses.json", "app://other/main.js", "https://studio/main.js"} {
 		if body, _, ok := page(address); ok {
 			t.Errorf("%q gave %.40q", address, body)
 		}

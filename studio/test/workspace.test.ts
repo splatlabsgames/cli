@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  formatted,
   close,
   conflicted,
   EMPTY,
@@ -127,4 +128,21 @@ test("a game comes back as it was left", () => {
     ).open,
     null,
   );
+});
+
+test("what is typed while a file is formatted stays", () => {
+  const read = { text: "a\n  b\n", version: "2" };
+  const before = opened(EMPTY, "a", { text: "a\nb\n", version: "1" });
+  assert.deepEqual(formatted(before, "a", read).files.get("a"), {
+    id: 1,
+    saved: read.text,
+    ...read,
+  });
+  const typed = formatted(type(before, "a", "a\nbc\n"), "a", read);
+  const file = typed.files.get("a")!;
+  assert.equal(file.text, "a\nbc\n");
+  // It isn't saved yet, and saving it is no conflict.
+  assert.deepEqual(unsavedIn(typed), ["a"]);
+  assert.equal(file.version, "2");
+  assert.equal(formatted(before, "gone", read), before);
 });
