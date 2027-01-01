@@ -22,6 +22,7 @@ import type { Plan } from "../../host/src/folder";
 import type { Entry, Settings } from "./backend";
 import {
   canExport,
+  dropFolder,
   fileRows,
   gameRows,
   isPath,
@@ -40,6 +41,12 @@ const NEW = "?new";
 type Naming = { problem?: string } & (
   { path: string } | { folder: string; kind: "file" | "folder" }
 );
+
+/**
+ * The folder that would get a file that is held over the tree: "" for the
+ * game's own. `box` is round its rows, and that one has the whole tree.
+ */
+type Held = { folder: string; box?: { top: number; height: number } };
 
 /** Changes to the files. Each gives why it couldn't be done, if it couldn't. */
 export type Changes = {
@@ -145,8 +152,11 @@ export function FilesPanel({
   /** Something new for the game is wanted, in game view. */
   onNew: () => void;
   onMenu: (menu: MenuAt) => void;
-  /** Files were dropped here. There are none where the page doesn't get them. */
-  onDropped: (files: File[]) => void;
+  /**
+   * Files were dropped on a folder, "" for the game's own. There are none
+   * where the page doesn't get them.
+   */
+  onDropped: (files: File[], folder: string) => void;
   /** An addon or a picture is to go somewhere else too. */
   onExport: (path: string) => void;
   /** What tests a script, for its menu. */
@@ -157,8 +167,10 @@ export function FilesPanel({
   /** The path whose Delete button was pressed once. */
   const [asking, setAsking] = useState<string | null>(null);
   const [refused, setRefused] = useState("");
-  /** How many parts of the panel a dragged file is in, one in another. */
-  const [over, setOver] = useState(0);
+  /** The folder that gets what is held over the tree, and where it shows. */
+  const [held, setHeld] = useState<Held | null>(null);
+  /** How many parts of the tree a dragged file is in, one in another. */
+  const over = useRef(0);
   const treeRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
   const hideRef = useRef<HTMLButtonElement>(null);
@@ -190,8 +202,11 @@ export function FilesPanel({
     : entry.kind === "folder"
       ? entry.path
       : folderOf(entry.path);
-  const drawn = items(rows, unsaved);
   const isNew = naming !== null && "kind" in naming;
+  const named = items(rows, unsaved);
+  const drawn = isNew
+    ? withNew(named, naming.folder || TOP, naming.kind === "folder")
+    : named;
   const isSure = entry !== undefined && asking === entry.path;
 
   const pick = (id: string) => {
@@ -289,24 +304,56 @@ export function FilesPanel({
   };
 
   const isFile = ({ dataTransfer: { types } }: DragEvent) => hasFiles(types);
+  /** The folder that would get what is over the tree, and where it shows. */
+  const heldAt = ({ currentTarget: tree, target }: DragEvent): Held => {
+    // The tree draws its rows in this order.
+    const nodes = [...tree.querySelectorAll('[role="treeitem"]')];
+    const shown = showing(drawn, open);
+    const row = (target as Element).closest('[role="treeitem"]');
+    const folder =
+      dropFolder(drawn, row ? shown[nodes.indexOf(row)]?.id : undefined) ?? "";
+    const at = shown.findIndex(({ id }) => id === folder);
+    const first = nodes[at];
+    if (!first) return { folder };
+    const last = nodes[at + showing([shown[at]!], open).length - 1] ?? first;
+    const { top } = first.getBoundingClientRect();
+    return {
+      folder,
+      box: {
+        top: top - tree.getBoundingClientRect().top + tree.scrollTop,
+        height: last.getBoundingClientRect().bottom - top,
+      },
+    };
+  };
   const dropping = {
     onDragEnter: (event: DragEvent) => {
-      if (isFile(event)) setOver((now) => now + 1);
+      if (isFile(event)) over.current += 1;
     },
     onDragLeave: (event: DragEvent) => {
-      if (isFile(event)) setOver((now) => Math.max(0, now - 1));
+      if (!isFile(event)) return;
+      over.current = Math.max(0, over.current - 1);
+      if (!over.current) setHeld(null);
     },
     onDragOver: (event: DragEvent) => {
       if (!isFile(event)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
+      const next = heldAt(event);
+      setHeld((now) =>
+        now?.folder === next.folder &&
+        now.box?.top === next.box?.top &&
+        now.box?.height === next.box?.height
+          ? now
+          : next,
+      );
     },
     onDrop: (event: DragEvent) => {
       event.preventDefault();
-      setOver(0);
+      over.current = 0;
+      setHeld(null);
       if (!isFile(event)) return;
       setRefused("");
-      onDropped([...event.dataTransfer.files]);
+      onDropped([...event.dataTransfer.files], heldAt(event).folder);
     },
   };
 
@@ -336,12 +383,7 @@ export function FilesPanel({
       </div>
     );
   return (
-    <section
-      className="splat-drawer splat-studio-files"
-      aria-label="Files"
-      data-over={over > 0 ? "" : undefined}
-      {...dropping}
-    >
+    <section className="splat-drawer splat-studio-files" aria-label="Files">
       <header className="splat-drawer-header">
         <button
           ref={hideRef}
@@ -377,31 +419,41 @@ export function FilesPanel({
             Files
           </Button>
         </div>
-        <div
-          ref={treeRef}
-          className="splat-studio-tree"
-          onContextMenu={onContextMenu}
-        >
-          <Tree
-            label={isFiles ? "Folders and files" : "The parts of the game"}
-            items={
-              isNew
-                ? withNew(drawn, naming.folder || TOP, naming.kind === "folder")
-                : drawn
-            }
-            open={open}
-            picked={picked}
-            naming={
-              naming && {
-                id: "path" in naming ? naming.path : NEW,
-                problem: naming.problem,
+        <div className="splat-studio-tree-room">
+          <div
+            ref={treeRef}
+            className="splat-studio-tree"
+            data-over={held && !held.box ? "" : undefined}
+            onContextMenu={onContextMenu}
+            {...dropping}
+          >
+            <Tree
+              label={isFiles ? "Folders and files" : "The parts of the game"}
+              items={drawn}
+              open={open}
+              picked={picked}
+              naming={
+                naming && {
+                  id: "path" in naming ? naming.path : NEW,
+                  problem: naming.problem,
+                }
               }
-            }
-            onTurn={onTurn}
-            onPick={pick}
-            onName={(_, typed) => void name(typed)}
-            onStopNaming={() => setNaming(null)}
-          />
+              onTurn={onTurn}
+              onPick={pick}
+              onName={(_, typed) => void name(typed)}
+              onStopNaming={() => setNaming(null)}
+            />
+            {held?.box ? (
+              <div className="splat-studio-drop" style={held.box} />
+            ) : null}
+          </div>
+          {held ? (
+            <p className="splat-studio-drop-name">
+              {held.folder
+                ? `Put it in ${held.folder}`
+                : "Put it in the game's folder"}
+            </p>
+          ) : null}
         </div>
         {/* Over the buttons, which so stay under the pointer: Delete is pressed
             twice. */}

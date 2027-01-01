@@ -654,7 +654,7 @@ func TestGamesAndSettings(t *testing.T) {
 	d.do("session.keep", keep, nil)
 	keep["game"], keep["unsaved"] = "Another", object{}
 	d.do("session.keep", keep, nil)
-	d.do("settings.set", object{"view": "file", "terminalShare": 7, "sideWidth": 260, "filesWidth": 9}, nil)
+	d.do("settings.set", object{"view": "file", "terminalShare": 7, "buildShare": 0.5, "sideWidth": 260, "filesWidth": 9}, nil)
 
 	d.picked = filepath.Join(t.TempDir(), "Mine")
 	os.MkdirAll(filepath.Join(d.picked, "levels"), 0o755)
@@ -678,7 +678,7 @@ func TestGamesAndSettings(t *testing.T) {
 	next := again(t, d.places)
 	var start booted
 	next.do("boot", nil, &start)
-	if start.Settings.View != "file" || start.Settings.TerminalShare != usualShare || start.Settings.SideWidth != 260 || start.Settings.FilesWidth != usualFiles || start.Game == nil || start.Game.Name != "Cheese Cellar" ||
+	if start.Settings.View != "file" || start.Settings.TerminalShare != usualShare || start.Settings.BuildShare != 0.5 || start.Settings.SideWidth != 260 || start.Settings.FilesWidth != usualFiles || start.Game == nil || start.Game.Name != "Cheese Cellar" ||
 		start.Game.Recovery == nil || start.Game.Recovery.Unsaved["hero.splatscript"] != "<mine>" || start.Name != Name {
 		t.Errorf("it starts as %+v", start)
 	}
@@ -691,7 +691,7 @@ func TestGamesAndSettings(t *testing.T) {
 	os.WriteFile(filepath.Join(d.places.Config, "settings.json"), []byte("{"), 0o644)
 	next = again(t, d.places)
 	start = booted{}
-	if next.do("boot", nil, &start); start.Settings.View != "game" || start.Game != nil || start.Problem != "" {
+	if next.do("boot", nil, &start); start.Settings.View != "game" || start.Settings.BuildShare != usualBuild || start.Game != nil || start.Problem != "" {
 		t.Errorf("it starts as %+v", start)
 	}
 	os.WriteFile(filepath.Join(d.places.Config, "recovery", "Cheese Cellar.json"), []byte("]"), 0o644)

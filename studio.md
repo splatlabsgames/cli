@@ -108,10 +108,10 @@ wins.
 │  Hero        │  4  when I am beaten                                           │
 │ ▾ Levels     │  5    say "Squeak."                                            │
 │   ▾ cellar   │ ═══════════════════════ drag to resize ═══════════════════════ │
-│      The level│ Terminal                                            [Clear]   │
-│      lamp    │  Testing Cheese Cellar…                                        │
-│      rat king│  rat king   passed  squeaks when beaten                        │
-│  [New]       │  2 tests: 2 passed                                             │
+│      The level│ Terminal                     [Clear] ║ Build          1 error │
+│      lamp    │  Testing Cheese Cellar…               ║  levels/cellar/lamp.s… │
+│      rat king│  rat king   passed  squeaks when beat…║  Close this when block │
+│  [New]       │  2 tests: 2 passed                    ║  with its own end.     │
 └──────────────┴────────────────────────────────────────────────────────────────┘
 ```
 
@@ -128,6 +128,9 @@ wins.
 - **The Terminal panel** under the editor, split from it by a bar that can be dragged
   (like VS Code's panel). It is output only: it has no command line. It shows the
   output of Run and Test, what a game's scripts log, and errors.
+- **The Build panel** on the right of the Terminal, with a bar between them that can be
+  dragged. It shows what is wrong with the game as it is now, before anyone presses Run
+  (see "The Build panel").
 - **A game is played in a window of its own**, never in a panel of Studio:
   - A **text game** (no `window.splatscript`) is played in a floating **play
     window**: what the game says, then a "Type your answer" box with a Send button.
@@ -316,17 +319,18 @@ Window                   window.splatscript        (only if the game has one)
 What each new script starts with (**Tried:** all pass `splat check` and
 `splat format --check`; `<Name>` is what the kid typed):
 
-| Made   | Starts with                                                                                           |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| Level  | `my name = "<Name>"`, a blank line, `when any {Heroes} enters` / `  say "You are in <Name>."` / `end` |
-| Thing  | `my name = "<Name>"`, a blank line, `when the {Hero} looks at me` / `  say "You see <Name>."` / `end` |
-| Family | an empty file                                                                                         |
-| Helper | an empty file                                                                                         |
-| Hero   | `my health = 5`                                                                                       |
-| Window | `my title = "<game's name>"` / `my columns = 16` / `my rows = 12`                                     |
+| Made   | Starts with                                                                                                                             |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Level  | `my name = "<Name>"`, a blank line, `when any {Heroes} enters` / `  say "You are in <Name>."` / `end`                                   |
+| Thing  | `my name = "<Name>"`, its cell in a game with a window, a blank line, `when the {Hero} looks at me` / `  say "You see <Name>."` / `end` |
+| Family | an empty file                                                                                                                           |
+| Helper | an empty file                                                                                                                           |
+| Hero   | `my health = 5`                                                                                                                         |
+| Window | `my title = "<game's name>"` / `my columns = 16` / `my rows = 12`                                                                       |
 
 Each file ends with one newline. A new level is not joined to the others: the kid
-writes `I lead to the {…}` or `play the {…}` themselves.
+writes `I lead to the {…}` or `play the {…}` themselves. In a game with a window, a new
+thing has `my column` and `my row` under its name: the first empty cell of its level.
 
 **How the tree is made (Tried).** Don't write the rules for what a file means a
 second time. `host/src/folder.ts` has them in `planFolder`, which "goes by their
@@ -396,18 +400,19 @@ tab, shows a menu with **Test**. It tests only that script.
 
 **Decided:** an addon that Splat Labs exported, a `.addon` file, gets in the open game
 in two ways: the **Import** button, which opens the system's file dialog, and dropping
-the file on the Files panel. The rest of this section is how it is built. A
+the file on a folder in the Files panel. The rest of this section is how it is built. A
 game can show one from any of its folders: see "Pictures and addons anywhere in the game".
 
 - The same button and the same drop take a picture: see "Images". The file dialog
   offers `.addon` files and pictures. What was picked or dropped is told apart by how
   its bytes begin, not by its name: a zip is an addon, and a PNG, a JPEG or a WebP is
   a picture. Anything else is refused, and the bar over the editor says so.
-- It stays one file, `addons/<name>.addon`, with the same bytes, by the same code as
+- It stays one file, `<name>.addon`, with the same bytes, by the same code as
   `splat import` (`internal/addon`). The name is the file's own, made safe. A bad one isn't imported, and the bar over the editor says why.
-- The whole Files panel takes a drop, and is outlined while a file is over it. Several
-  files are imported one after another. A drop anywhere else does nothing.
-- When the game has an addon of that name, a box asks: **Replace it**, **Keep both**
+- The button puts it in `addons/`, and a drop in the folder it is dropped on: see
+  "Dropping files". Several files are imported one after another. A drop anywhere else
+  does nothing.
+- When that folder has an addon of that name, a box asks: **Replace it**, **Keep both**
   (the new one is `my-hero-2.addon`) or **Cancel**. One that is replaced goes to the trash.
 - Afterwards the Files panel opens if it was put away, the addon's row is picked, and a
   line over the panel's buttons says where it went.
@@ -420,14 +425,15 @@ game can show one from any of its folders: see "Pictures and addons anywhere in 
 ### Images
 
 **Built.** A picture of the kid's own gets in the open game as an addon does: the
-**Import** button, or a drop on the Files panel. It stays a picture, and is never made
-into an addon.
+**Import** button, or a drop on a folder in the Files panel. It stays a picture, and is
+never made into an addon.
 
-- It goes in `images/`, which is made when it isn't there (`internal/files/image.go`).
+- The button puts it in `images/`, which is made when it isn't there
+  (`internal/files/image.go`). A drop puts it in the folder it is dropped on.
   A picture is a PNG, a JPEG or a WebP, of 4 MB at most. An SVG or a GIF is refused.
 - Its name is made safe: small letters, digits and `-`. Its ending is what its bytes
   say, so a JPEG called `cat.png` is kept as `cat.jpg`.
-- When the game has a picture of that name, the same box asks: **Replace it**, **Keep
+- When that folder has a picture of that name, the same box asks: **Replace it**, **Keep
   both** (the new one is `tree-2.png`) or **Cancel**. One that is replaced goes to the
   trash.
 - Game view shows the game's pictures in a group, **Images**, whatever folder they are in.
@@ -543,7 +549,31 @@ in `studio/src/addon-view.tsx`. Nothing in it changes the addon.
 - When a text game is over, its play window stays, shows how it ended, and has a
   **Play again** button. The next Run uses the same window.
 - A failed test line in the Terminal can be clicked: it opens the file at that line.
-  So can a problem (`file:line`).
+  So can a problem (`file:line`), in the Terminal and in Build. A problem with no line,
+  like one in a `level.json`, opens its file as a click in the Files panel does. Every
+  script, text file and addon of the game can be opened that way.
+
+### The Build panel
+
+**Decided** (2027-01-01): what is wrong with a game shows as soon as it happens, in a
+panel of its own on the right of the Terminal, with a bar between the two. Studio keeps
+checking the game by itself, behind the scenes.
+
+**Proposed:**
+
+- Its name, "Build". It has 40% of the width until the bar is moved (`buildShare`).
+- It is what `splat check` finds. Nothing is run, and nothing is saved for it: what is
+  typed and not saved takes the place of what is on the disk (`Script.Instead`).
+- A check begins when a game is opened, and 0.4 seconds after the last change: something
+  typed, a map or a form, or files that may have changed (they were listed again, as after
+  an import, or when the window is used again). One goes on at a time. `build.ts` sees to
+  that.
+- The last problems stay while the next check goes on. The bar says "Checking…" then, and
+  always how many there are: "2 errors, 1 warning", or "No problems". Errors come first.
+- The check is in Studio's own process, as the check of an imported addon is. It only reads
+  scripts, with the engine's limits on memory and time. A game still runs in a child.
+- The Terminal doesn't change: Run still lists the errors that stop it there.
+- No marks on tabs or in the Files panel, and none in the editor.
 
 ### How a run works
 
@@ -850,34 +880,35 @@ Go → page: `studioEvents(batch)`, a function the page defines.
 
 Calls of the main window:
 
-| Call             | Payload                                   | Value                                                                                                              |
-| ---------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `boot`           |                                           | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
-| `events.got`     |                                           | the page has shown the last batch                                                                                  |
-| `games.list`     |                                           | `[{name, hasWindow, changed}]`, newest change first                                                                |
-| `games.new`      | `{name}`                                  | the game, opened                                                                                                   |
-| `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                               |
-| `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
-| `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
-| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                                     |
-| `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
-| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                                     |
-| `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                                     |
-| `export.choose`  | `{path}`                                  | where it went, `{name, folder}`, or `{cancelled:true}`. Go shows the dialog for saving.                            |
-| `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
-| `files.read`     | `{path}`                                  | `{text, version}`; for an addon, its `addon.json`                                                                  |
-| `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
-| `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
-| `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                                  |
-| `files.mkdir`    | `{path}`                                  |                                                                                                                    |
-| `files.rename`   | `{from, to}`                              |                                                                                                                    |
-| `files.delete`   | `{path}`                                  | (to the trash)                                                                                                     |
-| `session.keep`   | `{game, tabs, open, unsaved, versions}`   |                                                                                                                    |
-| `settings.set`   | any of `{view, filesShut, terminalShare}` |                                                                                                                    |
-| `run.start`      |                                           |                                                                                                                    |
-| `test.start`     | `{path?}`                                 |                                                                                                                    |
-| `run.stop`       |                                           |                                                                                                                    |
-| `run.showAnswer` |                                           | brings the answer window back                                                                                      |
+| Call             | Payload                                 | Value                                                                                                              |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `boot`           |                                         | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
+| `events.got`     |                                         | the page has shown the last batch                                                                                  |
+| `games.list`     |                                         | `[{name, hasWindow, changed}]`, newest change first                                                                |
+| `games.new`      | `{name}`                                | the game, opened                                                                                                   |
+| `games.open`     | `{name}`                                | the game, opened: `{name, entries, more, recovery?}`                                                               |
+| `games.add`      |                                         | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
+| `import.choose`  |                                         | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
+| `import.drop`    | `{game, folder, name, data}`            | the same, for a file dropped on `folder`, `""` for the game's own; `data` is base64                                |
+| `import.dropped` |                                         | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
+| `import.take`    | `{game, folder, at}`                    | as `import.drop`, for one of those, by its place in the list                                                       |
+| `import.settle`  | `{how}`: `replace`, `both`, `cancel`    | the same, for the addon or the picture that waits because its name was `taken`                                     |
+| `export.choose`  | `{path}`                                | where it went, `{name, folder}`, or `{cancelled:true}`. Go shows the dialog for saving.                            |
+| `files.list`     |                                         | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
+| `files.read`     | `{path}`                                | `{text, version}`; for an addon, its `addon.json`                                                                  |
+| `files.sound`    | `{path}`                                | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
+| `files.write`    | `{path, text, version?}`                | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
+| `files.create`   | `{path, text}`                          | `{version}`; fails if it is there                                                                                  |
+| `files.mkdir`    | `{path}`                                |                                                                                                                    |
+| `files.rename`   | `{from, to}`                            |                                                                                                                    |
+| `files.delete`   | `{path}`                                | (to the trash)                                                                                                     |
+| `session.keep`   | `{game, tabs, open, unsaved, versions}` |                                                                                                                    |
+| `check.game`     | `{game, unsaved}`                       | `{problems, error?}`: each as `splat run --json` has it, with its file as a path in the game                       |
+| `settings.set`   | any of the settings                     |                                                                                                                    |
+| `run.start`      |                                         |                                                                                                                    |
+| `test.start`     | `{path?}`                               |                                                                                                                    |
+| `run.stop`       |                                         |                                                                                                                    |
+| `run.showAnswer` |                                         | brings the answer window back                                                                                      |
 
 Calls of the play window (text game) and the answer window: `play.boot` →
 `{mode:"text"|"answer", title, epoch, events}`; `events.got`; `play.answer {text}`;
@@ -993,8 +1024,13 @@ draw correctly from `app://` under the policy above.
 | `settings.ts`            | the settings at the top of a script: read one, rewrite one              | `node --test`   |
 | `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
+| `build.ts`               | when the game is checked, and the words for how it is                   | `node --test`   |
+| `build-panel.tsx`        | the Build panel                                                         | the real app    |
+| `problem-row.tsx`        | a problem, and words that open a file, for both of those                | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
-| `import-dialog.tsx`      | what to do with an addon or a picture whose name the game has           | the real app    |
+| `import-dialog.tsx`      | what to do with an addon or a picture whose name is taken               | the real app    |
+| `map-pictures.ts`        | which picture a thing has on the map, and what is written for one       | `node --test`   |
+| `renamed.ts`             | what scripts and maps have to say once a file is renamed                | `node --test`   |
 | `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
 | `play.tsx`               | the play window and the answer window                                   | the real app    |
@@ -1258,9 +1294,11 @@ Nobody has run Studio on either. Whoever does should check, and write down:
     about the web view's folder (they use different folders: `%APPDATA%\splat-studio.exe-schemes`
     and `%APPDATA%\splat-studio.exe`).
 11. Windows: the web view asks for WebView2. Say what a computer without it shows.
-12. Import an addon with the button, and drop one on the Files panel. The panel is
-    outlined while the file is over it. Drop one on the editor: nothing happens. Do
-    both with a picture too.
+12. Import an addon with the button. Then drop one on each of these in file view: a
+    folder, a script in a folder, a shut folder, the top row, and the empty space under the
+    tree. Each time the outline and the line over the buttons show where it will go, and it
+    goes there. In game view, drop one on a level, and on a group. Drop one on the panel's
+    header, on its buttons and on the editor: nothing happens. Do it with a picture too.
 13. Export a picture and an addon, also over a file that is there: the dialog asks first.
     Type a name without its ending: it is added.
 
@@ -1397,17 +1435,39 @@ shows the level as the game's window draws it, beside boxes of what can be put o
     drag is one change. Picking it again lets go of it.
   - **Images**: the **Image** button, and a list of the images on the level. See
     "Images on a map", below.
-  - **Things**: drag an addon or a picture onto the map. It asks "What is it called?", and makes
-    the thing's script with `my name`, `my picture`, `my column`, `my row` and the
-    usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
-    its `my column` and `my row`. Pressing it twice opens its script.
+- **Every script in a level's folder is on its map** (**Decided**, 2027-01-01). Adding a
+  `.splatscript` is what puts a thing there, and a script is never in a box. (There was a
+  **Things** box, where dragging a picture onto the map made a thing, with a list, "Not on
+  the map". Both are gone.)
+  - **A thing whose script doesn't say where it is is in the first empty cell**
+    (**Decided**), in the game too. `host/src/places.ts` has the rule for both, so they
+    show the same. Nothing is written in the script until the thing is dragged. So it can
+    be in another cell when something else takes its cell, or leaves one before it.
+  - **Things are always there to press** (**Decided**), whichever box was last pressed in:
+    a press picks one, a drag moves it and rewrites its `my column` and `my row`, and two
+    presses open its script. Not while a picture is picked to paint with or to put down,
+    while Erase is on, or while the hero's start is being moved.
+  - **New makes a thing** (**Decided**), with the first empty cell written in its script.
+    Its picture is the one beside its script, or is picked with **Its picture**.
+  - **Proposed**, chosen while building:
+    - Scenery that is `on top` is in the way of a thing, and so is the hero's start. The
+      ground and images aren't. Things take their cells by name. When no cell is empty, a
+      thing is on the scenery, and in a full level it is in the top left cell.
+    - With only a column or only a row, it is in the first empty cell of that. What a
+      thing leaves out, its family may say.
+    - A level with no `level.json` is as big as the window, in the game as on the map.
+    - On the map of the level it is made for, a new thing is picked and the map stays
+      open. Anywhere else New opens its script, as for all it makes.
+    - A thing is over the images, so a press picks it before an image, but for the marks
+      on the corners of the picked image.
+    - Escape lets go of a thing, or of what was picked to paint with.
 - **A press on the map is for the box that was last pressed in** (**Decided**). No box
   shows that it is the one: what shows is the picture that is picked in it, which has
   a gold edge (**Decided**; a gold ring round the whole box was built first, and taken
   out). So only one picture is picked at a time: pressing in another box, or Erase,
   lets go of what was picked. Opening a box is a press in it. Shutting the box that
-  presses are for leaves none, and a press on the map then says "Open Scenery, Images
-  or Things first."
+  presses are for leaves none, and a press on an empty cell then says "Open Scenery or
+  Images first." A thing stays picked in another box, until something else is.
 - **What is picked has its settings in a box of their own, Settings, over the other
   boxes** (**Decided**). It is only there when what is picked has settings:
   - **Something to paint with:** "It goes" **On the ground** or **On top**.
@@ -1462,9 +1522,9 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   - One whose file the game doesn't have shows as a "?", as a cell or a thing does.
   - After an import the map asks for its pictures again, so one that was replaced
     shows as it is now.
-- A thing whose script works its place out (`my column = @x`), or has none, is
-  listed under **Not on the map**. One with no place is put in a cell by picking it
-  and pressing the cell. One that works it out can't be moved here.
+- A thing whose script works its place out (`my column = @x`), or puts it outside the
+  level, can't be shown in a cell. A line under the map says which, and why
+  (**Decided**; the words are in `studio/src/not-on-map.ts`).
 - **The row is there before the file is.** A level with no `level.json` opens as an
   empty map of the window's size, and the file is made when the map is first saved
   (`begun` in `workspace.ts`).
@@ -1472,17 +1532,17 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   dashed line, and the rest is darker.
 - **With the keyboard:** the arrow keys move a cursor over the cells, Enter or Space
   presses the cell, and Delete erases the cell's uppermost scenery. With Erase pressed,
-  Enter erases as a press does. In Things, Enter on a thing picks
+  Enter erases as a press does. In any box, Enter on a thing picks
   it up, the arrows carry it, and Enter puts it down. In Images, Enter picks the
   image under the cursor, the arrows move it by a quarter of a cell (a whole one with
   Shift), `+` and `-` resize it, `[` and `]` turn it by 15 degrees, Delete takes it
   off, and Escape lets go. A picture from the box goes with the cursor, and Enter
-  puts it down. "In Things" and "In Images" mean that box was the last one pressed in. Under the map
+  puts it down. "In Images" means that box was the last one pressed in. Under the map
   a line says what is in the cell, or what is picked.
 - **Every change goes through the open files** (`workspace.ts`): it shows a dot, is
   kept as unsaved work is, and Save and Run write it. A thing's script that the map
   changed is unsaved without a tab (`loaded`), and Save on a map saves it too.
-  Making a thing writes its file at once, as New does.
+  New writes a thing's file at once.
 - **Undo and Redo** on a map are its own (`changeMap` and `stepMap` in `shell.tsx`),
   as one change can be in two files. Each takes back or does one change, and both
   forget what was done when something else changed those files since.
@@ -1501,9 +1561,8 @@ view".)
 
 ### Pictures and addons anywhere in the game
 
-**Steps 1 to 3 are built, and step 4 isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
-replaces parts of "Addons", "Images", "An addon's view" and "The level editor". Until a
-step below is built, those sections say how the program works.
+**Built.** Planned and built on 2027-01-01. It changed `splat` as much as Studio, and
+replaces parts of "Addons", "Images", "An addon's view" and "The level editor".
 
 **The problem.** All of a game's addons have to be in `addons/`, and all its pictures in
 `images/`. That gets hard to find your way in as a game grows. And a thing whose script
@@ -1659,9 +1718,13 @@ The details are **Proposed**:
   `import.take` get a `folder`, `""` for the root. Go checks it as any path from the page,
   and refuses one that isn't there any more. What waits for **Replace it** or **Keep
   both** remembers its folder.
-- On Linux the page hears of the drag and the drop, and only the files come from Go. So
-  the folder should be worked out the same way on every system. That the web view there
-  says which row the pointer is over is **not tried yet**: try it first.
+- On Linux the page hears of the drag and the drop, and only the files come from Go. The
+  web view there says which row the pointer is over (**Tried**), so the folder is worked
+  out the same way on every system.
+- The outline of a folder is round its row and every row in it that shows, also those of a
+  folder inside it. The root's is round the whole tree.
+- The line that names the folder is over the last rows of the tree, and not under them: the
+  rows would move under the pointer.
 - Which folder a row stands for is a function in `studio/src/game-tree.ts`, tested without
   a page.
 
@@ -1683,13 +1746,12 @@ The details are **Proposed**:
   one, or put gnome.png beside its script." For a file that isn't there, it gives the
   words of `splat`'s problem.
   - The line under the map says it for the cell that was pressed last, or the cursor is in:
-    for a thing, the hero, an image and scenery. A thing that is in no cell has it while
-    it is picked.
+    for a thing, the hero, an image and scenery.
 - **Proposed**, chosen while building: for a thing whose family has a picture, the box has
   **Its family's** and not **The one beside its script**, as that is what shows when the
   line is gone. The button has under it what the picture is now, and where it comes from.
   Save on a map saves the hero's script too, as it can be changed there.
-- **The Things part** has the game's pictures as well as its addons. So has **Scenery**.
+- **Scenery** has the game's pictures as well as its addons.
 - **What Studio writes:** the path from the script's or the level's folder, with its
   ending, so the kid never has to type a `../`. For a file right beside the script that is
   only its name: `gnome.png`.
@@ -1700,6 +1762,21 @@ The details are **Proposed**:
   go through the open files, as the map's do.
   - Renaming outside Studio changes nothing in the scripts. `splat check` then says what
     isn't found.
+  - **Proposed**, chosen while building (`studio/src/renamed.ts`):
+    - A file that had nothing unsaved is saved at once, as the rename is on the disk at
+      once too. One with something unsaved gets the new path in what is typed, and is the
+      kid's to save.
+    - A line over the panel's buttons says which file was changed, or how many were. The
+      bar over the editor says what couldn't be written, such as a path that is too long.
+    - The paths in rules are rewritten too, and the words that a rule compares `my picture`
+      with. So are `my icon` and the paths in each `level.json`, which is then written
+      as the level editor writes it. `{Gnome}'s picture == "hat.png"` in another's script
+      isn't.
+    - Undo on the map begins anew after such a rename: an older step would bring back a
+      path that leads nowhere.
+    - A picture that is given the name of a script with no picture becomes that thing's
+      picture. That is how a kid gives it one.
+    - The names of levels and families in scripts, like `{den}`, are the kid's to change.
 
 #### Order to build in
 
@@ -1726,21 +1803,21 @@ release has addon folders or an `images` list that only looks in `images/`.
    - **Tests:** every row of the table and every rule under it. Two levels that each have
      a `gnome.png` beside a `gnome.splatscript`, each showing its own. A name alone whose
      file is only in another folder is an error.
-3. **The map. Built (2027-01-01).** "Its picture", the "?" line, and pictures in Things and
+3. **The map. Built (2027-01-01).** "Its picture", the "?" line, and pictures in
    Scenery. Which picture a thing has, and what is written for one, is in
    `studio/src/map-pictures.ts`.
    - **Tests:** `studio/test` for the path that is written for a file beside the script, in another
      folder, and in the game's own.
      **By hand:** put `gnome.png` beside a script that is a "?", and it shows on the map
      and in the game.
-4. **Dropping on a folder, and renaming.** Until this step, a drop does what the Import
-   button does.
+4. **Dropping on a folder, and renaming. Built (2027-01-01).** The drop was tried by hand
+   on Linux only.
    - **Tests:** the folder of every kind of row, in both views. Rename a picture, a script
      and a folder that has both, and every thing looks the same before and after.
    - **By hand, on each system:** drop a file on a folder, on a script in a folder, on a
      shut folder, on the top row and on the empty space. Each time the outline shows where
      it will go, and it goes there. A drop on the panel's header or buttons does nothing.
-     Change the item about dropping in "The hand test on a Mac and on Windows" to this.
+     It is an item of "The hand test on a Mac and on Windows".
 
 Games that were made before this, Sean's own included, need their addons imported again.
 In them `my picture = "goblin"` and a `level.json` with `"grass"` or `"tree.png"` need

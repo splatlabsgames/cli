@@ -9,7 +9,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/scripts"
 )
 
-// Script lists the problems of the script at a path, or of the game in the
+// Path lists the problems of the script at a path, or of the game in the
 // folder there. It gives the exit code: 1 when it can't run.
 func Path(out *screen.Screen, path string, disable []string) int {
 	script, err := scripts.Open(path, disable)
@@ -17,18 +17,9 @@ func Path(out *screen.Screen, path string, disable []string) int {
 		return scripts.Fail(out, err)
 	}
 	defer script.Close()
-	host, err := engine.New()
+	problems, err := Problems(script)
 	if err != nil {
 		return scripts.Fail(out, err)
-	}
-	defer host.Close()
-	answer, err := script.Send(host.Check)
-	if err != nil {
-		return scripts.Fail(out, err)
-	}
-	problems := script.Real(answer.Problems)
-	if script.IsGame() {
-		problems = append(problems, addon.InGame(host, script.Folder, script.Start.Folder)...)
 	}
 	script.Show(out, problems)
 	for _, problem := range problems {
@@ -40,4 +31,22 @@ func Path(out *screen.Screen, path string, disable []string) int {
 		out.Say("No problems found.")
 	}
 	return 0
+}
+
+// Problems gives all that is wrong with a script or a game that was opened.
+func Problems(script *scripts.Script) ([]engine.Problem, error) {
+	host, err := engine.New()
+	if err != nil {
+		return nil, err
+	}
+	defer host.Close()
+	answer, err := script.Send(host.Check)
+	if err != nil {
+		return nil, err
+	}
+	problems := script.Real(answer.Problems)
+	if script.IsGame() {
+		problems = append(problems, addon.InGame(host, script.Folder, script.Start.Folder)...)
+	}
+	return problems, nil
 }

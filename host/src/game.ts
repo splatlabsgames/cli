@@ -566,6 +566,7 @@ function play(
   function left(ref: string): boolean {
     return ref !== HERO && world.bodies[ref]?.gone === true;
   }
+  if (testing && world.level !== undefined) putThings(world.level);
   // A game kept before they rested.
   for (const ref of Object.keys(world.bodies)) if (left(ref)) stage.rest(ref);
 
@@ -637,6 +638,17 @@ function play(
     stirred = true;
   }
 
+  /**
+   * Puts each thing of a level whose script doesn't say where it is in the
+   * cell it has on the map, before it starts.
+   */
+  function putThings(ref: string): void {
+    for (const thing of levelOf(ref).things) {
+      const cell = options.drawn?.cells.get(thing.ref);
+      if (cell) Object.assign(bodyOf(world, thing.ref), cell);
+    }
+  }
+
   /** The hero goes to `world.next`. The level left stays as it is. */
   function goTo(ref: string): void {
     delete world.next;
@@ -650,6 +662,7 @@ function play(
         if (!left(one.ref)) stage.wake(one.ref);
     } else {
       world.been.push({ ref });
+      putThings(ref);
       stage.add(castOf(levelOf(ref)));
     }
     world.phase = back?.things ? "things" : "level";

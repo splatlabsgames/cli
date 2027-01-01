@@ -50,6 +50,9 @@ what was decided and why.
 - It plays and tests a game by starting itself with `--splat-child`, which is the
   `splat` command, and reads its `--json`. So a game that goes wrong can't take the
   editor with it, and the end of the pipe stops the game, also when Studio is killed.
+- It also checks the open game all the time, for its Build panel, with what isn't saved
+  yet (`internal/studio/check.go`, `studio/src/build.ts`). That is `splat check` in
+  Studio's own process, as nothing is run.
 
 To try it without touching your own games, give it two other folders.
 `SPLAT_STUDIO_DEBUG=1` turns the web view's inspector on:
@@ -76,8 +79,8 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   `internal/files/addon.go` opens: it puts one in a game, and reads a file in one. Everywhere
   else such a file has a path, as if the addon were a folder:
   `addons/hammer.addon/swing.png`. Addons and pictures can be in any folder of a game. An
-  imported picture is put in its `images` folder by `internal/files/image.go`. What a file is, is told by how its bytes begin,
-  and never by its name.
+  imported picture is put there by `internal/files/image.go`: in `images`, or in the folder it was
+  dropped on. What a file is, is told by how its bytes begin, and never by its name.
 - **What an addon is isn't here either.** `host/src/addon.ts` asks
   [`addon-format`](https://github.com/splatlabsgames/addon-format), which Splat Labs
   writes addons with. `internal/addon` joins the two halves, for `splat import` and for
@@ -99,7 +102,8 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **What a window draws is worked out in the host,** before the game starts:
   `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the
   addon or the picture that each script and level names. `host/src/picture-path.ts` says
-  which file some words are, and Studio's map asks it too (`studio/src/map-pictures.ts`). Go only reads the files
+  which file some words are, and Studio's map asks it too (`studio/src/map-pictures.ts`). When
+  Studio renames a file, `studio/src/renamed.ts` writes the paths that led to it anew. Go only reads the files
   (`internal/files/looks.go`), and gives the page each picture whole, as an address
   that begins `data:`. The page never gets a file's place on the disk.
 - **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's
@@ -109,7 +113,7 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   (`keys_linux.go`). GTK 4 would open a menu of its own for it, over the page's.
 - **On Linux a page isn't told which files were dropped on it.** WebKitGTK keeps them
   from every page since 2.50.3. So `drop_linux.go` reads them from GTK 4, and the page
-  only says that something was dropped.
+  only says that something was dropped, and on which folder.
 - **On Linux the program ends a drop that WebKit can't.** WebKitGTK ends a drop with
   every action the other program offers, and GTK takes only one. Where several are
   offered, as on X11, the drop never ended, and the other program left its picture of

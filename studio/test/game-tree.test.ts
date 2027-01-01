@@ -5,6 +5,7 @@ import type { Entry } from "../src/backend";
 import {
   around,
   canExport,
+  dropFolder,
   fileRows,
   gameRows,
   isAddon,
@@ -145,6 +146,67 @@ test("game view has the game's own pictures", () => {
   assert.deepEqual(around(rows, "images/tree.png"), ["?images"]);
   assert.equal(rows[1]!.items![0]!.kind, "picture");
   assert.ok(openAtFirst(planOf(some), some).has("?images"));
+});
+
+test("a row stands for the folder that a dropped file goes in", () => {
+  const some = entries(
+    "addons",
+    "addons/hammer.addon",
+    "families",
+    "families/goblins.splatscript",
+    "game.splatscript",
+    "levels",
+    "levels/den",
+    "levels/den/deep",
+    "levels/den/deep/note.txt",
+    "levels/den/gnome.png",
+    "levels/den/gnome.splatscript",
+    "levels/den/level.splatscript",
+    "levels/empty",
+    "maths.splatscript",
+    "window.splatscript",
+  );
+  const files = fileRows("My game", some);
+  for (const [row, folder] of [
+    ["/", ""],
+    ["game.splatscript", ""],
+    ["addons", "addons"],
+    ["addons/hammer.addon", "addons"],
+    ["levels", "levels"],
+    ["levels/den", "levels/den"],
+    ["levels/den/gnome.splatscript", "levels/den"],
+    ["levels/den/gnome.png", "levels/den"],
+    ["levels/den/deep", "levels/den/deep"],
+    ["levels/den/deep/note.txt", "levels/den/deep"],
+    ["levels/empty", "levels/empty"],
+  ] as const)
+    assert.equal(dropFolder(files, row), folder, row);
+
+  // In game view only a level is a folder.
+  const parts = gameRows(planOf(some), some);
+  for (const [row, folder] of [
+    ["game.splatscript", ""],
+    ["?levels", ""],
+    ["levels/den", "levels/den"],
+    ["levels/den/level.splatscript", "levels/den"],
+    // Its map, which has no file yet.
+    ["levels/den/level.json", "levels/den"],
+    ["levels/den/gnome.splatscript", "levels/den"],
+    ["levels/empty", "levels/empty"],
+    ["?families", ""],
+    ["families/goblins.splatscript", ""],
+    ["maths.splatscript", ""],
+    ["?addons", ""],
+    ["addons/hammer.addon", ""],
+    ["?images", ""],
+    // It is in a level's folder, and its row isn't.
+    ["levels/den/gnome.png", ""],
+  ] as const)
+    assert.equal(dropFolder(parts, row), folder, row);
+
+  for (const rows of [files, parts])
+    for (const none of [undefined, "gone.png"])
+      assert.equal(dropFolder(rows, none), undefined);
 });
 
 test("addons and pictures have short names that tell them apart", () => {

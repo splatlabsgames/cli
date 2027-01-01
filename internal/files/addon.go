@@ -415,7 +415,7 @@ const (
 )
 
 // putFile writes a file into one of a game's folders, which is made when it
-// isn't there, and gives its path from the game's own. what is the word for it
+// isn't there, and gives its path from the game's own, which is ".". what is the word for it
 // in an error. away, when there is one, takes an old file out of the way:
 // without it the old one is gone.
 func putFile(root *os.Root, folder, name, what string, data []byte, choice AddonChoice, away func(old string) error) (string, error) {
@@ -426,9 +426,11 @@ func putFile(root *os.Root, folder, name, what string, data []byte, choice Addon
 		}
 		return "", fmt.Errorf("The %s can't be put in the game: %w.", what, reason(err))
 	}
-	isThere, _, err := find(root, folder)
-	if err != nil {
-		return failed(err)
+	isThere, err := folder == ".", error(nil)
+	if !isThere {
+		if isThere, _, err = find(root, folder); err != nil {
+			return failed(err)
+		}
 	}
 	if !isThere {
 		if err := root.Mkdir(folder, 0o755); err != nil {
@@ -487,9 +489,43 @@ func (f *Folder) PutAddon(a *Addon, choice AddonChoice) (string, error) {
 	return putFile(f.root, addons, a.name, "addon", a.data, choice, nil)
 }
 
-// PutAddon is a Folder's, but one that is replaced goes in the trash.
-func (g *Game) PutAddon(a *Addon, choice AddonChoice, now time.Time) (string, error) {
-	return putFile(g.root, addons, a.name, "addon", a.data, choice, func(old string) error { return g.Delete(old, now) })
+// PutAddon is a Folder's, but one that is replaced goes in the trash, and it
+// can go in any folder of the game (see put).
+func (g *Game) PutAddon(a *Addon, folder *string, choice AddonChoice, now time.Time) (string, error) {
+	return g.put(folder, addons, a.name, "addon", a.data, choice, now)
+}
+
+// put writes a file into the folder that a page names, "" for the game's own.
+// nil is the usual one for its kind, which is made when it isn't there. One
+// that is replaced goes in the trash.
+func (g *Game) put(folder *string, usual, name, what string, data []byte, choice AddonChoice, now time.Time) (string, error) {
+	in := usual
+	if folder != nil {
+		if err := g.takes(*folder, name); err != nil {
+			return "", err
+		}
+		in = path.Clean(*folder)
+	}
+	return putFile(g.root, in, name, what, data, choice, func(old string) error { return g.Delete(old, now) })
+}
+
+// takes checks a folder that a page names for a file to go in.
+func (g *Game) takes(folder, name string) error {
+	if folder != "" {
+		if _, there, err := g.at(folder); err != nil {
+			return err
+		} else if !there {
+			return Mistake("The folder it goes in isn't there any more.")
+		} else if info, err := g.root.Lstat(filepath.FromSlash(folder)); err != nil || !info.IsDir() {
+			return Mistake(fmt.Sprintf("%s isn't a folder.", path.Base(folder)))
+		}
+	}
+	// (What is in a folder with an addon's name is taken for an addon's own.)
+	at := path.Join(folder, name)
+	if _, _, isPacked := inAddon(at); isPacked || !reachable(at) {
+		return Mistake(fmt.Sprintf("A file can't go in %s. Pick another folder.", folder))
+	}
+	return nil
 }
 
 // GameHere opens the game that the person is in: in this folder, or in the

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
@@ -28,6 +30,8 @@ type Script struct {
 	Start engine.Start
 	// older are the files said to be older than the game's own.
 	older map[string]bool
+	// instead are the scripts that Instead gave, by name.
+	instead map[string]string
 }
 
 // Open reads the script at a path, or the game in the folder there.
@@ -80,6 +84,51 @@ func (s *Script) openGame(path string) error {
 	s.Folder = folder
 	s.Start.Folder = game
 	return nil
+}
+
+// mostInstead is the most that Instead takes, as of the scripts on the disk.
+const mostInstead = 8 << 20
+
+// Instead puts other words in place of what is in a game's files, which stay
+// as they are: what someone typed in an editor and hasn't saved. They are by
+// the file's path in the game, with "/". A script or a level's level.json that
+// isn't on the disk yet is added. Any other file is left out, as what is in it
+// isn't read here.
+func (s *Script) Instead(unsaved map[string]string) error {
+	size := 0
+	for _, words := range unsaved {
+		if size += len(words); size > mostInstead {
+			return files.Mistake("There is too much that isn't saved to check it. Save your files.")
+		}
+	}
+	game := s.Start.Folder
+	s.instead = map[string]string{}
+	for path, words := range unsaved {
+		if name, ok := strings.CutSuffix(path, files.Ending); ok {
+			s.instead[name] = words
+			at := slices.IndexFunc(game.Scripts, func(each engine.Script) bool { return each.Name == name })
+			if at >= 0 {
+				game.Scripts[at].Source = words
+			} else {
+				game.Scripts = append(game.Scripts, engine.Script{Name: name, Source: words})
+			}
+		} else if level, ok := files.LevelOf(path); ok && slices.Contains(game.Folders, level) {
+			if game.Maps == nil {
+				game.Maps = map[string]string{}
+			}
+			game.Maps[level] = words
+		}
+	}
+	slices.SortFunc(game.Scripts, func(a, b engine.Script) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+// Library reads the script an import names. What Instead gave comes first.
+func (s *Script) Library(name string) (*string, error) {
+	if words, ok := s.instead[name]; ok {
+		return &words, nil
+	}
+	return s.Folder.Library(name)
 }
 
 // IsGame says whether this is a game's folder, and not a script by itself.

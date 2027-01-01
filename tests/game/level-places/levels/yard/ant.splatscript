@@ -1,0 +1,6 @@
+when the {Hero} talks to me
+  @column = my column
+  @row = my row
+  say "I am at column @column, row @row."
+  my row = my row + 1
+end

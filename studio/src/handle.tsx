@@ -3,12 +3,22 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 const STEP = 0.05;
 
 /**
- * The bar between two things, one over the other. It is dragged, or moved with
- * the arrow keys, to give one of them more room. It goes right between the
- * two. (It is the code-editor repo's, without what isn't needed here.)
+ * The rows or columns of two things with a Handle between them, as CSS has
+ * them. (In parts of 100: when parts are of 1 and one of the two is as small
+ * as it gets, CSS gives the bar what the other should have.)
+ */
+export const shared = (share: number, smallest: string) =>
+  `minmax(${smallest}, ${100 - share * 100}fr) auto minmax(${smallest}, ${share * 100}fr)`;
+
+/**
+ * The bar between two things that share some room, one over the other or side
+ * by side. It is dragged, or moved with the arrow keys, to give one of them
+ * more of it. It goes right between the two. (It is the code-editor repo's,
+ * without what isn't needed here.)
  */
 export function Handle({
   label,
+  isBeside = false,
   share,
   least,
   most,
@@ -16,7 +26,9 @@ export function Handle({
   onDone,
 }: {
   label: string;
-  /** What the thing under the bar has of the room, of 1. */
+  /** The two are side by side. */
+  isBeside?: boolean;
+  /** What the thing under the bar, or on its right, has of the room, of 1. */
   share: number;
   least: number;
   most: number;
@@ -30,14 +42,17 @@ export function Handle({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const bar = event.currentTarget;
     if (!bar.hasPointerCapture(event.pointerId)) return;
-    const { top } = bar.previousElementSibling!.getBoundingClientRect();
-    const { bottom } = bar.nextElementSibling!.getBoundingClientRect();
-    if (bottom > top) move((bottom - event.clientY) / (bottom - top));
+    const one = bar.previousElementSibling!.getBoundingClientRect();
+    const other = bar.nextElementSibling!.getBoundingClientRect();
+    const [from, to, at] = isBeside
+      ? [one.left, other.right, event.clientX]
+      : [one.top, other.bottom, event.clientY];
+    if (to > from) move((to - at) / (to - from));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const to = {
-      ArrowUp: share + STEP,
-      ArrowDown: share - STEP,
+      [isBeside ? "ArrowLeft" : "ArrowUp"]: share + STEP,
+      [isBeside ? "ArrowRight" : "ArrowDown"]: share - STEP,
       Home: most,
       End: least,
     }[event.key];
@@ -54,7 +69,7 @@ export function Handle({
     <div
       className="splat-studio-handle"
       role="separator"
-      aria-orientation="horizontal"
+      aria-orientation={isBeside ? "vertical" : "horizontal"}
       aria-label={label}
       aria-valuenow={Math.round(share * 100)}
       aria-valuemin={least * 100}
