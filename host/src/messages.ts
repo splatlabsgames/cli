@@ -205,6 +205,20 @@ export type Frame = {
   icon: string;
 };
 
+/**
+ * What the player is asked. A terminal needs only the prompt, as the rest is
+ * in the `lines` to show already. Anything that shows the question by itself
+ * needs all of it.
+ */
+export type Ask = {
+  /** What the player sees before what they type. */
+  prompt: string;
+  /** The question's own lines, or the menu's. */
+  lines: Line[];
+  /** Why the last answer to it wouldn't do. */
+  wrong?: string;
+};
+
 /** Libraries to find first. Then the same request is sent again with them. */
 export type Need = { is: "need"; libraries: string[] };
 export type Checked = { is: "checked"; problems: Problem[] };
@@ -228,11 +242,8 @@ export type Going = {
    * asks for one, so what a script does doesn't depend on how fast they come.
    */
   files?: FileAsk[];
-  /**
-   * It waits for the player, who sees this before what they type. No time
-   * passes until the answer comes with the next request.
-   */
-  ask?: { prompt: string };
+  /** It waits for the player. No time passes until the answer comes. */
+  ask?: Ask;
   /** The player asked to stop. */
   stop?: true;
   over?: Over;

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src app:; style-src app: 'nonce-{{nonce}}'; font-src app:; img-src app: data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta charset="utf-8" />
+    <meta name="nonce" content="{{nonce}}" />
+    <title>{{name}}</title>
+    <link rel="stylesheet" href="app://studio/main.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="app://studio/main.js"></script>
+  </body>
+</html>

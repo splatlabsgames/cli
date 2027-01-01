@@ -19,6 +19,7 @@ import {
 import { type Color, inColor, lineOf } from "./colors";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
+  Ask,
   Cursor,
   FileAnswer,
   FileAsk,
@@ -356,6 +357,10 @@ function play(
   let stirred = false;
   /** What the player picks from, while the menu is shown. */
   let menu: Choice[] | undefined;
+  /** The menu as it is shown. */
+  let menuLines: Line[] = [];
+  /** Why the player's last answer to what they are asked wouldn't do. */
+  let refused: string | undefined;
   let over: Over | undefined;
   /** What the window was last said to show, as text. */
   let shown: string | undefined;
@@ -737,13 +742,15 @@ function play(
           ]
         : []),
     ];
-    const show = (text: string) => lines.push({ kind: "out", text });
-    show("");
-    if (has.length) show(has.join("   "));
-    choices.forEach(({ does, who, color }, at) =>
-      lines.push(lineOf({ text: `${at + 1}. ${does} ` }, inColor(who, color))),
-    );
-    show("q. Stop playing");
+    const out = (text: string): Line => ({ kind: "out", text });
+    menuLines = [
+      ...(has.length ? [out(has.join("   "))] : []),
+      ...choices.map(({ does, who, color }, at) =>
+        lineOf({ text: `${at + 1}. ${does} ` }, inColor(who, color)),
+      ),
+      out("q. Stop playing"),
+    ];
+    lines.push(out(""), ...menuLines);
   }
 
   /** Uses what the player typed. True when they want to stop. */
@@ -757,8 +764,10 @@ function play(
     if (why !== undefined) {
       if (plan && isStop(typed)) return true;
       lines.push({ kind: "out", text: why });
+      refused = why;
       return false;
     }
+    refused = undefined;
     if (menu) {
       const picked = menu[pickedFrom(menu.map(labelOf), typed, true)!]!;
       menu = undefined;
@@ -772,6 +781,13 @@ function play(
   }
 
   const waiting = () => menu !== undefined || hand.question !== undefined;
+
+  /** What the player is asked now, whole. */
+  const asking = (): Ask => ({
+    prompt: PROMPT,
+    lines: menu ? menuLines : (hand.question?.lines ?? []),
+    ...(refused === undefined ? {} : { wrong: refused }),
+  });
 
   /**
    * Some ticks for the window's script alone, while the player is asked
@@ -1125,7 +1141,7 @@ function play(
         ...(changed && showing !== undefined ? { frame: frame() } : {}),
         ...(Object.keys(hand.moves).length ? { place: hand.moves } : {}),
         ...(asks.length ? { files: asks } : {}),
-        ...(waiting() && !over && !stop ? { ask: PROMPT } : {}),
+        ...(waiting() && !over && !stop ? { ask: asking() } : {}),
         ...(stop ? { stop } : {}),
         ...(over ? { over } : {}),
         ...(options.cursor ? { cursor: true } : {}),

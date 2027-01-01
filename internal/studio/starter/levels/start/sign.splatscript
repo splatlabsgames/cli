@@ -1,0 +1,11 @@
+my name = "the sign"
+my @reads = 0
+
+when the {Hero} looks at me
+  @reads = @reads + 1
+  say "It says: make your own game!"
+end
+
+when testing "nobody has read the sign yet"
+  test if @reads == 0
+end

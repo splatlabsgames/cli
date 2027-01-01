@@ -1,19 +1,50 @@
 import tseslint from "typescript-eslint";
 
-export default tseslint.config(tseslint.configs.recommended, {
-  // It runs in a bare JavaScript engine: nothing of Node's or a browser's.
-  files: ["host/src/**/*.ts"],
-  rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            group: ["node:*"],
-            message: "The engine in the splat command has no Node.",
-          },
-        ],
-      },
-    ],
+export default tseslint.config(
+  tseslint.configs.recommended,
+  {
+    // It runs in a bare JavaScript engine: nothing of Node's or a browser's.
+    files: ["host/src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["node:*"],
+              message: "The engine in the splat command has no Node.",
+            },
+          ],
+        },
+      ],
+    },
   },
-});
+  {
+    // It runs in a web view, and what it can ask of Go is in one file.
+    files: ["studio/src/**/*.{ts,tsx}"],
+    ignores: ["studio/src/backend.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [{ group: ["node:*"], message: "The page has no Node." }],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { property: "studioCall", message: "Ask through backend.ts." },
+        { property: "studioEvents", message: "Ask through backend.ts." },
+        { property: "innerHTML", message: "Show it as text." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "Show it as text.",
+        },
+      ],
+      "no-eval": "error",
+      "no-new-func": "error",
+    },
+  },
+);

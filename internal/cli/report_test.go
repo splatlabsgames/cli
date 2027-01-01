@@ -67,8 +67,8 @@ func TestReport(t *testing.T) {
 		"test --line 0 several.splatscript":   "--line needs the number of a line",
 		"run --line 5 several.splatscript":    "--line is only for test.",
 		"format --line 5 several.splatscript": "--line is only for test.",
-		"check --json several.splatscript":    "--json is only for test and words.",
-		"format --json several.splatscript":   "--json is only for test and words.",
+		"check --json several.splatscript":    "--json is only for run, test and words.",
+		"format --json several.splatscript":   "--json is only for run, test and words.",
 		"words several.splatscript":           "words needs no name after it.",
 		"words --seed 1":                      "--seed is only for run and test.",
 	} {

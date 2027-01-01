@@ -1,6 +1,7 @@
 // Package files decides which files a script may name, and reads and writes
 // them. Nothing else in this program opens a file for a script. What a
-// script writes goes in Saved. Only "splat format" changes a script itself.
+// script writes goes in Saved. Only "splat format" and Splat Studio change a
+// script itself.
 package files
 
 import (

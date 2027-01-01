@@ -1,0 +1,541 @@
+/* The main window. page.css has what the play window needs too. */
+
+.splat-studio {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.splat-studio > .splat-frame-header {
+  padding: 10px 12px;
+  border-radius: 0;
+}
+
+.splat-studio .splat-button {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.splat-studio .splat-button:disabled {
+  color: #d3e5ff;
+  background: none;
+  border-color: #8fbdf5;
+  box-shadow: none;
+  cursor: default;
+}
+
+.splat-studio .splat-button:focus-visible {
+  outline: 3px solid var(--splat-focus-on-fill);
+  outline-offset: 2px;
+}
+
+.splat-studio-main {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+/* ---- The files ---- */
+
+.splat-studio-files {
+  display: flex;
+  width: 300px;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* It shuts to the left, and its arrow says so. */
+.splat-studio-files .splat-drawer-chevron svg {
+  transform: none;
+}
+
+.splat-studio-files > .splat-drawer-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.splat-studio-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.splat-studio-tree {
+  min-height: 80px;
+  flex: 1;
+  /* Room for the ring round a row. */
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow: auto;
+}
+
+.splat-studio-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.splat-studio-tools > :only-child {
+  grid-column: 1 / -1;
+}
+
+.splat-studio-files .splat-push {
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 15px;
+}
+
+.splat-studio-notes {
+  display: grid;
+  max-height: 30%;
+  gap: 6px;
+  overflow: auto;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.splat-studio-notes:empty {
+  display: none;
+}
+
+.splat-studio-rail {
+  padding: 4px;
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-drawer);
+  border-radius: 14px;
+}
+
+.splat-studio-icon-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  color: var(--splat-drawer-ink);
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+.splat-studio-icon-button:hover {
+  background: var(--splat-row-hover);
+}
+
+/* ---- The editor over the Terminal ---- */
+
+.splat-studio-work {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* So many open files that they would take the editor's room. */
+.splat-studio-tabs {
+  max-height: 30%;
+  flex: none;
+  margin: -4px;
+  padding: 4px;
+  overflow: auto;
+}
+
+.splat-studio-tabs:not(:has(.splat-tab)) {
+  display: none;
+}
+
+.splat-studio-split {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.splat-studio-front {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.splat-studio-editor {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge);
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.splat-studio-editor:focus-within {
+  border-color: var(--splat-focus);
+  box-shadow: 0 0 0 1px var(--splat-focus);
+}
+
+.splat-studio-editor .cm-content {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.splat-studio-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--splat-ink-quiet);
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge);
+  border-radius: 12px;
+}
+
+.splat-studio-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  background: var(--splat-accent-soft);
+  border: 2px solid var(--splat-accent);
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.splat-studio-bar > p {
+  min-width: 0;
+  max-height: 6em;
+  flex: 1;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.splat-studio-bar .splat-push {
+  min-height: 34px;
+  flex: none;
+  padding: 4px 12px;
+}
+
+.splat-studio-handle {
+  display: grid;
+  height: 16px;
+  place-items: center;
+  border-radius: 7px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.splat-studio-handle > span {
+  width: 44px;
+  height: 5px;
+  background: var(--splat-edge);
+  border-radius: 3px;
+}
+
+.splat-studio-handle:is(:hover, [data-dragging]) > span {
+  background: var(--splat-brand-edge);
+}
+
+/* ---- The Terminal ---- */
+
+.splat-studio-terminal {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge);
+  border-radius: 12px;
+}
+
+.splat-studio-terminal > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 14px;
+  background: var(--splat-tint);
+  border-bottom: 1px solid var(--splat-edge-soft);
+}
+
+.splat-studio-terminal h2 {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.splat-studio-terminal header .splat-push {
+  min-height: 30px;
+  padding: 2px 12px;
+  font-size: 14px;
+}
+
+.splat-studio-log {
+  min-height: 0;
+  flex: 1;
+  padding: 8px 14px;
+  overflow: auto;
+  font-family: var(--splat-studio-mono);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+}
+
+.splat-studio-log:focus-visible,
+.splat-studio-handle:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: -3px;
+}
+
+.splat-studio-says {
+  font-weight: 700;
+}
+
+.splat-studio-note {
+  color: var(--splat-ink-quiet);
+}
+
+.splat-studio-bad,
+.splat-studio-cry,
+.splat-studio-failed,
+.splat-studio-unchecked {
+  color: var(--splat-bad);
+}
+
+.splat-studio-passed {
+  color: var(--splat-good-ink);
+}
+
+.splat-studio-skipped {
+  color: var(--splat-ink-quiet);
+}
+
+.splat-studio-tested,
+.splat-studio-summary {
+  margin-top: 0.75em;
+}
+
+.splat-studio-test {
+  padding-left: 2ch;
+}
+
+.splat-studio-check {
+  padding-left: 4ch;
+}
+
+.splat-studio-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--splat-edge-strong);
+  text-underline-offset: 3px;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+}
+
+.splat-studio-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+:is(.splat-studio-link, .splat-studio-icon-button):focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: 1px;
+}
+
+/* ---- With no game open ---- */
+
+.splat-studio-start {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 20px;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.splat-studio-start > div {
+  display: flex;
+  gap: 12px;
+}
+
+.splat-studio-start .splat-push {
+  min-height: 52px;
+  padding: 8px 26px;
+}
+
+.splat-studio-path {
+  font-family: var(--splat-studio-mono);
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Boxes over the page ---- */
+
+.splat-studio-dialog {
+  width: min(480px, 100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--splat-ink);
+  background: var(--splat-paper);
+  border: 3px solid var(--splat-brand);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgb(7 20 63 / 35%);
+}
+
+.splat-studio-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.splat-studio-dialog::backdrop {
+  background: rgb(7 20 63 / 45%);
+}
+
+.splat-studio-dialog > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 16px;
+  color: var(--splat-ink-on-fill);
+  background: var(--splat-brand);
+}
+
+.splat-studio-dialog h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.splat-studio-dialog header .splat-studio-icon-button {
+  color: inherit;
+}
+
+.splat-studio-dialog header .splat-studio-icon-button:hover {
+  background: var(--splat-brand-deep);
+}
+
+.splat-studio-dialog header .splat-studio-icon-button:focus-visible {
+  outline-color: var(--splat-focus-on-fill);
+}
+
+.splat-studio-dialog-body {
+  display: grid;
+  min-height: 0;
+  grid-auto-rows: max-content;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.splat-studio-dialog .splat-says {
+  min-height: 0;
+}
+
+.splat-studio-dialog .splat-says:empty {
+  display: none;
+}
+
+.splat-studio-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.splat-studio-ask {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.splat-studio-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.splat-studio-games {
+  display: grid;
+  max-height: 46vh;
+  gap: 8px;
+  margin: 0 -5px;
+  padding: 5px;
+  overflow: auto;
+  list-style: none;
+}
+
+.splat-studio-games .splat-tile {
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 6px 14px;
+}
+
+.splat-studio-games .splat-tile[aria-current] {
+  background: var(--splat-picked);
+  border-color: var(--splat-picked-edge);
+}
+
+.splat-studio-games small {
+  color: var(--splat-drawer-quiet);
+  font-size: 14px;
+}
+
+.splat-studio-menu {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  min-width: 150px;
+  padding: 5px;
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(7 20 63 / 25%);
+}
+
+.splat-studio-menu > button {
+  margin: 0;
+  padding: 7px 12px;
+  color: var(--splat-ink);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.splat-studio-menu > button:is(:hover, :focus) {
+  background: var(--splat-picked);
+  outline: none;
+}
+
+.splat-studio-menu > button:disabled {
+  color: var(--splat-ink-quiet);
+  background: none;
+  cursor: default;
+}

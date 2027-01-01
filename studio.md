@@ -1,0 +1,1309 @@
+# Splat Studio: the plan so far
+
+A plan, as of 2026-12-31. It says what was decided, what is only proposed, what was
+tried, what is still open, and the order to build in.
+
+**Steps 1 to 9 are built**, and were tried by hand on Linux. "What was built differently" says where the program isn't as written here.
+
+It is written so that someone who was not in the design talks can build from it
+without guessing. If you are that builder, read "Rules for the builder" first.
+
+Three labels are used all through:
+
+- **Decided:** Sean said so. Don't change it.
+- **Proposed:** the plan's author chose it and Sean has not confirmed it. Build it as
+  written. It is the first thing to change if Sean says otherwise, so keep it easy to
+  change.
+- **Tried:** run on Linux on 2026-12-31, with the result. Mac and Windows are untried.
+
+## The aim
+
+Splat Studio is a desktop editor for kids who write Splat Script games. A kid opens
+it, makes a game, writes scripts, presses Run and plays. It works on Linux, Windows
+and Mac, with no network and nothing else to install.
+
+"Splat Studio" is a placeholder name. The display name is written in **one** place
+(`internal/studio/name.go`), and everything else reads it from there.
+
+It lives in this repo, beside the `splat` command, and is a second program:
+`splat-studio`. The `splat` command keeps its behavior.
+
+## Rules for the builder
+
+- **Work in this worktree** (`.claude/worktrees/splat-studio`, branch
+  `worktree-splat-studio`). Don't commit, push or release unless Sean asks. Leave the
+  work uncommitted for review.
+- **Run `git status` first.** Another session may be editing the repo. Leave changes
+  that aren't yours alone.
+- **Build in the order of "Build order".** Each step ends with checks. Don't start the
+  next step until they pass. Stop after the step Sean asked for.
+- **If something in "Decided" or in the fixed technical choices doesn't work, stop and
+  explain.** Don't switch to another framework, library or design to get past it.
+- **Don't invent Splat Script syntax.** The CLI and Studio add no words to the
+  language. A command-line flag such as `--json` is fine: it is not language syntax.
+  Anything that needs a new word or rule is a change to the language, which is not
+  yours to make here: stop and tell Sean.
+- **Use standard programming terms** in code comments and in notes to Sean: mock,
+  stub, fixture, syntax. What a kid reads on the screen stays plain and short (see
+  "Words on the screen").
+- **Before you start:** `corepack enable && pnpm install && pnpm build && pnpm check`
+  must pass untouched. Note the size of `bin/splat`, to compare at the end.
+- **Read first:** `CONTRIBUTING.md`, `screen.md` ("What is built"), `README.md`
+  (games, testing), `internal/window/window.go`, `internal/run/run.go`,
+  `internal/screen/screen.go`, `internal/test/report.go`, `internal/files/*.go`,
+  `internal/cli/cli.go`, `host/src/folder.ts`, `host/src/messages.ts`, and the part
+  of `host/src/game.ts` around `showMenu`, `take` and `goOn`.
+
+### Fixed technical choices
+
+These came with the task. They are not open.
+
+- The window is a web view through **Glaze** (`github.com/crgimenes/glaze` v0.0.89,
+  already in `go.mod`). No Electron, Tauri, Wails or Monaco.
+- **No cgo.** All six targets (`scripts/systems.mjs`) build from one Linux computer
+  with `CGO_ENABLED=0`.
+- A game runs in a **child process**, never inside Studio's own process.
+- `cmd/splat` keeps its behavior. `TestNoNetwork` in `internal/cli` passes
+  **unchanged**. `internal/studio` may import `internal/cli`, but nothing that
+  `cmd/splat` uses may import `internal/studio`.
+- The editor is **CodeMirror 6**. The layout and styling use
+  **`@splatlabsgames/ui`** (Decided), which means **React 19**.
+
+### Safety rules
+
+These are requirements, not advice. Each has a test or a hand check in the build
+order.
+
+1. The page has a strict Content-Security-Policy and loads nothing from the network.
+2. Script source and game output are untrusted. Show them as text, never as HTML, and
+   never run them in the page. No `innerHTML`, no `dangerouslySetInnerHTML`, no
+   `eval`, no `new Function`.
+3. Go checks every path the page sends. Studio reads and writes only inside the open
+   game's folder (and makes games only inside the games folder). Reject `..`,
+   absolute paths, backslashes and links that lead outside.
+4. Start the child with an argument list, never through a shell.
+5. The page gets no general power from Go: every call is one named operation with
+   checked arguments. There is no "run this command" or "read this path" call.
+
+## What it looks like
+
+**Decided**, all of this section unless marked.
+
+It looks like the code-editor widget (`../code-editor`) without the pretend browser,
+inside a normal desktop window.
+
+[`studio-mockup.png`](studio-mockup.png) is the picture Sean agreed to, drawn for
+Windows. It has one slip: the Terminal should run the full width under the editor,
+behind the floating play window. Where the picture and this plan differ, the plan
+wins.
+
+```
+┌ Cheese Cellar - Splat Studio ───────────────────────── native title bar ─ □ x ┐
+│ [Open] [Save] [▶ Run] [■ Stop] [✓ Test]                         (blue header)  │
+├──────────────┬────────────────────────────────────────────────────────────────┤
+│ Files      ‹ │ [ game ] [ rat king • ]                              (tabs)    │
+│ (Game|Files) │  1  my name = "the rat king"                                   │
+│              │  2  my health = 8                                              │
+│  Game        │  3                                                (editor)     │
+│  Hero        │  4  when I am beaten                                           │
+│ ▾ Levels     │  5    say "Squeak."                                            │
+│   ▾ cellar   │ ═══════════════════════ drag to resize ═══════════════════════ │
+│      The level│ Terminal                                            [Clear]   │
+│      lamp    │  Testing Cheese Cellar…                                        │
+│      rat king│  rat king   passed  squeaks when beaten                        │
+│  [New]       │  2 tests: 2 passed                                             │
+└──────────────┴────────────────────────────────────────────────────────────────┘
+```
+
+- **The native title bar** of each system, with the system's own buttons. Its title
+  is the game's name, then " - ", then `studio.Name`; with no game open, the name
+  alone.
+- **No native menu bar** on Windows and Linux. A Mac always has one: it gets the
+  smallest that works (see "Mac menu"). Everything a kid needs is inside the window.
+- **The header inside the window** has no logo and no name. Its buttons are on the
+  left, in this order: **Open, Save, Run, Stop, Test**.
+- **The Files panel** on the left. It can be put away, as in the code-editor widget.
+- **The editor** with tabs above it. A tab with unsaved changes has a dot.
+- **The Terminal panel** under the editor, split from it by a bar that can be dragged
+  (like VS Code's panel). It is output only: it has no command line. It shows the
+  output of Run and Test, what a game's scripts log, and errors.
+- **A game is played in a window of its own**, never in a panel of Studio:
+  - A **text game** (no `window.splatscript`) is played in a floating **play
+    window**: what the game says, then a "Type your answer" box with a Send button.
+  - A **windowed game** (has `window.splatscript`) opens its own game window, as
+    `splat run` does. It gets no play window. What its scripts `say`, and all
+    errors, go to the Terminal. When it asks the player something, a small
+    **answer window** titled "Type your answer" opens. It shows only the question
+    (for a menu: the choices; after a wrong answer: the hint), an answer box and
+    Send. It closes once the answer is taken. Closing it by hand doesn't end the
+    game: a "Waiting for your answer" button in the Terminal's bar brings it back,
+    and so does pressing Run.
+- Long term, windowed games shouldn't use a bare `say`. They would show a scroll in
+  the game's own window. That is language and `splat` work, not Studio's, and is not
+  planned here.
+
+## Games
+
+**Decided**, unless marked.
+
+- **One game is open at a time.** A game's root folder is the project. The word on
+  the screen is always "game", never "project".
+- **Games live in `Documents/Splat Studio`** (the display name, in the user's
+  Documents folder). Each direct subfolder that is a game (`files.IsGame`) is listed.
+  A name that starts with a dot is skipped, so the trash is never a game.
+- **Open** shows a modal with the games found there, and two more buttons:
+  **New game** and **Add a game**.
+- **New game** asks for a name and makes a small game that runs (see "The starter
+  game").
+- **Add a game** lets the kid pick a game's folder anywhere on the computer, and
+  **copies** it into the games folder. The original is not touched.
+- **First start:** a screen with "New game" and "Open a game". After that, Studio
+  reopens the game that was open last.
+- **Studio keeps kids from saving scripts in the wrong place and from putting a game
+  inside a game** (see "The Files panel").
+
+**Proposed:**
+
+- A game's name is its folder's name. Renaming or deleting a game from inside
+  Studio is not in the first version.
+- A folder of loose scripts that is not a game is not listed. Studio's first version
+  only works on games. (`splat run hello.splatscript` still works in a terminal.)
+
+### Where things are kept
+
+**Proposed:**
+
+| What                  | Where                                                |
+| --------------------- | ---------------------------------------------------- |
+| Games                 | `<Documents>/<Name>/<game>/`                         |
+| Deleted files         | `<Documents>/<Name>/.trash/<UTC time>-<game>/<path>` |
+| Settings              | `<os.UserConfigDir()>/<Name>/settings.json`          |
+| Unsaved work per game | `<os.UserConfigDir()>/<Name>/recovery/<game>.json`   |
+
+- `<Name>` is `studio.Name`.
+- `<Documents>`:
+  - Linux: `XDG_DOCUMENTS_DIR` from `~/.config/user-dirs.dirs` (a line like
+    `XDG_DOCUMENTS_DIR="$HOME/Documents"`; expand `$HOME`), else `~/Documents`.
+  - Windows: `windows.KnownFolderPath(windows.FOLDERID_Documents, 0)` from
+    `golang.org/x/sys/windows` (already in `go.mod`), else `%USERPROFILE%\Documents`.
+  - Mac: `~/Documents`. The system asks the user once to allow it.
+- Two environment variables override the places, for tests and hand checks:
+  `SPLAT_STUDIO_GAMES` (the games folder) and `SPLAT_STUDIO_CONFIG` (the settings
+  folder). Tests must always set both, so a test never touches the real Documents.
+- If the games folder can't be made, the window shows the path and why, and a
+  "Try again" button. Nothing else works until it can.
+- `settings.json`: `{"version":1,"lastGame":"Cheese Cellar","view":"game","filesShut":false,"terminalShare":0.3}`.
+  An unreadable file is treated as absent, never as an error.
+- Files in `.trash` older than 30 days are removed when Studio starts.
+
+### The starter game
+
+**Tried:** this game passes `splat check`, `splat format --check`, runs, and its test
+passes, with `splat` 0.10.0.
+
+`game.splatscript`
+
+```splatscript
+when the game starts
+  say "Welcome to my game!"
+  play the {start}
+end
+```
+
+`hero.splatscript`
+
+```splatscript
+my health = 5
+```
+
+`levels/start/level.splatscript`
+
+```splatscript
+my name = "the start"
+
+when any {Heroes} enters
+  say "You are at the start. Change this line to begin your story."
+end
+```
+
+`levels/start/sign.splatscript`
+
+```splatscript
+my name = "the sign"
+my @reads = 0
+
+when the {Hero} looks at me
+  @reads = @reads + 1
+  say "It says: make your own game!"
+end
+
+when testing "nobody has read the sign yet"
+  test if @reads == 0
+end
+```
+
+- Keep the four files in `internal/studio/starter/` and embed them. The game's name
+  is not written into them.
+- A Go test copies the starter to a temporary folder and runs check, format-check
+  and test on it through the packages `cmd/splat` uses, so a new version of the
+  language can't silently break it.
+
+### Names a kid types
+
+**Proposed.** One rule for every name a kid types (a game, a level, a thing, a
+family, a helper, a file, a folder):
+
+- Trim it. 1 to 60 characters. Letters, digits, spaces, `-` and `_` only. It must
+  also pass the rules `internal/files` already has for names (`allowed`: no leading
+  dot, no Windows reserved names, and so on). Export that function as
+  `files.Allowed` rather than copying it.
+- It must not clash with a name that is there, ignoring case.
+- A **game's** folder gets the name as typed: `Cheese Cellar`.
+- A **script's** file gets the name in lower case with each space as a `-`:
+  "Rat King" makes `rat-king.splatscript`. Scripts see it as `{rat king}`.
+- In file view, a file's name is used as typed, and must end in `.splatscript`,
+  `.json` or `.txt`. With no ending, `.splatscript` is added.
+- When a name is refused, say why beside the box (the `Tree` and `TextBox`
+  components have a place for it). Never refuse silently.
+
+## The Files panel
+
+**Decided**, unless marked.
+
+A switch at the top of the panel picks **game view** or **file view**. It starts in
+game view. The choice is remembered between starts, for the whole app.
+
+### Game view
+
+Shows the parts of the game, not folders. Only scripts are shown.
+
+```
+Game                     game.splatscript
+Hero                     hero.splatscript
+Window                   window.splatscript        (only if the game has one)
+▾ Levels
+  ▾ cellar
+      The level          levels/cellar/level.splatscript
+      lamp               levels/cellar/lamp.splatscript
+      rat king           levels/cellar/rat-king.splatscript
+  ▸ kitchen
+▾ Families
+    goblins              families/goblins.splatscript
+▾ Helpers
+    maths                maths.splatscript          (any other script)
+```
+
+- One **New** button. It asks what to make, then for a name, and puts the file in the
+  right place:
+  - **Level** → `levels/<name>/level.splatscript`
+  - **Thing** (asks which level) → `levels/<level>/<name>.splatscript`
+  - **Family** → `families/<name>.splatscript`
+  - **Helper script** → `<name>.splatscript` at the root
+  - **Hero**, **Window** → only offered when the game has none
+- Empty groups (Families, Helpers) are not shown.
+- **Proposed:** game view has no Rename and no Delete. Those are in file view.
+
+What each new script starts with (**Tried:** all pass `splat check` and
+`splat format --check`; `<Name>` is what the kid typed):
+
+| Made   | Starts with                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------- |
+| Level  | `my name = "<Name>"`, a blank line, `when any {Heroes} enters` / `  say "You are in <Name>."` / `end` |
+| Thing  | `my name = "<Name>"`, a blank line, `when the {Hero} looks at me` / `  say "You see <Name>."` / `end` |
+| Family | an empty file                                                                                         |
+| Helper | an empty file                                                                                         |
+| Hero   | `my health = 5`                                                                                       |
+| Window | `my title = "<game's name>"` / `my columns = 16` / `my rows = 12`                                     |
+
+Each file ends with one newline. A new level is not joined to the others: the kid
+writes `I lead to the {…}` or `play the {…}` themselves.
+
+**How the tree is made (Tried).** Don't write the rules for what a file means a
+second time. `host/src/folder.ts` has them in `planFolder`, which "goes by their
+names alone, so anything that can list a folder can use it". The page imports it:
+
+```ts
+import { planFolder } from "../../host/src/folder";
+const plan = planFolder({ scripts, folders });
+// scripts: [{ name: "levels/cellar/rat-king", source: "" }, …]  (no ending, "/" between)
+// folders: ["levels", "levels/cellar", …]
+```
+
+`plan.game`, `plan.hero`, `plan.window`, `plan.levels[].things`, `plan.families` and
+`plan.libraries` give the tree. Each member's `id` is the name to show ("rat king"),
+and its `file` is the path without the ending. Bundled alone it adds 25 KB.
+
+### File view
+
+Shows the real folders and files, for advanced users.
+
+- Buttons: **New file**, **New folder**, **Rename**, **Delete**, as in the
+  code-editor widget's explorer (`../code-editor/.../src/editor/explorer.tsx` is the
+  model: copy its behavior, including "Sure? Delete" on the second press).
+- **Listed:** folders; `.splatscript`, `.json` and `.txt` files, which open in the
+  editor; pictures (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`), which are
+  listed but don't open.
+- **Not listed:** every other file, and every name that starts with a dot (so
+  `.save`, `.git`).
+- **Blocked:** making or renaming anything to `game.splatscript` (in any case)
+  outside the game's root. The message: "A game can't be inside another game."
+- **Warned, but allowed:** any other misplaced script. After every change to the
+  files, run `planFolder` again and show `plan.problems` whose `path` is that file
+  under the tree, in `splat`'s own words (`problem.message`). Don't write new
+  messages for these.
+- **Delete** moves the file or folder to Studio's trash (see "Where things are
+  kept"). **Proposed.** Nothing in Studio empties or restores the trash yet: an adult
+  can get a file back with the system's file manager.
+
+### Right-click menu
+
+**Decided:** a right-click on a `.splatscript` file in the Files panel, or on its
+tab, shows a menu with **Test**. It tests only that script.
+
+**Proposed:**
+
+- The menu also opens with the keyboard's Menu key and Shift+F10. Both normally fire
+  the page's `contextmenu` event: check that they do in each web view, and listen for
+  the keys yourself where they don't.
+- In file view the menu on a row also has Rename and Delete. Nowhere else has a menu.
+- The page cancels the web view's own menu everywhere
+  (`contextmenu` → `preventDefault()`), except inside the editor's text, where the
+  system's Cut/Copy/Paste menu is useful.
+- `@splatlabsgames/ui` 0.1.4 has no menu and no modal component, and its `Tree` and
+  `Tabs` have no `onMenu`. For the first version Studio has its own small `Menu` and
+  `Dialog` components in `studio/src/`, styled with the library's variables. To find
+  which row was clicked without changing the library: listen for `contextmenu` on
+  the tree's container, take `event.target.closest('[role="treeitem"]')`, and use
+  its index among the container's `[role="treeitem"]` elements. `Tree` draws its rows
+  in order, so that index is the index in Studio's own list of the visible rows
+  (which it can compute from `items` and `open`). Tabs the same way with
+  `[role="tab"]`. Moving `Menu`, `Dialog` and `onMenu` into the library is a good
+  follow-up, and is Sean's call.
+
+## Save, and unsaved work
+
+**Proposed**, all of it. This is the largest choice Sean hasn't confirmed.
+
+- **Save** (the button, Ctrl+S, Cmd+S on a Mac) saves the open tab. The dot goes.
+- **Run and Test save every unsaved file first.** A game reads all its scripts, so
+  running with some unsaved would run something the kid isn't looking at.
+- **Studio never asks "Save changes?"** Unsaved text is kept by Go as the kid types
+  (250 ms after the last key, and when the window loses focus), in the game's
+  recovery file. Closing the window, quitting, a crash, or opening another game
+  loses nothing: the next time the game is open, its tabs come back, with the
+  unsaved ones still unsaved and still with their dot.
+  - Why: Glaze can't stop a window from closing. `OnClose` runs after the window is
+    gone. Asking first would need a hook into each system's own window (GTK
+    `close-request`, a Win32 subclass for `WM_CLOSE`, an AppKit `windowShouldClose:`),
+    and two of those three can't be tried on this computer. Keeping the work is
+    safer than asking, and is what editors call hot exit.
+  - Known limit: up to 250 ms of typing right before a hard kill can be lost.
+- **A file changed outside Studio.** When the window gets focus, the page lists the
+  files again. An open tab with no unsaved changes is read again. For a tab with
+  unsaved changes, saving it finds that the disk has changed (see `version` in the
+  bridge) and shows a bar: "This file was changed outside Splat Studio." with
+  **Keep mine** and **Load the other one**.
+- Recovery file: `{"version":1,"tabs":["game.splatscript",…],"open":"game.splatscript","unsaved":{"<path>":"<text>"}}`.
+  At most 5 MB. Written whole to a temporary file, then renamed.
+
+## Run, Stop and Test
+
+**Decided:**
+
+- **Run** plays the open game from its start.
+- **Stop** ends it. The player's place is not kept: the next Run starts fresh.
+- **Test** tests the whole game and shows the results in the Terminal, with the
+  results of the script in the open tab first.
+- **Test in the right-click menu** tests only that script.
+
+**Proposed:**
+
+- Run and Test are off while a game or a test is going. Stop is on only then.
+  Keys: F5 runs, Shift+F5 stops.
+- The Terminal is cleared when a Run or a Test starts.
+- Run passes `--debug`, so what scripts `log` shows in the Terminal. In a windowed
+  game that also draws the edges of the cells, which `--debug` does today. Whether
+  those should be two options is open (see "Still open").
+- Files a game wrote (in `.save`) stay between runs. A "start over" that removes
+  them is not in the first version.
+- In a text game, what the game says goes to the play window only. The Terminal
+  gets a "Playing Cheese Cellar…" line, logs, errors, and how it ended.
+- Closing the play window of a text game stops the game. Closing the answer window
+  of a windowed game doesn't (**Decided**). Closing a windowed game's own window
+  ends the game, as it does today.
+- When a text game is over, its play window stays, shows how it ended, and has a
+  **Play again** button. The next Run uses the same window.
+- A failed test line in the Terminal can be clicked: it opens the file at that line.
+  So can a problem (`file:line`).
+
+### How a run works
+
+```
+Studio process (splat-studio)                Child process (the same program)
+  main window  ── page ⇄ Go ──┐              splat-studio --splat-child run --json --debug .
+  play/answer window ─────────┤   stdin  →   answers, one line each; closing it stops the game
+                              └── stdout ←   JSON lines (see "splat run --json")
+                                  stderr ←   only a crash; shown as an error
+                                             └─ a windowed game opens its own window here
+```
+
+- The child is Studio's own executable (`os.Executable()`), started with
+  `exec.Command(path, args...)`: an argument list, never a shell. Its working
+  directory is the game's folder. The first argument, `--splat-child`, makes
+  `main` hand the rest to `cli.Main` and exit with its code. That is all child mode
+  does.
+- **Stop** closes the child's stdin. `splat run --json` treats that as the player
+  stopping, so a windowed game's `when I close` rule still runs. If the child hasn't
+  exited after 5 seconds, kill it. (A `when I close` rule may take 3.)
+- If Studio dies, the pipe closes, and the child stops the same way. No game is left
+  running on any system, and no system-specific code is needed for it.
+- **Test** runs `test --json --debug .` (the whole game) or
+  `test --json --debug <path>` (one script; `files.Tests` finds the game around it)
+  in the game's folder. A test reads no stdin. Stop kills it. In child mode for
+  `test`, a goroutine reads the real stdin to its end and then exits the process
+  with 130, so a test doesn't outlive Studio either.
+- One child at a time. Opening another game, and closing the main window, stop it
+  first.
+- Go reads the child's stdout by line (allow lines up to 1 MB), and sends the page
+  what came in batches, at most every 50 ms. If lines come faster than the page
+  takes them, Go keeps the newest 5,000 and adds one entry saying how many were left
+  out. The Terminal keeps its newest 5,000 entries. A game that prints forever must
+  not freeze the page or grow Studio's memory without end.
+- On Windows build with `-H windowsgui` (see "Traps"): the child is then a GUI
+  program too, and its pipes still work when they are given explicitly, as
+  `exec.Cmd` does.
+
+### `splat run --json`
+
+**Proposed.** New in `splat`, for editors, like `splat test --json`. The rule in
+`CONTRIBUTING.md` holds for it from its first release: add to it, and take nothing
+away.
+
+`splat run --json [options] [path]` writes one JSON object per line on stdout, each
+as soon as it is known, and nothing else on stdout or stderr.
+
+```jsonc
+{"is":"start","game":true,"window":false}
+{"is":"line","kind":"out","text":"The kitchen. It smells of soup."}
+{"is":"line","kind":"out","text":"You feel weak.","parts":[{"text":"You feel weak.","color":"red"}]}
+{"is":"line","kind":"note","text":"cook: bread sold"}
+{"is":"line","kind":"cry","text":"…"}
+{"is":"clear"}
+{"is":"ask","prompt":"> ","lines":[{"text":"1. Talk to the cook"},{"text":"q. Stop playing"}]}
+{"is":"ask","prompt":"> ","lines":[…],"wrong":"Type a number from 1 to 2."}
+{"is":"problem","file":"levels/start/sign.splatscript","line":8,"column":3,"endColumn":32,"severity":"error","code":"check.not-understood","message":"…","suggestion":"…"}
+{"is":"error","message":"There is no folder called \"nope\"."}
+{"is":"end","code":0,"words":"The cheese is safe.","ended":true}
+{"is":"end","code":0,"stopped":true}
+```
+
+- `start`: once, when the scripts could be read. `game`: a game's folder, not one
+  script. `window`: the game has a window, which this command has opened.
+- `line`: `kind` is `out`, `note` or `cry`, as in `host/src/messages.ts`. `parts` is
+  there only when some of the line has a color. Colors are the names scripts use:
+  `red`, `yellow`, `green`, `blue`, `purple`, `cyan`, `gray`, `rainbow`. `text` has
+  been through `screen.Clean`.
+- `clear`: the script cleared the screen. A `cursor` line is never written.
+- `ask`: the script waits for a line on stdin. `lines` are the lines of what is
+  asked: a question's own lines, or a menu's (its stats line if any, its choices,
+  and "q. Stop playing"). They were also written as `line` objects before it, as a
+  terminal shows them. `wrong` is there when the answer before was refused, with why.
+- `problem`: something wrong in a script or the folder. The same fields as
+  `jsonProblem` in `internal/test/report.go`: reuse that code, don't copy it.
+- `error`: why the command can't go on (what `screen.Error` writes without `--json`).
+- `end`: always the last line. `code` is the exit code. `words` is what the game or
+  script ended with, if anything. `ended`: the game was won, lost or played out.
+  `stopped`: it was still going when it was stopped, from outside or by the player
+  (who typed `q`, or closed the game's window).
+
+How a `--json` run differs from a plain one:
+
+- **Stdin is plain lines**, one answer each, UTF-8. It is read all the time, not only
+  when asked. A line that comes when nothing is asked waits for the next question.
+- **The end of stdin stops the game**, as Ctrl+C does: a window is closed, its
+  `when I close` rule runs, then `end` with `stopped`. The exit code is 0. Lines that
+  came before the end are used first, so a list of answers can be piped in.
+- **It never keeps the player's place.** Like a run with `--level`, it doesn't read,
+  write or remove the game kept in `.save`. So it never asks "Go on from there?".
+- `--new` with `--json` is refused for now ("--new can't be used with --json."),
+  because `--new` asks before it removes files.
+- `--seed`, `--debug`, `--level`, `--disable` and `--no-window` work as ever.
+- The exit code is as without `--json`.
+
+What changes, and where:
+
+- `host/src/messages.ts` and `internal/engine/messages.go` (together, as always):
+  `Going.ask` becomes `{ prompt: string; lines: Line[]; wrong?: string }`.
+- `host/src/game.ts`: `showMenu` remembers the lines it pushed; a question has
+  `hand.question.lines`; `take` remembers the `why` it pushed. `goOn` puts them in
+  `ask`. The lines are still pushed to `lines` exactly as today, so a terminal shows
+  what it always did. `KEPT` doesn't change: nothing kept changes shape.
+- `internal/cli/cli.go`: `--json` is allowed for `run`; the help text; the error
+  texts that say what `--json` is for.
+- `internal/run`: `Options.JSON`. A new `internal/run/report.go` with the line types
+  and a `tell`, as in `internal/test/report.go`. With `JSON`, everything the player
+  would write through the screen (`Say`, `SayParts`, `Cry`, `Note`, `Clear`,
+  `Problem`, `Error`, the ending) is told as an object instead, the prompt is never
+  written and what is typed is never echoed, and `keeps()` is false. Stdin is read
+  by one goroutine into a channel, whose end cancels the run as `p.stop` does. Use
+  the loop's non-blocking way of waiting for an answer (the one a windowed game
+  uses today), so the end of stdin is noticed whether or not something is asked.
+- Tests: host tests for `ask.lines` and `ask.wrong` (a menu, a question, a wrong
+  answer); Go tests through `cli.Main` with a pipe for stdin: a whole transcript of
+  `examples/cheese-cellar`, a game that can't be read (`problem` then `end`), stdin
+  closed while asked and while not asked, no `.save` written or read. Use
+  `--no-window` for a game with a window.
+- `README.md` (a section beside the one for `test --json`) and `CHANGELOG.md` under
+  `## Unreleased`.
+
+## How it is put together
+
+```
+cmd/splat-studio/main.go      main: lock the thread, then child mode or the app
+internal/studio/              everything Studio does that isn't a window or a file rule
+  name.go                     const Name = "Splat Studio"; const ID = "splat-studio"
+  places.go                   games folder, settings folder, per system
+  settings.go                 settings.json
+  games.go                    list, new, add (copy), open
+  starter/                    the starter game's four files (embedded)
+  session.go                  the open game, its recovery file
+  runner.go                   start, feed, stop the child; batches of lines
+  child.go                    child mode: hand the arguments to cli.Main
+  calls.go                    the bridge: one function per call, arguments checked
+  page.go                     serves internal/studio/web (embedded, generated)
+  web/                        generated by `pnpm build:studio`; git-ignored
+internal/files/studio.go      a game's folder for an editor: list, read, write, …
+internal/window/app.go        a window for a program's own page (see below)
+internal/window/app_*.go      what differs by system (the Mac menu)
+studio/                       the page's source (TypeScript, React)
+  index.html  play.html       the two pages; copied into web/ by the build
+  src/main.tsx  src/play.tsx  the two entry points
+  src/backend.ts              the typed calls and events; the only file that knows the bridge
+  src/…                       see "The page"
+  test/*.test.ts              tests of the logic, run with node --test
+scripts/build-studio.mjs      bundles studio/ into internal/studio/web/
+scripts/build-studio-release.mjs   the six builds
+```
+
+Rules that keep the rest of the repo as it is:
+
+- **`internal/window` stays the only package that imports Glaze.** Studio's windows
+  are a second kind of window there. Its own files must still not import
+  `net/http`, `crypto/tls` or `os/exec` (`TestNoNetwork` checks that).
+- **`internal/files` stays the only package that opens a game's files.** Studio's
+  file operations are added there, in `studio.go`, on top of `os.Root` like the
+  rest. `CONTRIBUTING.md` says today that a script's own file is changed by `format`
+  alone: that sentence changes to say that Studio's saves are the second way.
+- **`internal/studio` may use `os/exec`** (it starts the child). That is why nothing
+  `cmd/splat` uses may import it. Add a test in `internal/studio` that lists the
+  dependencies of `cmd/splat` (as `TestNoNetwork` does) and fails if
+  `internal/studio` is among them.
+- **`cmd/splat-studio/main.go`** is tiny: `runtime.LockOSThread()` in `init`, as
+  `cmd/splat` has it (a window belongs to the thread the program started on, and the
+  child may open a game's window). Then:
+
+  ```go
+  func main() {
+  	if len(os.Args) > 1 && os.Args[1] == "--splat-child" {
+  		os.Exit(studio.Child(os.Args[2:]))
+  	}
+  	os.Exit(studio.Run())
+  }
+  ```
+
+  Ignore any other argument (a Mac may pass one of its own when it starts a program).
+
+### Windows: `internal/window/app.go`
+
+**Tried on Linux:** one process can have two Glaze web views, both with the same
+scheme handler, each with its own bound functions. Destroying the second leaves the
+first running. A bound function may open the second window by calling `Dispatch`.
+
+A suggested shape (the names are yours to improve; the limits are not):
+
+```go
+// App is a program's own windows: pages that the program serves itself.
+type App struct{ … }
+
+// Page is one window of it.
+type Page struct {
+    Title               string
+    Width, Height       int
+    MinWidth, MinHeight int
+    URL                 string // "app://studio/index.html"
+    // Call answers the page's calls: bound once, as window.studioCall(name, json).
+    Call func(name string, payload json.RawMessage) (any, error)
+    // Closed runs once the person has closed the window.
+    Closed func()
+}
+
+func NewApp(class string, serve func(path string) (body []byte, mime string, ok bool)) (*App, error)
+func (a *App) Open(page Page) (*View, error) // from any goroutine
+func (a *App) Run()                          // the first goroutine; returns when the first window is gone
+func (a *App) Quit()
+func (a *App) ChooseFolder(title string) (path string, ok bool) // never on the UI thread
+
+func (v *View) Send(events any) // Eval("studioEvents(<json>)"), from any goroutine
+func (v *View) Raise()
+func (v *View) Close()
+```
+
+- Every web view of the app is made with the **same** `SchemeHandlers` map (one
+  scheme, `app`). Windows needs that: all windows of a process that register schemes
+  must register the same set.
+- Options to pass: `Ephemeral: true` (Studio keeps nothing in the web view; Go keeps
+  the settings), `HideUntilLoaded: true`, `Debug` only when the environment variable
+  `SPLAT_STUDIO_DEBUG=1` is set (it turns on the web inspector).
+- A web view must be created on the UI thread: after `Run` has started, do it inside
+  `Dispatch`. Bound functions run on other goroutines, so they may block (a folder
+  dialog), but must use `Dispatch` to touch a window.
+- `SchemeResponse` has **no headers**, so the Content-Security-Policy is a `<meta>`
+  tag in each page.
+- `Send` marshals with `encoding/json` (which escapes `<`, `>` and `&`) and passes
+  the result as the argument of a function call. Never build JavaScript by joining
+  strings with anything from a script, a file or a game.
+- When the main window's `OnClose` runs: stop the child, close every other window of
+  the app, then end the loop. Glaze's `Run` returns differently by system ("for the
+  last window only on Windows, and for the window it was called on only on Linux"),
+  so don't rely on it: always close the others and call `Terminate` yourself.
+- `NewApp` fails where there is no display or no web view: show `window.Why(err)` on
+  stderr and exit 1, as a game's window does.
+
+**Mac menu (Proposed).** Without an Edit menu, Cmd+C, Cmd+V, Cmd+X and Cmd+Z don't
+reach a web view on a Mac. Glaze's `menu` package (which depends only on purego)
+makes one. In `app_darwin.go`, set: the application menu with **Quit** (Cmd+Q), and
+**Edit** with Undo, Redo, Cut, Copy, Paste and Select All, each with its `Selector`
+(`undo:`, `redo:`, `cut:`, `copy:`, `paste:`, `selectAll:`). Nothing else. On
+Windows and Linux call nothing: there is no menu bar.
+
+**If two windows don't work on some system:** that is a "stop and explain". The
+fallback to offer Sean is a play area docked inside the main window. Don't build it
+unasked.
+
+### The page's address and its policy
+
+**Tried on Linux**, exactly this:
+
+- Pages are served from `app://studio/`. WebKit treats it as a secure context, with
+  the origin `app://studio`.
+- `page.go` serves only the files that were embedded, by exact name, with these
+  types: `.html` `text/html; charset=utf-8`, `.js` `text/javascript; charset=utf-8`,
+  `.css` `text/css; charset=utf-8`, `.woff2` `font/woff2`. Anything else is "not
+  found" (return nil). Strip a `?…` or `#…` before looking the name up.
+- Each HTML page has, before anything else in its `<head>`:
+
+  ```html
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src app:; style-src app: 'nonce-{{nonce}}'; font-src app:; img-src app: data:; base-uri 'none'; form-action 'none'"
+  />
+  <meta name="nonce" content="{{nonce}}" />
+  ```
+
+  Go replaces `{{nonce}}` with 16 random bytes in base64, new each start, and
+  `{{name}}` in `<title>` with `studio.Name`.
+
+- The nonce is only for CodeMirror, which adds one `<style>` element. Give it the
+  nonce with `EditorView.cspNonce.of(nonce)`. With that, the test page had no
+  blocked styles.
+- `img-src data:` is needed by the library's header, whose star pattern is a data
+  URL in its CSS.
+- What the policy blocked in the test, as it must: an inline `<script>` added by the
+  page, an image from `http://127.0.0.1`, and a `fetch` to `http://127.0.0.1`.
+- **FontAwesome trap:** `@fortawesome/fontawesome-svg-core` adds its CSS with a
+  `<style>` element by itself, which the policy blocks, and then icons are the wrong
+  size. Before the first render: `config.autoAddCss = false`, and import
+  `@fortawesome/fontawesome-svg-core/styles.css` into the bundle.
+- The page also: cancels `dragover` and `drop` on the window (a dropped file must
+  not make the web view leave the page); ignores F5/Ctrl+R/Cmd+R as "reload" (F5 is
+  Run); and must come back whole if it is reloaded anyway, because it asks Go for
+  everything at start (`boot`) and keeps no state of its own that Go doesn't have.
+
+### The bridge between the page and Go
+
+**Proposed.** One bound function per window, so the whole surface is in one file on
+each side.
+
+Page → Go: `window.studioCall(name, payloadJSON)` returns a promise of
+`{"ok":true,"value":…}` or `{"ok":false,"why":"…"}`. `why` is a sentence a kid can
+read. `studio/src/backend.ts` wraps it in typed functions, and is the only file that
+names `studioCall` (an ESLint rule can enforce that).
+
+Go → page: `studioEvents(batch)`, a function the page defines.
+
+Calls of the main window:
+
+| Call             | Payload                                   | Value                                                                                                     |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `boot`           |                                           | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                          |
+| `events.got`     |                                           | the page has shown the last batch                                                                         |
+| `games.list`     |                                           | `[{name, hasWindow, changed}]`, newest change first                                                       |
+| `games.new`      | `{name}`                                  | the game, opened                                                                                          |
+| `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                      |
+| `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                      |
+| `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`; `more`: the list was cut |
+| `files.read`     | `{path}`                                  | `{text, version}`                                                                                         |
+| `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                         |
+| `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                         |
+| `files.mkdir`    | `{path}`                                  |                                                                                                           |
+| `files.rename`   | `{from, to}`                              |                                                                                                           |
+| `files.delete`   | `{path}`                                  | (to the trash)                                                                                            |
+| `session.keep`   | `{game, tabs, open, unsaved, versions}`   |                                                                                                           |
+| `settings.set`   | any of `{view, filesShut, terminalShare}` |                                                                                                           |
+| `run.start`      |                                           |                                                                                                           |
+| `test.start`     | `{path?}`                                 |                                                                                                           |
+| `run.stop`       |                                           |                                                                                                           |
+| `run.showAnswer` |                                           | brings the answer window back                                                                             |
+
+Calls of the play window (text game) and the answer window: `play.boot` →
+`{mode:"text"|"answer", title, epoch, events}`; `events.got`; `play.answer {text}`;
+`play.again` (text mode only).
+
+`boot` and `play.boot` give the page every event since the last run began, so a page
+that is loaded late, or again, comes back whole. A batch is `{epoch, events}`. Each
+boot has a new epoch: the page drops a batch of any other, and holds what comes before
+its boot has answered. It says `events.got` after each batch, and Go sends no more until
+then, or until two seconds are over.
+
+Events: `{is:"run", what:"run"|"test", state:"going"|"asking"|"over", windowed, title?, path?, code?, stopped?}`;
+every object of `run --json` and `test --json` as it is; and `{is:"left-out", count}`
+when lines were dropped. The play window gets a text game's lines, asks and
+end, and `{is:"answer", text}` for each answer. The answer window gets only the ask.
+
+Rules for every call in `calls.go`:
+
+- No game open → every `files.*`, `session.*`, `run.*` and `test.*` call fails.
+- A `path` is relative to the open game, with `/` between parts. It never names
+  another game. Go never takes a folder path from the page: a game is named by its
+  name, and the folder for "Add a game" comes from Go's own dialog.
+- `version` is the SHA-256 of the file's bytes on disk, in hex. `files.write` with a
+  `version` that isn't the disk's fails with `conflict`. Without one it overwrites.
+- Unknown call names and payloads that don't parse fail. Don't panic on any input.
+
+### File rules: `internal/files/studio.go`
+
+All of these are tested in Go without a window.
+
+- A game's folder is opened with `os.OpenRoot`, as the package already does. Every
+  operation goes through that root, which refuses a link that leads outside.
+- A path from the page is refused when it: is empty; starts with `/`; has a `\`, a
+  drive letter or a `:`; has an empty part, `.` or `..`; has more than 8 parts; or
+  has a part that `allowed` refuses. A link (`Lstat` says symlink) is refused even
+  when it leads somewhere inside, as `find` does today.
+- **List:** at most 2,000 entries, 8 folders deep, sorted by path. Names starting
+  with a dot are skipped, and so is every file whose ending isn't listed in "File
+  view".
+- **Read:** a `script` or `text` file only, at most 1 MB, valid UTF-8 (else:
+  "This file can't be opened here."). A file with `\r\n` line ends is given to the
+  page with `\n`, and written back with `\r\n`: remember which per file, as
+  `Source` and `Rewrite` do. Reuse their code.
+- **Write:** to a temporary file in the same folder, then rename, keeping the file's
+  mode. Only `script` and `text` files. At most 1 MB.
+- **Create, mkdir, rename:** the name rules of "Names a kid types"; never over
+  something that is there (ignoring case); the `game.splatscript` rule of "File
+  view". Rename works on files and folders, inside the game only.
+- **Delete:** `os.Rename` into the trash folder, which is in the same Documents
+  folder and so on the same disk. Make the trash's folders as needed.
+- **Add a game (copy):** the picked folder must be a game (`files.IsGame`), must not
+  be inside the games folder, and must not contain it. Copy folders and regular
+  files only: skip links and names starting with a dot. Refuse above 2,000 files or
+  200 MB, before copying anything. If the name is taken, add " 2", " 3", and so on.
+  Copy into a temporary folder in the games folder, then rename it into place, so a
+  failed copy leaves no half game.
+
+## The page
+
+React 19 and `@splatlabsgames/ui` 0.1.4, bundled by esbuild. No router, no state
+library: one reducer for the workspace is enough.
+
+### Using the library
+
+**Tried:** `Button`, `Tree`, `Tabs`, the header's classes and FontAwesome icons all
+draw correctly from `app://` under the policy above.
+
+- `WidgetFrame` is a widget for a web page (it has a title, a logo and Expand). Don't
+  use it. Studio's shell is its own grid, and its header is a
+  `<header className="splat-frame-header">` with `border-radius: 0`, holding a
+  `<div className="splat-frame-tools">` of `<button className="splat-button">`s
+  (what `FrameButton` draws).
+- Use from the library: `Tree` (both views), `Tabs` (its `dot` is the words a screen
+  reader says, such as "not saved yet"), `Button`, `Switch` (game view / file view),
+  `TextBox`, `PickList`, `Says`, `Note`, and the `splat-drawer` classes for the Files
+  panel, as `explorer.tsx` in the code-editor repo uses them.
+- Copy from the code-editor repo (it isn't published as parts): the `Handle`
+  component in `src/editor/split.tsx` for the bar between the editor and the
+  Terminal, and the CodeMirror setup in `src/editor/code-box.tsx`. Keep its
+  behavior: line numbers, history, two-space indent, bracket matching, active line,
+  line wrapping, one `EditorState` per open file kept in a `Map` with its scroll
+  place, and "Escape, then Tab" to leave the editor with the keyboard.
+- The library takes its font from `--splat-font`. Bundle Nunito: copy
+  `../splatscript.com/assets/fonts/nunito-latin.woff2` (39 KB) into `studio/`, with
+  the `@font-face` rule that site's CSS has (`font-weight: 200 1000`), and set
+  `:root { --splat-font: "Nunito", sans-serif; }`. Nunito is under the SIL Open Font
+  License: add its text to `licenses/`. The editor and the Terminal use the
+  system's monospace font:
+  `ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace`.
+- Use the library's `--splat-*` color variables for everything Studio draws itself.
+  The look is `standard`. No dark mode in the first version.
+
+### Files of the page
+
+**Proposed**, a split that keeps the logic testable without a browser:
+
+| File                     | What it holds                                                           | Tested by       |
+| ------------------------ | ----------------------------------------------------------------------- | --------------- |
+| `backend.ts`             | typed calls and events                                                  | a fake in tests |
+| `workspace.ts`           | reducer: tabs, the open tab, unsaved text, versions                     | `node --test`   |
+| `game-tree.ts`           | `Plan` → the game view's rows; entries → the file view's rows           | `node --test`   |
+| `names.ts`               | a typed name → a file name, or why not                                  | `node --test`   |
+| `terminal.ts`            | reducer: entries, the 5,000 cap, clearing                               | `node --test`   |
+| `test-results.ts`        | `tested`/`end` objects → sections, the open script's first, the summary | `node --test`   |
+| `shell.tsx`              | the grid, the header and its buttons, keys                              | the real app    |
+| `files-panel.tsx`        | the switch, the tree, New, the file buttons, the menu                   | the real app    |
+| `editor.tsx`             | CodeMirror                                                              | the real app    |
+| `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
+| `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
+| `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
+| `play.tsx`               | the play window and the answer window                                   | the real app    |
+
+### Details that are easy to get wrong
+
+- **Text only.** Every line of a game, a test or an error is a React text node. A
+  colored part is a `<span>` with a class by the color's name
+  (`splat-studio-red`, …), never a style built from the game's text. `rainbow` gets
+  a class too: a CSS gradient on the text is enough.
+- **The Terminal** is `role="log"` with `aria-live="polite"`. It scrolls to the newest
+  line unless the kid has scrolled up. It has a **Clear** button.
+- **Test results:** show each script's section as its `tested` object comes; keep
+  the open script's section first. A section is the script's name, then each test
+  with `passed` or `failed`, and under a failed test each check with how it went and
+  its line. The last line is the summary, in `splat test`'s own form: "3 tests: 2
+  passed, 1 failed". `notTested` scripts are listed after it. Read
+  `internal/test` for the exact words of a plain `splat test`, and match them.
+- **`Dialog`** is a native `<dialog>` opened with `showModal()`: the browser then
+  traps focus and closes it on Escape. Give it a label, and put focus on its first
+  field.
+- **Every control is reachable by keyboard and has a visible focus ring.** Buttons
+  are `<button>`s with words, not only icons. Disabled buttons say why in a `title`.
+- **The play window:** lines scroll, newest at the bottom; the answer box is off
+  unless the game is asking; Enter sends; after sending, the answer is shown as a
+  line of its own (`> 1`), as a terminal shows it. In answer mode, show only
+  `ask.lines`, then `ask.wrong` if there is one (in the "bad" color), then the box.
+- **The answer window** is made when an `ask` comes from a windowed game and raised
+  (`Raise`). After the kid sends, Go waits 150 ms: if another `ask` comes (a wrong
+  answer), the same window shows it; if not, Go closes the window.
+- **Sizes:** main window 1100×720, at least 720×480. Play window 520×560. Answer
+  window 420×260.
+
+### Words on the screen
+
+Short, plain, and the same word for the same thing every time.
+
+- Buttons: Open, Save, Run, Stop, Test, New, Send, Clear, Play again.
+- Never "project", "directory", "workspace", "process", "stdin". Say "game",
+  "folder", "file", "script".
+- First start: "Make a new game, or open one you have." with **New game** and
+  **Open a game**.
+- No games yet, in Open: "You have no games yet." with **New game** and **Add a game**.
+- Asking for a name: "What is your game called?", "What is the level called?",
+  "What is it called?", "Which level is it in?".
+- Run and Test in the Terminal: "Playing Cheese Cellar…", "Testing Cheese Cellar…",
+  "Testing rat king…", "Stopped.", "The game is over."
+- A message from `splat` (a problem, an error, a test result) is shown in `splat`'s
+  own words. Don't reword it.
+
+## Build and checks
+
+- **`scripts/build-studio.mjs`** uses esbuild's JavaScript API (**Tried** with
+  esbuild 0.28.2: 0.2 seconds; `main.js` about 580 KB minified with React, the
+  library, FontAwesome and CodeMirror; `main.css` about 47 KB):
+  `entryPoints: ["studio/src/main.tsx", "studio/src/play.tsx"]`, `bundle: true`,
+  `format: "iife"`, `jsx: "automatic"`, `minify: true`,
+  `define: {"process.env.NODE_ENV": '"production"'}`,
+  `loader: {".woff2": "file"}`, `assetNames: "[name]"`,
+  `outdir: "internal/studio/web"`. Then copy `studio/index.html` and
+  `studio/play.html` there. Empty the folder first.
+- **`package.json`:**
+  - `build:studio`: `node scripts/build-studio.mjs`
+  - `build`: also `build:studio` and `go build -trimpath -o bin/ ./cmd/splat-studio`
+  - `studio`: build, then run `bin/splat-studio`
+  - `check:go`: run `build:studio` before `go vet` and `go test` (Go embeds the
+    folder, so it must exist, as with `internal/engine/js`)
+  - `lint`: `eslint host studio`. `typecheck`: also `tsc -p studio`.
+  - `test:studio`: `node --import tsx --test studio/test/*.test.ts`, and in `check`.
+  - `studio:release`: `node scripts/build-studio-release.mjs`
+- **Dependencies** (all `devDependencies`, as nothing is published from here):
+  `esbuild`, `react`, `react-dom`, `@types/react`, `@types/react-dom`,
+  `@splatlabsgames/ui` `0.1.4`, `@codemirror/state`, `@codemirror/view`,
+  `@codemirror/commands`, `@codemirror/language`,
+  `@fortawesome/fontawesome-svg-core`, `@fortawesome/free-solid-svg-icons`,
+  `@fortawesome/react-fontawesome`. Use the versions the code-editor repo has, so
+  the two stay alike.
+- **`.gitignore`:** `internal/studio/web/`. **`.prettierignore`:** nothing new should
+  be needed (it follows `.gitignore`; check).
+- **`eslint.config.mjs`:** the rule that forbids Node in `host/src` stays as it is.
+  Add `studio/src`: no `node:*` imports, and only `backend.ts` may name
+  `studioCall` or `studioEvents`.
+- **`studio/tsconfig.json`:** `jsx: "react-jsx"`, DOM libs, and it must include
+  `host/src/folder.ts` and what that imports.
+- **`scripts/build-studio-release.mjs`:** the six targets of `scripts/systems.mjs`,
+  into `dist/studio/`, each with `CGO_ENABLED=0`, `-trimpath`, and
+  `-ldflags "-s -w"` (Windows: `-ldflags "-s -w -H windowsgui"`). Print each file's
+  size. It makes plain executables: no installer, no `.app`, no signing.
+- **CI** runs `pnpm check` on Linux, Windows and Mac already, so `go vet` and
+  `go test` compile Studio on all three. Don't change the workflow files unless a
+  step is missing. The release workflow, the npm packages and `release:build` don't
+  change: Studio is not released by them yet.
+- **`pnpm check` must stay green** after every step.
+
+## Build order
+
+Each step is small enough to review by itself. "Done when" lists what must be true
+and shown in your report.
+
+### Step 1: `splat run --json`
+
+Everything in the section of that name. No Studio code yet.
+
+Done when: `pnpm check` passes; `TestNoNetwork` is unchanged and passes; this works:
+
+```bash
+printf '1\nq\n' | bin/splat run --json examples/cheese-cellar
+```
+
+and prints `start`, lines, an `ask` with the menu's `lines`, and `end`; closing stdin
+early prints `end` with `stopped`; no `.save` appears in the game's folder; a plain
+`splat run` of the same game prints exactly what it printed before (compare the
+output of the unchanged binary you noted at the start).
+
+### Step 2: Go without a window
+
+`internal/files/studio.go`, and in `internal/studio`: `name.go`, `places.go`,
+`settings.go`, `games.go`, `starter/`, `session.go`, `runner.go`, `child.go`,
+`calls.go`. No Glaze, no page. `calls.go` is plain Go functions that a test can
+call.
+
+Tests (all with `SPLAT_STUDIO_GAMES` and `SPLAT_STUDIO_CONFIG` in `t.TempDir()`):
+
+- Paths: `..`, absolute, backslash, a drive letter, an empty part, too deep, a
+  refused name, a link that leads outside, a link that leads inside. All refused.
+- List: hidden names and unlisted endings are skipped; the caps hold.
+- Read and write: both line endings survive; not UTF-8 and over 1 MB are refused;
+  `version` conflicts are found; a write is atomic (the old file is whole if the
+  rename is made to fail).
+- Create, mkdir, rename, delete: clashes ignoring case; the `game.splatscript` rule;
+  delete lands in the trash.
+- Games: new (the starter passes check, format-check and test); the name rules; add
+  copies a game and skips links and hidden files, refuses a non-game and one that is
+  too big, and picks a free name.
+- Settings and recovery: round trips; a broken file reads as absent.
+- Runner: the test binary starts **itself** as the child (the usual
+  `TestMain` pattern: an environment variable makes it call `studio.Child`). A game
+  is run, answered and ends; stopped while asked; stopped while busy (a script that
+  waits); the child ends when its stdin closes; a flood of lines is capped; a test
+  run is reported; only one child at a time.
+- The dependency test: `cmd/splat` doesn't reach `internal/studio`.
+
+Done when: `pnpm check` passes with these.
+
+### Step 3: A window
+
+`internal/window/app.go` (and `app_darwin.go` for the menu), `page.go`,
+`cmd/splat-studio/main.go`, `scripts/build-studio.mjs`, the `package.json` scripts,
+and a page that only calls `boot` and lists the games' names.
+
+Done when: `pnpm studio` opens the window on Linux; under
+`xvfb-run -a bin/splat-studio` a screenshot shows the list (`import -window root`
+and `xdotool` are on this computer); with `SPLAT_STUDIO_DEBUG=1` the inspector's
+console shows no policy errors; `GOOS=windows go vet ./...` and
+`GOOS=darwin go vet ./...` pass; `TestNoNetwork` passes unchanged.
+
+### Step 4: Edit and save
+
+The shell, the Files panel with both views (read-only trees: no New, Rename or
+Delete yet), tabs, the editor, Save, the recovery file, the Terminal panel (empty),
+the first-start screen and the Open modal with only the list.
+
+Done when, by hand under `xvfb-run` with screenshots, in a scratch copy of
+`examples/cheese-cellar` in the games folder: a script opens from each view; typing
+shows the dot; Save and Ctrl+S remove it and the file on disk has the text, with
+its line endings kept; two tabs keep their own text, undo and scroll place; closing
+the window with unsaved text and starting again brings the tab back with its dot;
+the view switch is remembered; a script whose text is `<img src=x onerror=alert(1)>`
+shows as text everywhere it appears.
+
+### Step 5: Run, Stop and Test
+
+The header's buttons, the runner wired to the page, the Terminal's entries, the play
+window and the answer window, test results.
+
+Done when, by hand: `examples/cheese-cellar` is played for a few turns in the play
+window and stopped; a game that `say`s `<b>hi</b>` shows those letters; a game with a
+`window.splatscript` (see `tests/game/` for some) opens its own window, its `say`
+lines reach the Terminal, and a question opens the answer window, which closes after
+the answer; closing the answer window and pressing "Waiting for your answer" brings
+it back; Stop ends each kind; closing the main window during a game leaves no
+process (`pgrep -f splat-child` is empty); `kill -9` of Studio during a game leaves
+none either; Test shows the open script's results first; Test from the right-click
+menu tests one script; a failed test's line opens the file at that line; a script
+that prints in an endless loop doesn't freeze the window.
+
+### Step 6: Games
+
+New game and Add a game in the modal; opening another game while one is open
+(unsaved text is kept, the child is stopped).
+
+Done when, by hand: a new game runs at once; a second game with the same name in
+another case is refused with a reason; Add a game copies `examples/stolen-colors`
+and opens the copy; the original is unchanged.
+
+### Step 7: Making and changing files
+
+The New button of game view, the buttons of file view, the right-click menu's
+Rename and Delete, and `planFolder`'s problems under the tree.
+
+Done when, by hand: each kind of thing can be made from game view and lands in the
+right file with the text in "Game view"; a thing named like one that is there is
+refused; file view can make, rename and delete a file and a folder; a deleted file
+is in `.trash`; `game.splatscript` in a subfolder is blocked with its message; a
+script three folders deep shows `splat`'s own problem for it.
+
+### Step 8: Colors in the editor
+
+**Built**, with a package of its own:
+[`@splatlabsgames/codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script)
+is Splat Script for CodeMirror 6, in its own repo and on npm. It asks the language's
+own `roles` what each word is, and brings the indents too.
+
+`studio/src/language.ts` gives it the words that `splat` plays the game with
+(`languageFor` in `host/src/reading.ts`), with the window's words when the game has a
+`window.splatscript`. The colors are the code-editor widget's, in `page.css`. `.json`
+and `.txt` files have none. It adds 278 KB to the page.
+
+A wrong color is fixed in the language, and how typing feels in the package.
+
+### Step 9: Six builds and the write-up
+
+`scripts/build-studio-release.mjs`; `CONTRIBUTING.md` (how Studio fits, how to run
+it, the two rules that changed: who saves scripts, and the second kind of window);
+`README.md` (a short section); `CHANGELOG.md`.
+
+Done when: all six build from this computer, with sizes listed; `bin/splat` is no
+bigger than before beyond what Step 1 added, and behaves the same; the report
+includes "The hand test on a Mac and on Windows" below, filled in as far as it can
+be here (nothing can: say so).
+
+### Step 10: The window editor
+
+See "After the first version". Only when Sean asks for it.
+
+## What to report
+
+At the end of each step: what you built; what you ran and what it showed (commands
+and results, screenshots' paths); what you could only compile and not run (always:
+Mac and Windows); anything that differs from this plan and why; every question you
+had to answer yourself. Say plainly if a check failed.
+
+### The hand test on a Mac and on Windows
+
+Nobody has run Studio on either. Whoever does should check, and write down:
+
+1. It starts by double-click. (A plain Mac executable also opens a Terminal window:
+   expected until there is an app bundle. On Windows no console window appears.)
+2. The window has the system's title bar. Windows: no menu bar. Mac: the application
+   menu and Edit only.
+3. Cut, copy, paste, undo and redo work in the editor with the system's keys.
+4. Documents/Splat Studio is made. Mac: the system's question about Documents
+   appears once and, when allowed, never again.
+5. New game, type, Save, Run, answer, Stop.
+6. A windowed game: its window opens, the answer window opens and closes.
+7. Close Studio during a game: no process is left (Activity Monitor / Task Manager).
+8. End Studio's process from the system during a game: no process is left.
+9. Start Studio twice: say what happens. (Nothing guards against it yet.)
+10. Windows: Studio's window and a game's window open together without an error
+    about the web view's folder (they use different folders: `%APPDATA%\splat-studio.exe-schemes`
+    and `%APPDATA%\splat-studio.exe`).
+11. Windows: the web view asks for WebView2. Say what a computer without it shows.
+
+## Traps
+
+- **Go embeds a generated folder.** `go build`, `go vet` and `go test` fail until
+  `pnpm build:studio` has run, as with `pnpm build:host`.
+- **A window belongs to the program's first thread.** Lock it in `init`, in both
+  modes. The child may open a game's window.
+- **Never call a dialog or anything that blocks on the UI thread.** A bound function
+  is already on another goroutine: block there.
+- **`OnClose` runs after the window is gone.** Nothing can be asked then, and
+  nothing can be sent to that page.
+- **Scheme handlers run on the UI thread.** Serve from memory and return at once.
+- **The scheme response has no headers.** The policy is the `<meta>` tag. A page
+  without the tag has no policy: a test must check that every embedded `.html` file
+  has it.
+- **FontAwesome's own `<style>`** (above).
+- **Windows needs `-H windowsgui`** or a console window opens with Studio. Then
+  `fmt.Println` goes nowhere: errors at start need a visible place. Write them to
+  `<config>/last-error.txt` as well as stderr.
+- **Windows: one set of schemes per process.** Every window of Studio must be made
+  with the same `SchemeHandlers`. The child registers none, and so uses another
+  folder: that is why the two don't clash.
+- **Mac: no Edit menu, no copy and paste.** (above)
+- **A plain `splat run` must not change.** The host's `ask` gains fields, and the
+  lines are still pushed as before. Compare outputs.
+- **`.save`.** A game's own files are there. Studio never lists, opens or copies it.
+  A script that reads `scores.json` gets the copy in `.save` once the game has
+  written one, even if the kid edits the one beside the scripts: `splat` already
+  writes a note about that, which will show in the Terminal. Don't hide it.
+- **`pnpm` is strict.** Import a package only if it is in this repo's
+  `package.json`, even when the library depends on it too.
+- **Prettier checks every file**, this one too. Run `pnpm format` before `pnpm check`.
+- **Tests must never open a window** or touch the real Documents folder.
+
+## Not in the first version
+
+Find and replace; formatting from Studio (`splat format`); problems underlined as
+the kid types (`splat check` has no `--json` yet); auto-complete; a dark look;
+renaming or deleting a game; emptying or restoring the trash from Studio; "start
+over" that removes what a game wrote; choosing a seed or a level to start at;
+remembering the window's size and place; more than one Studio window; an app icon,
+a Mac app bundle, installers, signing, updates, and releasing Studio at all.
+
+## After the first version
+
+These were talked through and **decided in outline**. None is to be built without
+Sean saying so. The level editor also needs language work that doesn't exist yet.
+
+### The window editor
+
+**Decided:** in game view, clicking Window opens a form for `window.splatscript`'s
+values beside a mock window that shows the result, like Visual Basic's form
+designer.
+
+**Proposed:**
+
+- The script stays the only source of truth. The form reads and rewrites the
+  settings written out at the top of the script (`my columns = 16`, …). A **Design /
+  Code** switch on the tab shows the form or the script's text. File view always
+  opens the text.
+- Read the settings with the language's own functions, not a second parser:
+  `scriptWindowOpening`, `SCRIPT_WINDOW_SETTINGS`, `SCRIPT_WINDOW_LIMITS`,
+  `SCRIPT_WINDOW_PERSPECTIVES` and `SCRIPT_WINDOW_STATES` in
+  `@splatlabsgames/splat-script`; `readMode` and `opensAt` in `host/src/reading.ts`
+  show how `splat` uses them and what the defaults are. `screen.md` lists what each
+  setting means.
+- A setting whose value the form can't write as a plain value (it is worked out, or
+  set inside a rule) shows as "set in the script" and can't be changed in the form.
+- Changing a field rewrites only that line, or adds the line after the last setting
+  at the top. Nothing else in the script moves. Undo in the editor undoes it.
+- The mock window draws the title, the background color and the grid of cells, fitted
+  as `internal/window/page.html` fits it. For now that small drawing is written a
+  second time in the page. When the game window learns to draw pictures, the two
+  should share one drawing module.
+
+### The level editor
+
+**Decided:**
+
+- In game view, opening a level shows the window view again, with a drawer of addons
+  beside it. The kid drags an addon from the drawer onto the window, and it appears
+  there.
+- Double-clicking a scriptable thing opens its script.
+- Dropping a scriptable thing makes its `.splatscript` file. The top of that script
+  sets the thing up and says where it is:
+
+  ```splatscript
+  my column = 4
+  my row = 3
+  my direction = "left"
+  ```
+
+- Scenery that isn't scriptable (grass, trees, coins) is in
+  `levels/<level>/level.json`, beside `level.splatscript`. It is laid out like Splat
+  Labs levels: rows of characters, one per cell.
+- The hero's starting cell is marked in `level.json`.
+- In game view, clicking `level.json` opens a form (its size, the hero's start, the
+  kinds of scenery), not raw JSON. File view opens the JSON.
+
+**Proposed:** a `key` that says what each character is, and two layers of rows,
+`ground` and `on top`; the level's size is the size of its rows.
+
+**Needs first, and none of it is Studio's:** words for pictures and for drawing in a
+game's window; addons in `splat`; `my column`, `my row` and `my direction`; and
+`level.json` being read by `splat`. `screen.md` is the plan for the window. Each new
+word is a change to the language. The order that makes sense: Studio's first
+version, the window editor, then the language and `splat` work, then the level
+editor.
+
+## Still open
+
+For Sean. The first six are the **Proposed** choices that matter most.
+
+1. **No "Save changes?" question, ever** (hot exit). The other way is a hook into
+   each system's window so closing can be stopped, most of which can't be tried here.
+2. **`splat run --json`** as written, including: the end of stdin stops the game,
+   and such a run never keeps the player's place.
+3. **Studio's own process owns the play window and the answer window**, as second
+   web views. Tried on Linux only.
+4. **A text game's `say` lines go to the play window only**, not also to the Terminal.
+5. **Run always passes `--debug`**, so logs show, and so a windowed game shows the
+   edges of its cells. Should logs and the grid be two options?
+6. **Delete goes to Studio's own trash folder**, not the system's.
+7. Studio's own `Dialog` and `Menu` for now, or add them (and `onMenu`) to
+   `@splatlabsgames/ui` first?
+8. (Answered: the editor's colors have a package of their own, Step 8.)
+9. Should Studio open loose scripts that aren't in a game?
+10. Should a kid be able to rename or delete a game from Studio?
+11. Two Studios at once: allow, or bring the first to the front?
+12. How Studio reaches kids: its own download, an installer, part of the npm package?
+13. The name.
+
+## What was built differently
+
+Where the program and the plan disagree, the program is right:
+
+- **The view switch is two buttons**, "Game" and "Files", with the one that shows
+  pressed. A switch has no words for its two sides.
+- **Closing a tab keeps its unsaved text.** Opening the file again brings it back, and
+  Run saves it. Nothing is asked, as when the window closes. An unsaved file also has
+  a dot in the tree, so a closed one can be found.
+- **Game view has a last group, "In the wrong place"**, for scripts that `planFolder`
+  puts nowhere. Else a kid couldn't find them there.
+- **What is said about a file is over the buttons of file view**, not under them:
+  "Sure? Delete" has to stay under the pointer.
+- **Many lines are drawn in blocks of 100** (`long.ts`, `long-list.tsx`), and Go sends
+  at most 250 at a time. With a row for each of 5,000 lines, every update took the
+  web view half a second, and Stop took 17 seconds in a script that says things for
+  ever. Now it takes 0.3. The oldest go 100 at a time, so 4,901 to 5,000 are kept.
+- **The menu key on Linux** is kept from WebKit and given to the page (see
+  `internal/window/keys_linux.go`). In the editor it opens nothing there: a right-click
+  does, and the keys for copy and paste work.
+- **The font's license is beside the font**, in `studio/`, not in `licenses/`: all that
+  is there goes into `splat`'s own release.
+- **Files of the page:** `playing.ts` has what a play window shows, `new-dialog.tsx`
+  the New dialog, `words.tsx` the colored text and `handle.tsx` the bar over the
+  Terminal. `test-results.ts` is in `terminal.ts`.
+- **Studio has no license list of its own yet.** It needs one before it is given to
+  anyone, with React, CodeMirror, FontAwesome and Nunito in it.
+
+## What was tried
+
+On 2026-12-31, on Linux (X11, WebKitGTK 6.0, under `xvfb-run`), in throwaway code
+outside the repo:
+
+- A Glaze window served from `app://studio/` with the policy in this plan, running
+  a bundle of React 19, `@splatlabsgames/ui` 0.1.4, FontAwesome and CodeMirror 6.
+  Everything drew correctly: the header, buttons, tree, tabs with a dot, the editor
+  with line numbers, and Nunito. The policy blocked an inline script, an outside
+  image and an outside `fetch`. CodeMirror's `<style>` was allowed by the nonce.
+- A second Glaze web view in the same process, with the same scheme handler and its
+  own bound function, opened from a bound function of the first through `Dispatch`.
+  Destroying it left the first window running and answering.
+- `Snapshot()` of a window gives a PNG, which is one way to look at a window in a
+  hand check.
+- The bundle: esbuild 0.28.2, 0.2 seconds, 583 KB of JavaScript, 47 KB of CSS, 39 KB
+  of font. `planFolder` alone bundles to 25 KB and works in plain JavaScript.
+- The starter game and the new-script texts, with `splat` 0.10.0: check, format
+  check, run and test all pass.
+
+Then not tried: anything on a Mac or on Windows; the Mac menu. (The folder
+dialog, a child process under Studio and `splat run --json` have since been built and
+tried on Linux, and so has coloring.)

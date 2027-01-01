@@ -7,13 +7,13 @@ You need [Go](https://go.dev) 1.27.5 or newer and Node 22.12 or newer.
 
 ```bash
 pnpm install
-pnpm build    # makes bin/splat
+pnpm build    # makes bin/splat and bin/splat-studio
 pnpm check    # format, lint, types, and the tests of both halves
 bin/splat run examples/stolen-colors
 ```
 
-`go build` on its own needs `pnpm build:host` first: the Go program carries a
-file that it makes.
+`go build` on its own needs `pnpm build:host` and `pnpm build:studio` first: the Go
+programs carry files that they make.
 
 ## How it fits together
 
@@ -29,6 +29,31 @@ The command has two halves:
 They send each other JSON messages, which are in `host/src/messages.ts` and
 `internal/engine/messages.go`. Change both together.
 
+### Splat Studio
+
+Splat Studio is a second program, `splat-studio`: a desktop editor for kids. It isn't
+released yet. `pnpm studio` builds and starts it, and [`studio.md`](studio.md) has
+what was decided and why.
+
+- [`studio`](studio) is its page: React, CodeMirror and `@splatlabsgames/ui`. Only
+  `studio/src/backend.ts` talks to Go. The colors and indents of scripts come from
+  [`codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script).
+- `internal/studio` is the rest: where the games are kept, what the page may ask for,
+  and the game that is played. `internal/window/app.go` has its windows.
+- It plays and tests a game by starting itself with `--splat-child`, which is the
+  `splat` command, and reads its `--json`. So a game that goes wrong can't take the
+  editor with it, and the end of the pipe stops the game, also when Studio is killed.
+
+To try it without touching your own games, give it two other folders.
+`SPLAT_STUDIO_DEBUG=1` turns the web view's inspector on:
+
+```bash
+SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
+```
+
+`pnpm studio:release` makes it for all six systems, in `dist/studio/`. Try a change to
+`internal/window` or `internal/studio` on each of them: the tests open no window.
+
 ## Good to know
 
 - **The language isn't here.** What a script means, and the words of its
@@ -37,9 +62,12 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
 - **The engine is given nothing.** No files, no network and no Go functions.
   What a script needs from outside, the host asks for in its answer, and the Go
   program decides. `internal/engine/engine_test.go` tries to get out.
-- **One package opens files:** `internal/files`. It decides which names a script
-  may use, and writes only in `.save`. A script's own file is changed by `format`
-  alone, with `Rewrite`.
+- **One package opens the files of a game:** `internal/files`. It decides which names a
+  script may use, and writes only in `.save`. A script's own file is changed by `format`,
+  with `Rewrite`, and by Splat Studio, through `internal/files/studio.go`, which checks
+  every path that the page sends.
+- **`splat` never has Studio in it.** `internal/studio` may import `internal/cli`, and
+  nothing that `cmd/splat` uses may import `internal/studio`. `TestNotInTheCommand` looks.
 - **The formatter isn't here either.** It is the language's `format`, which Splat
   Labs uses too. `host/src/format.ts` only makes a file of what it gives.
 - **What a game's files mean is worked out in `host/src/folder.ts`,** from their
@@ -49,6 +77,11 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
 - **One package knows that a game's window is a web view:** `internal/window`. Its
   page, `page.html`, only draws. It is sent what to show as JSON, runs no words of a
   script, and asks nothing of a network. `screen.md` has the plan for the rest.
+- **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's
+  own, whose pages the program carries. Only Studio has the second. What a script wrote
+  is shown on a page as text, never as HTML.
+- **On Linux the menu key goes around WebKit** in a program's own window
+  (`keys_linux.go`). GTK 4 would open a menu of its own for it, over the page's.
 - **Only the window package may bring code for a network into the program**, or
   for starting other programs. The library that opens the window has both, unused.
   `TestNoNetwork` in `internal/cli` fails when it gets in by any other way.
@@ -101,6 +134,9 @@ They send each other JSON messages, which are in `host/src/messages.ts` and
   script's other tests run in the next game, which starts with `before testing` again.
 - **Editors read `splat test --json`,** which is in `internal/test/report.go`. The VS Code
   extension does, and people don't update both at once: add to it, and take nothing away.
+- **The same goes for `splat run --json`,** which is in `internal/run/report.go`. All that
+  a plain run writes through the screen, it tells as an object. Splat Studio plays its
+  games through it.
 - **The host stops what a stopped test was doing**, as the next rule starts: its rule,
   those going beside it, and what it asked. The language has no word for that, and
   needs none: it is what a tool that tests does, like not answering.

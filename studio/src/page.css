@@ -1,0 +1,126 @@
+/*
+ * What both of Studio's pages have. Its parts are @splatlabsgames/ui's, with
+ * that library's colors.
+ */
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../nunito-latin.woff2") format("woff2");
+  font-weight: 200 1000;
+}
+
+:root {
+  --splat-font: "Nunito", sans-serif;
+  --splat-studio-mono:
+    ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --splat-studio-line: #f1f6fd;
+  --splat-studio-selected: #bcd8ff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  color: var(--splat-ink);
+  background: var(--splat-tint);
+  font-family: var(--splat-font);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  /* The page is an app's window, and not something to read and copy. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+/* The colors of scripts, dark enough to read on white. */
+.splat-studio-red {
+  color: #b3261e;
+}
+
+.splat-studio-yellow {
+  color: #7a5b00;
+}
+
+.splat-studio-green {
+  color: #1d6b2f;
+}
+
+.splat-studio-blue {
+  color: #1f55a8;
+}
+
+.splat-studio-purple {
+  color: #7a2fb5;
+}
+
+.splat-studio-cyan {
+  color: #0b6b7a;
+}
+
+.splat-studio-gray {
+  color: #55677f;
+}
+
+.splat-studio-rainbow {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    #b3261e,
+    #a35200,
+    #7a5b00,
+    #1d6b2f,
+    #1f55a8,
+    #7a2fb5
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+/* The words in the editor, in the code-editor widget's colors. */
+.splat-studio-keyword {
+  color: #7a2fb5;
+  font-weight: 700;
+}
+
+.splat-studio-step {
+  color: #1f55a8;
+}
+
+.splat-studio-variable {
+  color: #8a4600;
+}
+
+.splat-studio-string {
+  color: #14532d;
+}
+
+.splat-studio-number {
+  color: #a82319;
+}
+
+.splat-studio-comment {
+  color: #55677f;
+  font-style: italic;
+}
+
+/* 100 lines of a long list. Out of sight they cost nothing. */
+.splat-studio-block {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 150em;
+}

@@ -3,13 +3,12 @@
  * of its lines, or enough of one to know which is meant.
  */
 
-const PROMPT = { prompt: "> " };
+/** What the player sees before what they type. */
+export const PROMPT = "> ";
 
 /** What there is to pick from, as lines to show. */
 export const listed = (answers: readonly string[]) =>
   answers.map((answer, at) => `${at + 1}. ${answer}`);
-
-export { PROMPT };
 
 const plain = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 

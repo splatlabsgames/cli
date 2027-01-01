@@ -1,37 +1,21 @@
 package test
 
 import (
-	"bytes"
-	"encoding/json"
-
 	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/scripts"
 )
 
 // What --json writes, for another program to read: one object to a line, as
 // each is known. Is says which it is. Lines and columns count from 1, and a
 // file is written from the folder the person is in. Something new may be
-// added to these, and nothing taken away.
+// added to these, and nothing taken away. A problem is in the scripts
+// package, as run has the same.
 
 // jsonLine is what a script said or logged, which only comes with Debug.
 type jsonLine struct {
 	Is   string `json:"is"` // "line"
 	Kind string `json:"kind"`
 	Text string `json:"text"`
-}
-
-// jsonProblem is something wrong in a script that couldn't be tested.
-type jsonProblem struct {
-	Is         string `json:"is"` // "problem"
-	File       string `json:"file"`
-	Line       int    `json:"line,omitempty"`
-	Column     int    `json:"column,omitempty"`
-	EndColumn  int    `json:"endColumn,omitempty"`
-	Severity   string `json:"severity"`
-	Code       string `json:"code,omitempty"`
-	Message    string `json:"message"`
-	Suggestion string `json:"suggestion,omitempty"`
 }
 
 // jsonTested is how the tests of one script went.
@@ -71,40 +55,6 @@ type jsonEnd struct {
 	NotTested []string `json:"notTested"`
 }
 
-// tell writes one object on a line of its own, and shows it at once.
-func (t *tester) tell(what any) {
-	var line bytes.Buffer
-	to := json.NewEncoder(&line)
-	to.SetEscapeHTML(false)
-	if to.Encode(what) == nil {
-		t.out.Out(line.String())
-		t.out.Flush()
-	}
-}
-
-func (t *tester) tellProblems(script *scripts.Script, problems []engine.Problem) {
-	for _, problem := range problems {
-		told := jsonProblem{
-			Is:         "problem",
-			Severity:   problem.Severity,
-			Code:       problem.Code,
-			Message:    problem.Message,
-			Suggestion: problem.Suggestion,
-		}
-		if problem.Path != nil {
-			told.File = files.Short(script.ShownPath(*problem.Path))
-		} else {
-			told.File = files.Short(script.Shown(problem.Script))
-		}
-		if problem.Line > 0 {
-			told.Line = problem.Line
-			told.Column = problem.Start + 1
-			told.EndColumn = problem.End + 1
-		}
-		t.tell(told)
-	}
-}
-
 func (t *tester) tellTested(tested engine.Tested, shown func(string) string) {
 	file := tested.Tests[0].Script
 	where := func(script string) string {
@@ -136,5 +86,5 @@ func (t *tester) tellTested(tested engine.Tested, shown func(string) string) {
 	for _, skipped := range tested.Skipped {
 		told.Skipped = append(told.Skipped, jsonCheck{Text: skipped.Text, Went: "skipped", File: where(skipped.Script), Line: skipped.Line})
 	}
-	t.tell(told)
+	scripts.Tell(t.out, told)
 }

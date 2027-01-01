@@ -1,0 +1,71 @@
+/* The play window. page.css has what the main window needs too. */
+
+.splat-play {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.splat-play-lines {
+  padding: 14px 18px;
+  overflow: auto;
+  background: var(--splat-paper);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+}
+
+.splat-play-lines:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: -3px;
+}
+
+.splat-play-lines [data-from] {
+  color: var(--splat-ink-quiet);
+}
+
+.splat-play-lines [data-from="player"] {
+  margin-bottom: 0.7em;
+}
+
+.splat-play-lines [data-from="studio"] {
+  margin-top: 0.7em;
+  font-weight: 800;
+}
+
+.splat-play-wrong {
+  margin-top: 0.5em;
+  color: var(--splat-bad);
+  font-weight: 800;
+}
+
+.splat-play-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 12px 18px 16px;
+  border-top: 2px solid var(--splat-edge-soft);
+  font-weight: 800;
+}
+
+.splat-play-answer > label {
+  grid-column: 1 / -1;
+}
+
+.splat-play-answer > input[aria-disabled="true"] {
+  background: var(--splat-tint);
+  border-color: var(--splat-edge);
+}
+
+.splat-play-over {
+  display: grid;
+  justify-items: center;
+  padding: 14px 18px 18px;
+  border-top: 2px solid var(--splat-edge-soft);
+}
+
+.splat-play .splat-push {
+  min-width: 90px;
+}

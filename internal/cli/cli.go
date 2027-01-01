@@ -55,7 +55,7 @@ Options for run and test:
                           the scripts say too
 Options for test:
   --line 5                Runs one test of a script: the one that begins there
-Options for test and words:
+Options for run, test and words:
   --json                  Writes it for another program to read, like an editor
 Options for run:
   --new                   Begins again, without what the game kept and wrote
@@ -100,7 +100,7 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return wrong("%s is only for test.", asked.onlyTest)
 		}
 		if asked.json {
-			return wrong("--json is only for test and words.")
+			return wrong("--json is only for run, test and words.")
 		}
 		if asked.disable != nil {
 			return wrong("--disable is only for run, check and test.")
@@ -137,8 +137,8 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return words.List(out, asked.json)
 	}
-	if asked.command != "test" && asked.json {
-		return wrong("--json is only for test and words.")
+	if asked.command == "check" && asked.json {
+		return wrong("--json is only for run, test and words.")
 	}
 	if len(asked.paths) > 1 {
 		return wrong("Only one script or folder can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
@@ -164,6 +164,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return test.Path(out, path, test.Options{Disable: asked.disable, Seed: seed, Debug: asked.debug, Line: asked.line, JSON: asked.json})
 	}
+	if asked.json && asked.begin {
+		return wrong("--new can't be used with --json.")
+	}
 	seed := rand.Int32()
 	if asked.seed != nil {
 		seed = *asked.seed
@@ -175,6 +178,7 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		Debug:    asked.debug,
 		Level:    asked.level,
 		NoWindow: asked.noWindow,
+		JSON:     asked.json,
 	})
 }
 

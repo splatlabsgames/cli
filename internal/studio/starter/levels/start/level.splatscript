@@ -1,0 +1,5 @@
+my name = "the start"
+
+when any {Heroes} enters
+  say "You are at the start. Change this line to begin your story."
+end

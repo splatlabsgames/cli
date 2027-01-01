@@ -273,23 +273,27 @@ func (s *Screen) Unask() {
 func (s *Screen) read() {
 	ended := false
 	for range s.wanted {
-		var line []byte
-		for !ended {
-			part, more, err := s.in.ReadLine()
-			if err != nil {
-				ended = true
-				break
-			}
-			line = append(line, part[:min(len(part), mostTyped-len(line))]...)
-			if !more {
-				break
-			}
+		var next typed
+		if !ended {
+			next = s.next()
+			ended = !next.ok
 		}
-		if ended {
-			s.lines <- typed{}
-			continue
+		s.lines <- next
+	}
+}
+
+// next is the next line there is.
+func (s *Screen) next() typed {
+	var line []byte
+	for {
+		part, more, err := s.in.ReadLine()
+		if err != nil {
+			return typed{}
 		}
-		s.lines <- typed{line: strings.ToValidUTF8(string(line), ""), ok: true}
+		line = append(line, part[:min(len(part), mostTyped-len(line))]...)
+		if !more {
+			return typed{line: strings.ToValidUTF8(string(line), ""), ok: true}
+		}
 	}
 }
 

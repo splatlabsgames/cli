@@ -49,10 +49,15 @@ type Options struct {
 	Level string
 	// NoWindow plays a game that has a window without opening it.
 	NoWindow bool
+	// JSON writes it all for another program to read (report.go). The game
+	// isn't kept, and the end of stdin stops it.
+	JSON bool
 }
 
 type player struct {
-	out     *screen.Screen
+	out *screen.Screen
+	// told writes it for another program. Nil: it is for a person.
+	told    *teller
 	host    *engine.Engine
 	script  *scripts.Script
 	path    string
@@ -88,37 +93,71 @@ type player struct {
 // Path runs the script at a path, or the game in the folder there, until it
 // is over or the player stops. It gives the exit code.
 func Path(out *screen.Screen, path string, options Options) int {
-	script, err := scripts.Open(path, options.Disable)
+	p := &player{out: out, path: path, options: options}
+	if !options.JSON {
+		return p.open()
+	}
+	p.told = &teller{out: out, typed: out.Listen()}
+	code := p.open()
+	p.told.end(code)
+	return code
+}
+
+// open reads the script or the game, and plays it.
+func (p *player) open() int {
+	options := p.options
+	script, err := scripts.Open(p.path, options.Disable)
 	if err != nil {
-		return scripts.Fail(out, err)
+		return p.fail(err)
 	}
 	defer script.Close()
 	if !script.IsGame() && (options.Debug || options.Level != "") {
-		return scripts.Fail(out, files.Mistake("--debug and --level are for a game's folder, and this is one script."))
+		return p.fail(files.Mistake("--debug and --level are for a game's folder, and this is one script."))
 	}
 	script.Start.Seed = options.Seed
 	script.Start.Debug = options.Debug
 	script.Start.Level = options.Level
 	host, err := engine.New()
 	if err != nil {
-		return scripts.Fail(out, err)
+		return p.fail(err)
 	}
 	defer host.Close()
 	stop, end := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer end()
 	// The second Ctrl+C ends the program at once.
 	context.AfterFunc(stop, end)
-	p := &player{out: out, host: host, script: script, path: path, options: options, stop: stop, done: stop.Done()}
+	p.host, p.script, p.stop, p.done = host, script, stop, stop.Done()
 	return p.run()
+}
+
+// fail says why the command can't go on, and gives its exit code.
+func (p *player) fail(err error) int {
+	if p.told == nil {
+		return scripts.Fail(p.out, err)
+	}
+	p.told.tell(jsonError{Is: "error", Message: screen.Clean(err.Error())})
+	return scripts.Code(err)
+}
+
+// note writes something about the game that isn't the game's own.
+func (p *player) note(line string) {
+	if p.told == nil {
+		p.out.Note(line)
+	} else {
+		p.told.note(line)
+	}
 }
 
 func (p *player) run() int {
 	if code, ready := p.begin(); !ready {
 		return code
 	}
+	if p.told != nil {
+		p.told.tell(jsonStart{Is: "start", Game: p.script.IsGame(), Window: p.mode != nil && !p.options.NoWindow})
+	}
 	over, err := p.playing()
 	if err != nil {
-		return scripts.Fail(p.out, err)
+		return p.fail(err)
 	}
 	if over == nil {
 		return p.stopped()
@@ -134,6 +173,11 @@ func (p *player) run() int {
 
 // ending writes the words a game or a script ended with, once.
 func (p *player) ending(over *engine.Over) {
+	if p.told != nil {
+		// It is in the last line of all.
+		p.told.over = over
+		return
+	}
 	if over == nil || over.Words == nil || p.said {
 		return
 	}
@@ -146,8 +190,10 @@ func (p *player) ending(over *engine.Over) {
 }
 
 // keeps says whether this game can be gone on with another day. One that
-// begins at a level is only to try it.
-func (p *player) keeps() bool { return p.script.IsGame() && p.options.Level == "" }
+// begins at a level is only to try it, and so is one that an editor plays.
+func (p *player) keeps() bool {
+	return p.script.IsGame() && p.options.Level == "" && p.told == nil
+}
 
 // begin gets the script or game ready to play: from the start, or from where
 // it was stopped. When it isn't ready, it gives the exit code.
@@ -164,7 +210,7 @@ func (p *player) begin() (code int, ready bool) {
 	}
 	kept, err := p.script.Kept()
 	if err != nil {
-		p.out.Note(fmt.Sprintf("The game you stopped before can't be read: %v.", err))
+		p.note(fmt.Sprintf("The game you stopped before can't be read: %v.", err))
 		return 0, true
 	}
 	if kept == nil {
@@ -198,7 +244,7 @@ func (p *player) begin() (code int, ready bool) {
 // twice.
 func (p *player) forget() {
 	if err := p.script.Forget(); err != nil {
-		p.out.Note(fmt.Sprintf("The game you stopped before couldn't be removed: %v.", err))
+		p.note(fmt.Sprintf("The game you stopped before couldn't be removed: %v.", err))
 	}
 }
 
@@ -206,16 +252,20 @@ func (p *player) forget() {
 func (p *player) start() (code int, ready bool) {
 	answer, err := p.script.Send(p.host.Start)
 	if err != nil {
-		return scripts.Fail(p.out, err), false
+		return p.fail(err), false
 	}
 	if answer.Is != engine.Refused {
 		p.mode = answer.Window
 		p.cursor = answer.Cursor
 		return 0, true
 	}
-	p.script.Show(p.out, answer.Problems)
+	if p.told != nil {
+		p.script.Tell(p.out, answer.Problems)
+	} else {
+		p.script.Show(p.out, answer.Problems)
+	}
 	if p.isGameScript() {
-		p.out.Note(fmt.Sprintf("This is a game's own script. To play the game, write: splat run %s", quoted(filepath.Dir(p.path))))
+		p.note(fmt.Sprintf("This is a game's own script. To play the game, write: splat run %s", quoted(filepath.Dir(p.path))))
 	}
 	return 1, false
 }
@@ -228,7 +278,7 @@ func (p *player) isGameScript() bool {
 func (p *player) beginAgain() (code int, ready bool) {
 	names, any, err := p.script.Written()
 	if err != nil {
-		return scripts.Fail(p.out, err), false
+		return p.fail(err), false
 	}
 	if !any {
 		return 0, true
@@ -242,7 +292,7 @@ func (p *player) beginAgain() (code int, ready bool) {
 		return p.nothing(ok), false
 	}
 	if err := p.script.BeginAgain(); err != nil {
-		return scripts.Fail(p.out, err), false
+		return p.fail(err), false
 	}
 	return 0, true
 }
@@ -282,6 +332,10 @@ func (p *player) stopped() int {
 	code := 0
 	if p.stop.Err() != nil {
 		code = interrupted
+	}
+	if p.told != nil {
+		p.told.stopped = true
+		return code
 	}
 	if p.shut.Load() && code == 0 {
 		if p.keeps() {
@@ -437,14 +491,14 @@ func (p *player) frame(frame engine.Frame) {
 			err = p.window.Icon(picture)
 		}
 		if err != nil {
-			p.out.Note(fmt.Sprintf("The window's icon can't be %q: %v.", shown, err))
+			p.note(fmt.Sprintf("The window's icon can't be %q: %v.", shown, err))
 			shown = ""
 		}
 	}
 	// Some desktops only show an icon that a launcher file names. A game
 	// with no icon has no launcher file, so one from before goes.
 	if err := p.script.Launcher(title, shown); err != nil {
-		p.out.Note(fmt.Sprintf("The desktop can't be told of the window's icon: %v.", err))
+		p.note(fmt.Sprintf("The desktop can't be told of the window's icon: %v.", err))
 	}
 }
 
@@ -467,7 +521,27 @@ func (p *player) stopping() bool {
 	case <-p.done:
 		return true
 	default:
-		return false
+		// Another program stops it by ending what it types.
+		return p.told != nil && p.told.typed.Over()
+	}
+}
+
+// answer waits for what the player types, for a little while. came is false
+// when that ran out, and ok is false when nothing more will come.
+func (p *player) answer() (line string, ok, came bool) {
+	if p.told != nil {
+		line, came = p.told.typed.Next(between, p.done)
+		return line, true, came
+	}
+	return p.out.Answer(between, p.done)
+}
+
+// prompt asks the player for an answer, which answer gives.
+func (p *player) prompt(ask engine.Ask) {
+	if p.told != nil {
+		p.told.ask(ask)
+	} else {
+		p.out.Prompt(ask.Prompt)
 	}
 }
 
@@ -481,13 +555,14 @@ func (p *player) stopping() bool {
 func (p *player) play() (*engine.Over, error) {
 	started, ran := time.Now(), 0
 	var turn engine.Turn
-	// asking: the player is asked something, and the window goes on.
+	// asking: the player is asked something, and the window goes on. Without
+	// a window that is only for another program, which may stop it meanwhile.
 	asking := false
 	// (When it ends before the answer comes, by the window's script.)
 	defer p.out.Unask()
 	for !p.stopping() {
 		if asking {
-			line, ok, came := p.out.Answer(between, p.done)
+			line, ok, came := p.answer()
 			if came && !ok {
 				return nil, nil
 			}
@@ -495,6 +570,8 @@ func (p *player) play() (*engine.Over, error) {
 				asking, turn.Typed = false, &line
 				// No time passed for the scripts while they waited.
 				started, ran = time.Now(), 0
+			} else if p.window == nil {
+				continue
 			}
 		}
 		now := time.Now()
@@ -513,7 +590,7 @@ func (p *player) play() (*engine.Over, error) {
 				}
 			}
 			// Only when it may have moved: a terminal takes a moment to say.
-			if p.cursor && p.out.Moved() {
+			if p.cursor && p.told == nil && p.out.Moved() {
 				turn.Cursor = p.out.Cursor()
 			}
 			answer, err := p.host.GoOn(turn)
@@ -534,15 +611,15 @@ func (p *player) play() (*engine.Over, error) {
 			p.files = p.script.Files(answer.Files)
 			turn = engine.Turn{Files: p.files}
 			for _, name := range p.script.NewOlder(answer.Files) {
-				p.out.Note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
+				p.note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
 			}
 			if !p.out.Flush() || answer.Over != nil || answer.Stop {
 				return answer.Over, nil
 			}
 			switch {
 			case answer.Ask == nil || asking:
-			case p.window != nil:
-				p.out.Prompt(answer.Ask.Prompt)
+			case p.window != nil || p.told != nil:
+				p.prompt(*answer.Ask)
 				asking = true
 				continue
 			default:
@@ -572,6 +649,10 @@ func (p *player) play() (*engine.Over, error) {
 }
 
 func (p *player) show(lines []engine.Line) {
+	if p.told != nil {
+		p.told.show(lines)
+		return
+	}
 	for _, line := range lines {
 		switch line.Kind {
 		case "out":

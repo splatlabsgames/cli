@@ -1,0 +1,4 @@
+when the game starts
+  say "Welcome to my game!"
+  play the {start}
+end

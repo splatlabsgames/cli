@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `splat run --json` plays a game for another program to show, like an editor: what is said, what the player is asked, and how it ended, each as an object on a line. The answers are lines on stdin, and the end of stdin stops the game.
+
 ## 0.10.0 (2026-12-31)
 
 - `splat test --json` writes the results for another program to read, like an editor: each test with its file and line, and how each check went.

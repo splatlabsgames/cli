@@ -153,6 +153,11 @@ func (s *Script) Real(problems []engine.Problem) []engine.Problem {
 // Fail says why a script can't go on, and gives the exit code for it.
 func Fail(out *screen.Screen, err error) int {
 	out.Error(err.Error())
+	return Code(err)
+}
+
+// Code is what a command ends with when this is why it can't go on.
+func Code(err error) int {
 	if wrong := files.Mistake(""); errors.As(err, &wrong) {
 		return 2
 	}

@@ -235,9 +235,13 @@ type Place struct {
 	State string `json:"state,omitempty"`
 }
 
-// Ask is a wait for the player, who sees Prompt before what they type.
+// Ask is a wait for the player, who sees Prompt before what they type. The
+// question's own lines, or the menu's, are in Lines. They are among those to
+// show too. Wrong is why the last answer to it wouldn't do.
 type Ask struct {
 	Prompt string `json:"prompt"`
+	Lines  []Line `json:"lines"`
+	Wrong  string `json:"wrong"`
 }
 
 // What an Answer is.

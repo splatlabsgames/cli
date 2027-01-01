@@ -96,10 +96,14 @@ func (f *Folder) Source(name string) (source string, windows bool, err error) {
 
 // Rewrite puts a script's new text where the old one was, for whoever could
 // read and change that one. The old one stays until the new one is whole.
-// This is the only way a script's own file is changed.
+// With what Splat Studio saves (studio.go), this is the only way a script's
+// own file is changed.
 func (f *Folder) Rewrite(name, source string, windows bool) error {
-	file := filepath.FromSlash(name + Ending)
-	info, err := f.root.Lstat(file)
+	return rewrite(f.root, filepath.FromSlash(name+Ending), source, windows)
+}
+
+func rewrite(root *os.Root, file, source string, windows bool) error {
+	info, err := root.Lstat(file)
 	if err != nil {
 		return reason(err)
 	}
@@ -111,16 +115,16 @@ func (f *Folder) Rewrite(name, source string, windows bool) error {
 	}
 	// Beside it, so that it is on the same disk.
 	half := filepath.Join(filepath.Dir(file), fmt.Sprintf(".writing-%d", os.Getpid()))
-	err = writeWhole(f.root, half, source, info.Mode().Perm())
+	err = writeWhole(root, half, source, info.Mode().Perm())
 	if err == nil {
 		// What was asked for when it was made may have been cut down.
-		err = f.root.Chmod(half, info.Mode().Perm())
+		err = root.Chmod(half, info.Mode().Perm())
 	}
 	if err == nil {
-		err = f.root.Rename(half, file)
+		err = root.Rename(half, file)
 	}
 	if err != nil {
-		f.root.Remove(half)
+		root.Remove(half)
 		return reason(err)
 	}
 	return nil

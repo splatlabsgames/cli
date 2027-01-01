@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Entry } from "../src/backend";
+import {
+  around,
+  fileRows,
+  gameRows,
+  levelsOf,
+  openAtFirst,
+  planOf,
+  showing,
+  tabNames,
+  type Row,
+} from "../src/game-tree";
+
+const entries = (...paths: string[]): Entry[] =>
+  paths.map((path) => ({
+    path,
+    kind: path.endsWith(".splatscript")
+      ? "script"
+      : path.endsWith(".png")
+        ? "picture"
+        : path.includes(".")
+          ? "text"
+          : "folder",
+  }));
+
+const words = (rows: readonly Row[], depth = 0): string[] =>
+  rows.flatMap(({ name, items = [] }) => [
+    " ".repeat(depth) + name,
+    ...words(items, depth + 1),
+  ]);
+
+const all = entries(
+  "families",
+  "families/goblins.splatscript",
+  "game.splatscript",
+  "hero.splatscript",
+  "levels",
+  "levels/empty-one",
+  "levels/old_cellar",
+  "levels/old_cellar/deep",
+  "levels/old_cellar/deep/lost.splatscript",
+  "levels/old_cellar/level.splatscript",
+  "levels/old_cellar/rat-king.splatscript",
+  "maths.splatscript",
+  "notes.txt",
+  "rat.png",
+);
+
+test("game view has the parts of the game", () => {
+  const rows = gameRows(planOf(all), all);
+  assert.deepEqual(words(rows), [
+    "Game",
+    "Hero",
+    "Levels",
+    " empty one",
+    " old cellar",
+    "  The level",
+    "  rat king",
+    "Families",
+    " goblins",
+    "Helpers",
+    " maths",
+    "In the wrong place",
+    " levels/old_cellar/deep/lost.splatscript",
+  ]);
+  assert.deepEqual(levelsOf(planOf(all), all), [
+    { name: "empty one", folder: "levels/empty-one" },
+    { name: "old cellar", folder: "levels/old_cellar" },
+  ]);
+  const small = entries("game.splatscript", "window.splatscript");
+  assert.deepEqual(words(gameRows(planOf(small), small)), ["Game", "Window"]);
+});
+
+test("file view has the folders first, in the game's own", () => {
+  const rows = fileRows("My game", all);
+  assert.deepEqual(words(rows), [
+    "My game",
+    " families",
+    "  goblins.splatscript",
+    " levels",
+    "  empty-one",
+    "  old_cellar",
+    "   deep",
+    "    lost.splatscript",
+    "   level.splatscript",
+    "   rat-king.splatscript",
+    " game.splatscript",
+    " hero.splatscript",
+    " maths.splatscript",
+    " notes.txt",
+    " rat.png",
+  ]);
+  const inside = "levels/old_cellar/rat-king.splatscript";
+  assert.deepEqual(around(rows, inside), ["/", "levels", "levels/old_cellar"]);
+  assert.deepEqual(around(rows, "nope"), []);
+  assert.deepEqual(around(gameRows(planOf(all), all), inside), [
+    "?levels",
+    "levels/old_cellar",
+  ]);
+  assert.deepEqual(
+    showing(rows, new Set(["/", "levels"])).map(({ id }) => id),
+    [
+      "/",
+      "families",
+      "levels",
+      "levels/empty-one",
+      "levels/old_cellar",
+      "game.splatscript",
+      "hero.splatscript",
+      "maths.splatscript",
+      "notes.txt",
+      "rat.png",
+    ],
+  );
+  assert.ok(openAtFirst(planOf(all), all).has("levels/old_cellar"));
+});
+
+test("a tab has the folder's name where the file's isn't enough", () => {
+  assert.deepEqual(
+    tabNames([
+      "game.splatscript",
+      "levels/a/lamp.splatscript",
+      "levels/b/lamp.splatscript",
+      "levels/b/level.splatscript",
+      "levels/b/rat.splatscript",
+      "notes.txt",
+    ]),
+    ["game", "a/lamp", "b/lamp", "b/level", "rat", "notes.txt"],
+  );
+});

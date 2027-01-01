@@ -7,18 +7,63 @@ settings:
 importers:
   .:
     devDependencies:
+      "@codemirror/commands":
+        specifier: 6.11.2
+        version: 6.11.2
+      "@codemirror/language":
+        specifier: 6.13.1
+        version: 6.13.1
+      "@codemirror/state":
+        specifier: 6.7.6
+        version: 6.7.6
+      "@codemirror/view":
+        specifier: 6.44.5
+        version: 6.44.5
+      "@fortawesome/fontawesome-svg-core":
+        specifier: 7.3.1
+        version: 7.3.1
+      "@fortawesome/free-solid-svg-icons":
+        specifier: 7.3.1
+        version: 7.3.1
+      "@fortawesome/react-fontawesome":
+        specifier: 3.5.0
+        version: 3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.2.8)
+      "@lezer/highlight":
+        specifier: 1.2.5
+        version: 1.2.5
+      "@splatlabsgames/codemirror-lang-splat-script":
+        specifier: 0.1.0
+        version: 0.1.0(@splatlabsgames/splat-script@0.15.0)
       "@splatlabsgames/splat-script":
         specifier: 0.15.0
         version: 0.15.0
+      "@splatlabsgames/ui":
+        specifier: 0.1.4
+        version: 0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       "@types/node":
         specifier: ^22
         version: 22.20.8
+      "@types/react":
+        specifier: 19.3.4
+        version: 19.3.4
+      "@types/react-dom":
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^9
         version: 9.39.5
       prettier:
         specifier: ^3.9.8
         version: 3.10.3
+      react:
+        specifier: 19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
       tsdown:
         specifier: 0.21.10
         version: 0.21.10(typescript@5.9.3)
@@ -90,6 +135,36 @@ packages:
         integrity: sha512-w3mTVpalNxUkJYefGAdlRZv+58cxy/DbyR1/78a98hZosWRkGxWGy4Kj4kuMxB0N25vOrKo26G1TU4N+43Loqw==,
       }
     engines: { node: ^22.18.0 || >=24.11.0 }
+
+  "@codemirror/commands@6.11.2":
+    resolution:
+      {
+        integrity: sha512-NbH6Q9lmcXvf9s5/mMJIwL2Hjl2NEdsN/dDlezGnaFOQgNZ59dT7ndKUf21/PIjJacD/Ti2Ifi4TsBkO6WHvsg==,
+      }
+
+  "@codemirror/language@6.13.1":
+    resolution:
+      {
+        integrity: sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==,
+      }
+
+  "@codemirror/state@6.7.6":
+    resolution:
+      {
+        integrity: sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==,
+      }
+
+  "@codemirror/streamparser@6.0.0":
+    resolution:
+      {
+        integrity: sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==,
+      }
+
+  "@codemirror/view@6.44.5":
+    resolution:
+      {
+        integrity: sha512-mFVeR1A4126S6l/N6kaCLENrbXu3JhLRC1ClR62l1vG8YtS8ACL5YM3WGvIM7SBezmFcrNvBVB+rnThHNM5iJQ==,
+      }
 
   "@emnapi/core@1.10.0":
     resolution:
@@ -408,6 +483,37 @@ packages:
       }
     engines: { node: ^18.18.0 || ^20.9.0 || >=21.1.0 }
 
+  "@fortawesome/fontawesome-common-types@7.3.1":
+    resolution:
+      {
+        integrity: sha512-k0C0sdHmZtAo6dRDtd1Z/qcpyHbL0CKsjV8seMY/21xGhY5Wsv0XRmiI/xEEH4y2c9b1+jvgNs/3EqhV27yUEA==,
+      }
+    engines: { node: ">=6" }
+
+  "@fortawesome/fontawesome-svg-core@7.3.1":
+    resolution:
+      {
+        integrity: sha512-BoxVN3PKnMbgStHhjoaky/oWdxHomDqmBVA24IA3KEmssFGeI7u9YT/BJceOjIum/t6TpPa/vcMKaVYQeIQ/3Q==,
+      }
+    engines: { node: ">=6" }
+
+  "@fortawesome/free-solid-svg-icons@7.3.1":
+    resolution:
+      {
+        integrity: sha512-v0BLa0eqg7ubvVWeNSHVBs8fWH/GJicERZoJaxJ3FE/lj67VSqzoMg9pzfZVOfLMX10y0pGwQAuxoRVVH2patg==,
+      }
+    engines: { node: ">=6" }
+
+  "@fortawesome/react-fontawesome@3.5.0":
+    resolution:
+      {
+        integrity: sha512-63mlRr6fiBbJ0wjr1Cf6dsDGtP2lNvk9lnatKgxs/fIkhslsZT291hIUzJkuUkI9yr69ZvWnWfgb2qXm4QyVaA==,
+      }
+    engines: { node: ">=20" }
+    peerDependencies:
+      "@fortawesome/fontawesome-svg-core": ~6 || ~7
+      react: ^18.0.0 || ^19.0.0
+
   "@humanfs/core@0.19.2":
     resolution:
       {
@@ -472,6 +578,30 @@ packages:
     resolution:
       {
         integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==,
+      }
+
+  "@lezer/common@1.5.7":
+    resolution:
+      {
+        integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==,
+      }
+
+  "@lezer/highlight@1.2.5":
+    resolution:
+      {
+        integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==,
+      }
+
+  "@lezer/lr@1.4.14":
+    resolution:
+      {
+        integrity: sha512-f1RBJ41YrcpBXZZyQ29T47mF0QiMlkyPzmAfjejqBIl4pbtsF2lXMVcxI6KR4JjDvT4Jn3Jl2KlQECP74L8r3Q==,
+      }
+
+  "@marijn/find-cluster-break@1.0.4":
+    resolution:
+      {
+        integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==,
       }
 
   "@napi-rs/wasm-runtime@1.3.1":
@@ -636,6 +766,15 @@ packages:
         integrity: sha512-n8iosDOt6Ig1UhJ2AYqoIhHWh/isz0xpicHTzpKBeotdVsTEcxsSA/i3EVM7gQAj0rU27OLAxCjzlj15IWY7bg==,
       }
 
+  "@splatlabsgames/codemirror-lang-splat-script@0.1.0":
+    resolution:
+      {
+        integrity: sha512-uHj/LiNS+FYpLm5QbNWBB0BQKbcRY7VaP0lLxt0GDI7c0b1erTL+mkDnLuU9atB2jLge3Rq8HlrZ2EBEjsoNIA==,
+      }
+    engines: { node: ">=20" }
+    peerDependencies:
+      "@splatlabsgames/splat-script": ">=0.15.0 <1"
+
   "@splatlabsgames/splat-script@0.15.0":
     resolution:
       {
@@ -643,6 +782,16 @@ packages:
       }
     engines: { node: ">=20" }
     hasBin: true
+
+  "@splatlabsgames/ui@0.1.4":
+    resolution:
+      {
+        integrity: sha512-C6x5qARGqyq4AG76yiEx4qy4W4982LXdU3Qj0XEi4hexJlxrVPLSxWLqqGF7UXgz02QJIl273W7Wgjk1HqGnKg==,
+      }
+    engines: { node: ">=20" }
+    peerDependencies:
+      react: ">=19"
+      react-dom: ">=19"
 
   "@tybys/wasm-util@0.11.3":
     resolution:
@@ -672,6 +821,20 @@ packages:
     resolution:
       {
         integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==,
+      }
+
+  "@types/react-dom@19.3.0":
+    resolution:
+      {
+        integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==,
+      }
+    peerDependencies:
+      "@types/react": ^19.3.0
+
+  "@types/react@19.3.4":
+    resolution:
+      {
+        integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==,
       }
 
   "@typescript-eslint/eslint-plugin@8.79.0":
@@ -899,12 +1062,24 @@ packages:
         integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==,
       }
 
+  crelt@1.0.7:
+    resolution:
+      {
+        integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==,
+      }
+
   cross-spawn@7.1.2:
     resolution:
       {
         integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==,
       }
     engines: { node: ">= 8" }
+
+  csstype@3.2.4:
+    resolution:
+      {
+        integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==,
+      }
 
   debug@4.4.3:
     resolution:
@@ -1375,6 +1550,21 @@ packages:
         integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==,
       }
 
+  react-dom@19.2.8:
+    resolution:
+      {
+        integrity: sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ==,
+      }
+    peerDependencies:
+      react: ^19.2.8
+
+  react@19.2.8:
+    resolution:
+      {
+        integrity: sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw==,
+      }
+    engines: { node: ">=0.10.0" }
+
   resolve-from@4.0.0:
     resolution:
       {
@@ -1418,6 +1608,12 @@ packages:
     engines: { node: ^20.19.0 || >=22.12.0 }
     hasBin: true
 
+  scheduler@0.27.0:
+    resolution:
+      {
+        integrity: sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==,
+      }
+
   semver@7.8.6:
     resolution:
       {
@@ -1446,6 +1642,12 @@ packages:
         integrity: sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==,
       }
     engines: { node: ">=8" }
+
+  style-mod@4.1.5:
+    resolution:
+      {
+        integrity: sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==,
+      }
 
   supports-color@7.2.0:
     resolution:
@@ -1585,6 +1787,12 @@ packages:
         integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==,
       }
 
+  w3c-keyname@2.2.8:
+    resolution:
+      {
+        integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==,
+      }
+
   which@2.0.2:
     resolution:
       {
@@ -1640,6 +1848,36 @@ snapshots:
     dependencies:
       "@babel/helper-string-parser": 8.1.8
       "@babel/helper-validator-identifier": 8.1.8
+
+  "@codemirror/commands@6.11.2":
+    dependencies:
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@codemirror/view": 6.44.5
+      "@lezer/common": 1.5.7
+
+  "@codemirror/language@6.13.1":
+    dependencies:
+      "@codemirror/state": 6.7.6
+      "@codemirror/streamparser": 6.0.0
+      "@codemirror/view": 6.44.5
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@lezer/lr": 1.4.14
+      style-mod: 4.1.5
+
+  "@codemirror/state@6.7.6":
+    dependencies:
+      "@marijn/find-cluster-break": 1.0.4
+
+  "@codemirror/streamparser@6.0.0": {}
+
+  "@codemirror/view@6.44.5":
+    dependencies:
+      "@codemirror/state": 6.7.6
+      crelt: 1.0.7
+      style-mod: 4.1.5
+      w3c-keyname: 2.2.8
 
   "@emnapi/core@1.10.0":
     dependencies:
@@ -1781,6 +2019,21 @@ snapshots:
       "@eslint/core": 0.17.0
       levn: 0.4.1
 
+  "@fortawesome/fontawesome-common-types@7.3.1": {}
+
+  "@fortawesome/fontawesome-svg-core@7.3.1":
+    dependencies:
+      "@fortawesome/fontawesome-common-types": 7.3.1
+
+  "@fortawesome/free-solid-svg-icons@7.3.1":
+    dependencies:
+      "@fortawesome/fontawesome-common-types": 7.3.1
+
+  "@fortawesome/react-fontawesome@3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.2.8)":
+    dependencies:
+      "@fortawesome/fontawesome-svg-core": 7.3.1
+      react: 19.2.8
+
   "@humanfs/core@0.19.2":
     dependencies:
       "@humanfs/types": 0.15.0
@@ -1812,6 +2065,18 @@ snapshots:
     dependencies:
       "@jridgewell/resolve-uri": 3.1.3
       "@jridgewell/sourcemap-codec": 1.6.0
+
+  "@lezer/common@1.5.7": {}
+
+  "@lezer/highlight@1.2.5":
+    dependencies:
+      "@lezer/common": 1.5.7
+
+  "@lezer/lr@1.4.14":
+    dependencies:
+      "@lezer/common": 1.5.7
+
+  "@marijn/find-cluster-break@1.0.4": {}
 
   "@napi-rs/wasm-runtime@1.3.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)":
     dependencies:
@@ -1877,7 +2142,23 @@ snapshots:
 
   "@rolldown/pluginutils@1.0.0-rc.17": {}
 
+  "@splatlabsgames/codemirror-lang-splat-script@0.1.0(@splatlabsgames/splat-script@0.15.0)":
+    dependencies:
+      "@codemirror/language": 6.13.1
+      "@codemirror/state": 6.7.6
+      "@lezer/common": 1.5.7
+      "@lezer/highlight": 1.2.5
+      "@splatlabsgames/splat-script": 0.15.0
+
   "@splatlabsgames/splat-script@0.15.0": {}
+
+  "@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)":
+    dependencies:
+      "@fortawesome/fontawesome-svg-core": 7.3.1
+      "@fortawesome/free-solid-svg-icons": 7.3.1
+      "@fortawesome/react-fontawesome": 3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.2.8)
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
 
   "@tybys/wasm-util@0.11.3":
     optional: true
@@ -1891,6 +2172,14 @@ snapshots:
   "@types/node@22.20.8":
     dependencies:
       undici-types: 6.21.0
+
+  "@types/react-dom@19.3.0(@types/react@19.3.4)":
+    dependencies:
+      "@types/react": 19.3.4
+
+  "@types/react@19.3.4":
+    dependencies:
+      csstype: 3.2.4
 
   "@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@9.39.5)(typescript@5.9.3))(eslint@9.39.5)(typescript@5.9.3)":
     dependencies:
@@ -2048,11 +2337,15 @@ snapshots:
 
   concat-map@0.0.1: {}
 
+  crelt@1.0.7: {}
+
   cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+
+  csstype@3.2.4: {}
 
   debug@4.4.3:
     dependencies:
@@ -2312,6 +2605,13 @@ snapshots:
 
   quansync@1.0.0: {}
 
+  react-dom@19.2.8(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+      scheduler: 0.27.0
+
+  react@19.2.8: {}
+
   resolve-from@4.0.0: {}
 
   resolve-pkg-maps@1.0.0: {}
@@ -2355,6 +2655,8 @@ snapshots:
       "@rolldown/binding-win32-arm64-msvc": 1.0.0-rc.17
       "@rolldown/binding-win32-x64-msvc": 1.0.0-rc.17
 
+  scheduler@0.27.0: {}
+
   semver@7.8.6: {}
 
   shebang-command@2.0.0:
@@ -2364,6 +2666,8 @@ snapshots:
   shebang-regex@3.0.0: {}
 
   strip-json-comments@3.1.1: {}
+
+  style-mod@4.1.5: {}
 
   supports-color@7.2.0:
     dependencies:
@@ -2451,6 +2755,8 @@ snapshots:
   uri-js@4.4.1:
     dependencies:
       punycode: 2.3.1
+
+  w3c-keyname@2.2.8: {}
 
   which@2.0.2:
     dependencies:

@@ -823,6 +823,34 @@ object, written as soon as it is known, and its `is` says what it is:
 - `why` says what else went wrong in a test, and `around` that it isn't a test but
   `before testing` or `after testing`, which are listed only when they failed.
 
+`splat run --json` plays a game, or runs a script, for another program that shows it.
+It writes objects too, and nothing else:
+
+| `is`      | What it tells                                                                    |
+| --------- | -------------------------------------------------------------------------------- |
+| `start`   | It can be played: whether it is a `game`, and whether it has a `window`          |
+| `line`    | A line to show. Its `parts` are there when any of it has a color                 |
+| `clear`   | What was shown is taken away                                                     |
+| `ask`     | It waits for an answer to these `lines`. `wrong` is why the last one wouldn't do |
+| `problem` | An error in a script, which then doesn't start                                   |
+| `error`   | Why the command can't go on                                                      |
+| `end`     | How it ended. It is always last                                                  |
+
+```json
+{"is":"ask","prompt":"> ","lines":[{"text":"1. Talk to the cat"},{"text":"q. Stop playing"}],"wrong":"Type a number from 1 to 1."}
+{"is":"end","code":0,"words":"The cheese is safe.","ended":true}
+```
+
+- Each line on stdin is an answer. **The end of stdin stops the game** once every line
+  was used, whatever the game is doing.
+- A line's `kind` is "out" for what a script says, "cry" for what it wants on stderr,
+  and "note" for what it logs and what is remarked about it. The `lines` of an `ask`
+  came before it as `line` objects too.
+- `ended` is a game that was won, lost or played out, and `stopped` one that was still
+  going: the player typed `q` or closed its window, or it was stopped.
+- Such a game is never kept, and one that you stopped before is left as it is. So
+  `--new` can't be used with it.
+
 `splat words --json` writes the words in "Its words" as a vocabulary for
 [`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script), so an
 editor can check scripts made for this command. A few lines about the hero's coins and
@@ -917,7 +945,12 @@ splat run cli/examples/stolen-colors
 put the color back in. [`examples/cheese-cellar`](examples/cheese-cellar) is a small one
 with a shop, a fight and two ways to lose. Change a script and play it again.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how it works.
+## Splat Studio
+
+Splat Studio is a desktop editor for kids who write Splat Script games: make a game,
+write its scripts, press Run and play. It is in this repo and **isn't released yet**.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to build and start it, and how all of this
+works.
 
 ## License
 

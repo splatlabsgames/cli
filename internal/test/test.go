@@ -140,7 +140,7 @@ func (t *tester) test(tested files.Tested) error {
 			return nil
 		}
 		if t.options.JSON {
-			t.tellProblems(script, answer.Problems)
+			script.Tell(t.out, answer.Problems)
 		} else {
 			script.Show(t.out, answer.Problems)
 		}
@@ -197,7 +197,7 @@ func (t *tester) show(lines []engine.Line) {
 	for _, line := range lines {
 		if t.options.JSON {
 			if line.Kind != "clear" && line.Kind != "cursor" {
-				t.tell(jsonLine{Is: "line", Kind: line.Kind, Text: line.Text})
+				scripts.Tell(t.out, jsonLine{Is: "line", Kind: line.Kind, Text: line.Text})
 			}
 			continue
 		}
@@ -303,7 +303,7 @@ func (t *tester) end(path string) int {
 	}
 	switch {
 	case t.options.JSON:
-		t.tell(jsonEnd{Is: "end", Passed: t.passed, Failed: t.failed, Around: t.around, NotTested: append([]string{}, t.broken...)})
+		scripts.Tell(t.out, jsonEnd{Is: "end", Passed: t.passed, Failed: t.failed, Around: t.around, NotTested: append([]string{}, t.broken...)})
 	case t.passed+t.failed > 0:
 		t.out.Say("")
 		t.out.Say(summary(t.passed, t.failed, t.around))
