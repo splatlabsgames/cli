@@ -1,0 +1,17 @@
+{
+  "level": 1,
+  "key": { "g": "grass" },
+  "ground": [
+    "gggggg",
+    "gggggg",
+    "gggggg",
+    "gggggg"
+  ],
+  "on top": [
+    "......",
+    "......",
+    "......",
+    "......"
+  ],
+  "hero": { "column": 2, "row": 2 }
+}

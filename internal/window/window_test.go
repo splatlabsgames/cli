@@ -67,7 +67,11 @@ func TestPageKeepsToItself(t *testing.T) {
 	if !strings.Contains(page, `default-src 'none'`) {
 		t.Error("the page may fetch")
 	}
-	for _, risky := range []string{"eval(", "innerHTML", "new Function", "fetch(", "http:", "https:"} {
+	// A picture is only ever one that the command gave the page whole.
+	if !strings.Contains(page, `img-src data:"`) && !strings.Contains(page, `img-src data:;`) {
+		t.Error("the page may get a picture from somewhere")
+	}
+	for _, risky := range []string{"eval(", "innerHTML", "new Function", "fetch(", "http:", "https:", "file:", "app:"} {
 		if strings.Contains(page, risky) {
 			t.Errorf("the page has %q in it", risky)
 		}

@@ -48,3 +48,17 @@ export function newText(what: Thing, typed: string, game: string) {
       return "";
   }
 }
+
+/**
+ * What the script of a thing begins with when it is put on a level's map:
+ * the addon that is its picture, and the cell it is in.
+ */
+export function placedText(
+  typed: string,
+  picture: string,
+  column: number,
+  row: number,
+) {
+  const name = typed.trim().replace(/\s+/g, " ");
+  return `my name = "${name}"\nmy picture = "${picture}"\nmy column = ${column}\nmy row = ${row}\n\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
+}

@@ -13,6 +13,16 @@ export type Folder = {
   scripts: readonly ScriptFile[];
   /** Every folder in it, as a level may have no scripts. */
   folders: readonly string[];
+  /**
+   * What is in each level's level.json, by the level's folder
+   * ("levels/cellar"). Absent: none has one.
+   */
+  maps?: Readonly<Record<string, string>>;
+  /**
+   * What is in each addon's addon.json, by the addon's folder in `addons`
+   * ("hammer"). Absent: the game has none.
+   */
+  addons?: Readonly<Record<string, string>>;
 };
 
 export type StartRequest = {
@@ -192,6 +202,45 @@ export type Mode = {
   /** How big the window opens, in dots: as its grid is, if that fits a screen. */
   width: number;
   height: number;
+  /**
+   * Every picture the game can show, by its file in the game's folder
+   * ("addons/hammer/walk-down.png"). Absent: it shows none.
+   */
+  pictures?: Readonly<Record<string, Picture>>;
+};
+
+/**
+ * A picture of an addon's. Its file may have more than one, side by side:
+ * the first is the one that shows.
+ */
+export type Picture = {
+  /** How big one is, in the file's own dots. */
+  width: number;
+  height: number;
+  /** How many of those dots are one cell of the window. */
+  cell: number;
+  /** Made bigger with soft edges, and not with sharp dots. Absent: sharp. */
+  smooth?: true;
+};
+
+/** One thing to draw, in a cell. Column 1 and row 1 are the top left cell. */
+export type Shown = {
+  /** Its picture's file, one of Mode.pictures. */
+  picture: string;
+  column: number;
+  row: number;
+};
+
+/** The level a window shows: what is in each cell, under the things. */
+export type Scene = {
+  /** The picture's file each character is. */
+  key: Readonly<Record<string, string>>;
+  /**
+   * A line of characters for each row of cells, the top row first. "." is a
+   * cell with nothing in it. `top` is drawn over `ground`.
+   */
+  ground: readonly string[];
+  top: readonly string[];
 };
 
 /**
@@ -218,6 +267,13 @@ export type Frame = {
   title: string;
   /** The PNG file in the game's folder that is its icon. "": it has none. */
   icon: string;
+  /** The level being played, when it has a level.json. */
+  level?: Scene;
+  /**
+   * The things to draw over it, and the hero, in the order they are drawn:
+   * from the top row down. Absent: there are none.
+   */
+  things?: Shown[];
 };
 
 /**

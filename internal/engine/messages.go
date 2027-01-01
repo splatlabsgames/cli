@@ -19,6 +19,12 @@ type Folder struct {
 	Scripts []Script `json:"scripts"`
 	// Folders are all the ones in it, as a level may have no scripts.
 	Folders []string `json:"folders"`
+	// Maps are what is in each level's level.json, by the level's folder
+	// ("levels/cellar").
+	Maps map[string]string `json:"maps,omitempty"`
+	// Addons are what is in each addon's addon.json, by the addon's folder
+	// in addons ("hammer").
+	Addons map[string]string `json:"addons,omitempty"`
 }
 
 // Start is a script or a game to read, and to run if it can be.
@@ -209,6 +215,41 @@ type Mode struct {
 	// The window opens this big, in dots of the screen.
 	Width  int `json:"width"`
 	Height int `json:"height"`
+	// Pictures are all that the game can show, by their file in the game's
+	// folder ("addons/hammer/walk-down.png").
+	Pictures map[string]Picture `json:"pictures,omitempty"`
+}
+
+// Picture is a picture of an addon's. Its file may have more than one, side
+// by side: the first is the one that shows.
+type Picture struct {
+	// How big one is, in the file's own dots.
+	Width  int `json:"width"`
+	Height int `json:"height"`
+	// Cell is how many of those dots are one cell of the window.
+	Cell int `json:"cell"`
+	// Smooth is made bigger with soft edges, and not with sharp dots.
+	Smooth bool `json:"smooth,omitempty"`
+}
+
+// Shown is one thing to draw, in a cell. Column 1 and row 1 are the top left
+// cell.
+type Shown struct {
+	// Picture is its picture's file, one of a Mode's Pictures.
+	Picture string `json:"picture"`
+	Column  int    `json:"column"`
+	Row     int    `json:"row"`
+}
+
+// Scene is the level a window shows: what is in each cell, under the things.
+type Scene struct {
+	// Key is the picture's file that each character is.
+	Key map[string]string `json:"key"`
+	// Ground and Top have a line of characters for each row of cells, the
+	// top row first. "." is a cell with nothing in it. Top is drawn over
+	// Ground.
+	Ground []string `json:"ground"`
+	Top    []string `json:"top"`
 }
 
 // Frame is what the window shows now.
@@ -221,6 +262,11 @@ type Frame struct {
 	// Icon is the file of the window's small picture, a PNG in the game's
 	// folder. "": the one the system gives it.
 	Icon string `json:"icon"`
+	// Level is the one being played, when it has a level.json.
+	Level *Scene `json:"level,omitempty"`
+	// Things are what is drawn over it, and the hero, in the order they are
+	// drawn: from the top row down.
+	Things []Shown `json:"things,omitempty"`
 }
 
 // Place is where the window is and how: all of it, or only the parts that

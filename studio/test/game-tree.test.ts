@@ -6,6 +6,7 @@ import {
   around,
   fileRows,
   gameRows,
+  levelOfMap,
   levelsOf,
   openAtFirst,
   planOf,
@@ -155,4 +156,66 @@ test("a tab has the folder's name where the file's isn't enough", () => {
     ]),
     ["game", "a/lamp", "b/lamp", "b/level", "rat", "notes.txt"],
   );
+});
+
+test("a level has a map, in a game with a window", () => {
+  const some = entries(
+    "game.splatscript",
+    "levels",
+    "levels/empty-one",
+    "levels/old_cellar",
+    "levels/old_cellar/level.json",
+    "levels/old_cellar/level.splatscript",
+    "levels/old_cellar/rat-king.splatscript",
+    "window.splatscript",
+  );
+  const plan = planOf(some);
+  const rows = gameRows(plan, some);
+  assert.deepEqual(words(rows), [
+    "Game",
+    "Window",
+    "Levels",
+    " empty one",
+    "  Map",
+    " old cellar",
+    "  The level",
+    "  Map",
+    "  rat king",
+  ]);
+  // The row is there before the file is.
+  const [empty, cellar] = rows[2]!.items!;
+  assert.deepEqual(empty!.items, [
+    { id: "levels/empty-one/level.json", name: "Map", kind: "map" },
+  ]);
+  assert.equal(cellar!.items![1]!.id, "levels/old_cellar/level.json");
+  assert.deepEqual(around(rows, "levels/empty-one/level.json"), [
+    "?levels",
+    "levels/empty-one",
+  ]);
+  assert.deepEqual(levelOfMap(plan, some, "levels/empty-one/level.json"), {
+    name: "empty one",
+    folder: "levels/empty-one",
+    things: [],
+  });
+  assert.deepEqual(
+    levelOfMap(plan, some, "levels/old_cellar/level.json")!.things,
+    [{ name: "rat king", path: "levels/old_cellar/rat-king.splatscript" }],
+  );
+  assert.equal(levelOfMap(plan, some, "levels/level.json"), undefined);
+  assert.equal(levelOfMap(plan, some, "window.splatscript"), undefined);
+  assert.equal(levelOfMap(plan, some, null), undefined);
+  assert.deepEqual(
+    tabNames([
+      "levels/old_cellar/level.json",
+      "levels/old_cellar/level.splatscript",
+    ]),
+    ["old_cellar/level.json", "old_cellar/level"],
+  );
+  // Without a window a level's file is only a file.
+  const plain = some.filter(({ path }) => path !== "window.splatscript");
+  assert.equal(
+    levelOfMap(planOf(plain), plain, "levels/old_cellar/level.json"),
+    undefined,
+  );
+  assert.equal(words(gameRows(planOf(plain), plain)).includes("  Map"), false);
 });

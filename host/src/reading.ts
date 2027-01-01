@@ -37,6 +37,7 @@ import {
   type Plan,
   planFolder,
 } from "./folder";
+import { readDrawn, type Drawn } from "./drawn";
 import type { Mode, Need, Problem, ScriptFile, StartRequest } from "./messages";
 import { ANYONE, KINDS_FOR, ownerOf, TERMINAL, WINDOWED } from "./vocabulary";
 
@@ -48,6 +49,8 @@ export type Read = {
   script?: ScriptFile;
   /** How the game's window is laid out, when it has one. */
   window?: Mode;
+  /** What the window draws: its pictures, and the levels' looks. */
+  drawn?: Drawn;
   sources(name: string): string | undefined;
 };
 
@@ -207,21 +210,34 @@ export function readFolder({ folder, disable }: StartRequest): Read {
     ].sort((one, other) => one.line - other.line);
   });
   const { window } = plan;
+  // Only a game with a window has anything drawn.
+  const drawn =
+    window?.file === undefined
+      ? undefined
+      : readDrawn(plan, ({ source, kind }) =>
+          splat.parse(source, { owner: ownerOf(kind) }),
+        );
+  const shows = drawn && Object.keys(drawn.pictures).length > 0;
   return {
     splat,
     plan,
     ...(window?.file === undefined
       ? {}
       : {
-          window: readMode(
-            splat.parse(window.source, { owner: ownerOf("window") }),
-          ),
+          window: {
+            ...readMode(
+              splat.parse(window.source, { owner: ownerOf("window") }),
+            ),
+            ...(shows ? { pictures: drawn.pictures } : {}),
+          },
         }),
+    ...(drawn ? { drawn } : {}),
     sources,
     problems: [
       ...plan.problems,
       ...unplayed(plan, all),
       ...withFiles(splat, all, toldOnce(problems, problems)),
+      ...(drawn?.problems ?? []),
     ],
   };
 }

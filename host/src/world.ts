@@ -66,6 +66,14 @@ export type Body = {
   hidden?: true;
   /** A level that no menu has the way to. */
   locked?: true;
+  /**
+   * In a game with a window: the addon it looks like, the cell it is in,
+   * and the way it faces. It is drawn once it has the first three.
+   */
+  picture?: string;
+  column?: number;
+  row?: number;
+  direction?: "left" | "right" | "up" | "down";
 };
 
 export type BeenTo = {

@@ -72,6 +72,7 @@ export function createHost(): Host {
               : { at: { file, line } }),
             // No window is opened, but its script is there for the others.
             ...(read.window ? { window: read.window } : {}),
+            ...(read.drawn ? { drawn: read.drawn } : {}),
           };
           game = test(
             read.splat,
@@ -152,7 +153,7 @@ const findLevel = (plan: Read["plan"], level: string) =>
 
 /** Undefined when the kept game can't be gone on with. */
 function startGame(
-  { splat, plan, script, sources, window }: Read,
+  { splat, plan, script, sources, window, drawn }: Read,
   request: StartRequest,
 ): Game | undefined {
   const { seed, ticksPerSecond, debug = false, level, kept } = request;
@@ -164,6 +165,7 @@ function startGame(
     cursor: usesCursor(request),
     ...(level === undefined ? {} : { level: findLevel(plan, level) }),
     ...(window ? { window } : {}),
+    ...(drawn ? { drawn } : {}),
   };
   if (!plan) return playScript(splat, script!, options);
   if (kept === undefined) return playFolder(splat, plan, options);

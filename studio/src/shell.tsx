@@ -24,6 +24,10 @@ import {
 import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
+import { addonLook } from "../../host/src/drawn";
+import { emptyLevel, levelText, type Cell } from "../../host/src/level";
+import type { Picture } from "../../host/src/messages";
+import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { AddonDialog } from "./addon-dialog";
 import {
@@ -42,8 +46,10 @@ import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
   around,
+  ENDING,
   fileRows,
   gameRows,
+  levelOfMap,
   levelsOf,
   openAtFirst,
   planOf,
@@ -52,12 +58,16 @@ import {
 } from "./game-tree";
 import { GamesDialog, type Wanted } from "./games-dialog";
 import { Handle } from "./handle";
+import { LevelEditor, type Change } from "./level-editor";
 import { Menu, type MenuAt } from "./menu";
-import { newPath, newText, type Thing } from "./names";
+import { newPath, newText, placedText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
+import { HERO_PLACED, placeOf } from "./placed";
+import type { Setting } from "./settings";
 import { after, cleared, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
 import { WindowEditor } from "./window-editor";
+import { WINDOW_SETTINGS } from "./window-settings";
 import * as desk from "./workspace";
 import type { Workspace } from "./workspace";
 
@@ -65,6 +75,13 @@ import type { Workspace } from "./workspace";
 /** Where the system's own menu has Cut, Copy and Paste. */
 const OWN_MENU = ".cm-content, input";
 const KEEP_AFTER = 250;
+
+/** What a script writes out for a setting, if it does. */
+const writtenIn = <Value,>(setting: Setting<Value> | undefined) =>
+  setting?.is === "written" ? setting.value : undefined;
+
+/** One change to a level's map, as Undo takes it back and Redo does it. */
+type Step = { before: Change[]; after: Change[] };
 
 const wordsOf = (error: unknown) =>
   error instanceof Error ? error.message : "That didn't work.";
@@ -110,9 +127,25 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [place, setPlace] = useState<Place | null>(null);
-  /** How the window's script is shown: as a form, or as its words. */
-  const [windowAs, setWindowAs] = useState<"design" | "code">("design");
+  /**
+   * How the window's script and a level's map are shown: as a form or a
+   * map, or as the words of the file.
+   */
+  const [shownAs, setShownAs] = useState<"design" | "code">("design");
   const editor = useRef<EditorHandle>(null);
+  /**
+   * The files that a level's map shows and that aren't open, as they are on
+   * the disk. Null: one that can't be read.
+   */
+  const [beside, besideRef, changeBeside] = useLatest<
+    ReadonlyMap<string, desk.Read | null>
+  >(new Map());
+  const reading = useRef(new Set<string>());
+  const mapHistory = useRef<{
+    path: string | null;
+    done: Step[];
+    undone: Step[];
+  }>({ path: null, done: [], undone: [] });
   const panelId = useId();
   const hintId = useId();
 
@@ -126,8 +159,30 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const names = tabNames(work.tabs);
   const openFile = work.open === null ? undefined : work.files.get(work.open);
   const windowFile = windowPath(plan);
-  const isDesign =
-    openFile !== undefined && work.open === windowFile && windowAs === "design";
+  const mapLevel = useMemo(
+    () => levelOfMap(plan, game?.entries ?? [], work.open),
+    [plan, game, work.open],
+  );
+  /** What can show the open file, other than its words. */
+  const design =
+    openFile === undefined
+      ? null
+      : work.open === windowFile
+        ? "window"
+        : mapLevel
+          ? "map"
+          : null;
+  const isDesign = design !== null && shownAs === "design";
+  /** The files that Save saves: the open one, and those its map changes. */
+  const ownPaths = useMemo(
+    () => [
+      ...(work.open === null ? [] : [work.open]),
+      ...(design === "map" && isDesign && mapLevel
+        ? mapLevel.things.map(({ path }) => path)
+        : []),
+    ],
+    [work.open, design, isDesign, mapLevel],
+  );
   const icons = useMemo(
     () =>
       (game?.entries ?? [])
@@ -137,6 +192,76 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         .map(({ path }) => path),
     [game],
   );
+  /** The files that say what the open map shows. */
+  const mapFiles = useMemo(() => {
+    if (!mapLevel || !game) return null;
+    return {
+      things: mapLevel.things,
+      hero: plan.hero.file === undefined ? undefined : plan.hero.file + ENDING,
+      addons: game.entries.flatMap(({ path }) => {
+        const [, folder] = /^addons\/([^/]+)\/addon\.json$/.exec(path) ?? [];
+        return folder === undefined ? [] : [{ folder, path }];
+      }),
+    };
+  }, [mapLevel, game, plan]);
+  useEffect(() => {
+    if (!mapFiles || !game) return;
+    const { name } = game;
+    const missing = [
+      ...mapFiles.things.map(({ path }) => path),
+      ...mapFiles.addons.map(({ path }) => path),
+      ...(mapFiles.hero === undefined ? [] : [mapFiles.hero]),
+      ...(windowFile === undefined ? [] : [windowFile]),
+    ].filter(
+      (path) =>
+        !work.files.has(path) &&
+        !beside.has(path) &&
+        !reading.current.has(`${name}/${path}`),
+    );
+    for (const path of missing) {
+      reading.current.add(`${name}/${path}`);
+      void backend
+        .read(path)
+        .catch(() => null)
+        .then((read) => {
+          reading.current.delete(`${name}/${path}`);
+          if (gameRef.current?.name === name)
+            changeBeside((now) => new Map(now).set(path, read));
+        });
+    }
+  }, [mapFiles, game, windowFile, work.files, beside, gameRef, changeBeside]);
+  /** What the open map shows, from the words of those files. */
+  const mapShown = useMemo(() => {
+    if (!mapFiles) return null;
+    const textAt = (path: string | undefined) =>
+      path === undefined
+        ? undefined
+        : (work.files.get(path)?.text ?? beside.get(path)?.text);
+    const addons = mapFiles.addons.flatMap(({ folder, path }) => {
+      const text = textAt(path);
+      const read = text === undefined ? "" : addonLook(folder, text);
+      return typeof read === "string" ? [] : [{ folder, ...read }];
+    });
+    const sizes: Record<string, Picture> = {};
+    for (const { pictures } of addons) Object.assign(sizes, pictures);
+    const window = WINDOW_SETTINGS.read(textAt(windowFile) ?? "");
+    const hero = textAt(mapFiles.hero);
+    return {
+      addons: addons.map(({ folder, look }) => ({ folder, look })),
+      sizes,
+      window: {
+        columns: writtenIn(window.columns) ?? USUAL_MODE.columns,
+        rows: writtenIn(window.rows) ?? USUAL_MODE.rows,
+        tile: writtenIn(window.tileSize) ?? USUAL_MODE.tile,
+        background: writtenIn(window.background) ?? "",
+      },
+      hero: hero === undefined ? undefined : placeOf(hero, HERO_PLACED),
+      things: mapFiles.things.flatMap(({ name, path }) => {
+        const text = textAt(path);
+        return text === undefined ? [] : [{ name, path, text }];
+      }),
+    };
+  }, [mapFiles, windowFile, work.files, beside]);
   const { run } = terminal;
   const isGoing = isStarting || (run !== null && run.state !== "over");
   /** A game with its own window waits for an answer: Run brings that back. */
@@ -187,6 +312,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         if (read) at = desk.opened(at, path, read);
       }
       kept.current = at;
+      changeBeside(() => new Map());
       changeGame(() => ({ name, entries, more }));
       changeWork(() => at);
       setPicked(at.open);
@@ -194,7 +320,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       setNotice("");
       setSaid("");
     },
-    [changeGame, changeWork],
+    [changeBeside, changeGame, changeWork],
   );
 
   useEffect(() => {
@@ -273,9 +399,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   );
   const goTo = useCallback(
     (path: string, line: number) => {
-      // A line is in the words, which the form doesn't show.
-      if (path === windowPath(planOf(gameRef.current?.entries ?? [])))
-        setWindowAs("code");
+      // A line is in the words, which a form or a map doesn't show.
+      const entries = gameRef.current?.entries ?? [];
+      const plan = planOf(entries);
+      if (path === windowPath(plan) || levelOfMap(plan, entries, path))
+        setShownAs("code");
       void open(path, { line });
     },
     [gameRef, open],
@@ -311,11 +439,21 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
               );
           }),
         );
+        // And the files that a map shows without their being open.
+        const shown = await Promise.all(
+          [...besideRef.current.keys()]
+            .filter((path) => there.has(path))
+            .map(
+              async (path) =>
+                [path, await backend.read(path).catch(() => null)] as const,
+            ),
+        );
+        if (gameRef.current?.name === name) changeBeside(() => new Map(shown));
       } catch (error) {
         setNotice(wordsOf(error));
       }
     },
-    [changeWork, gameRef, list, workRef],
+    [besideRef, changeBeside, changeWork, gameRef, list, workRef],
   );
   useEffect(() => {
     if (run?.what === "format" && run.state === "over") void look(true);
@@ -333,8 +471,12 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         isMine ? undefined : file.version,
       );
       changeWork((now) => desk.saved(now, path, { text, version }));
+      // A map that shows it goes on from what is on the disk now.
+      changeBeside((now) =>
+        now.has(path) ? new Map(now).set(path, { text, version }) : now,
+      );
       setNotice("");
-      if (file.saved === null) await list();
+      if (file.saved === null || file.isNew) await list();
       return true;
     } catch (error) {
       if (error instanceof Refused && error.conflict)
@@ -343,8 +485,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       return false;
     }
   };
-  const saveOpen = () => {
-    if (workRef.current.open !== null) void save(workRef.current.open);
+  /** Saves the open file. A map is saved with the things it moved. */
+  const saveOpen = async () => {
+    for (const path of ownPaths) if (!(await save(path))) return;
   };
   const saveAll = async () => {
     for (const path of desk.unsavedIn(workRef.current))
@@ -391,6 +534,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const why = await alter(async () => {
         await backend.rename(from, to);
         changeWork((now) => desk.moved(now, from, to));
+        changeBeside(() => new Map());
         setTurned(
           (now) =>
             new Set(
@@ -409,6 +553,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const why = await alter(async () => {
         await backend.remove(path);
         changeWork((now) => desk.removed(now, path));
+        changeBeside(() => new Map());
       });
       if (why === null) setPicked(workRef.current.open);
       return why;
@@ -422,6 +567,91 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     if (why === null) setDialog(null);
     return why;
   };
+
+  /* ---- A level's map ---- */
+
+  /** Opens a file from the Files panel, as its view shows it. */
+  const openRow = async (path: string) => {
+    const entries = gameRef.current?.entries ?? [];
+    const plan = planOf(entries);
+    const isMap = levelOfMap(plan, entries, path) !== undefined;
+    if (isMap || path === windowPath(plan))
+      setShownAs(view === "game" ? "design" : "code");
+    const isThere =
+      entries.some((each) => each.path === path) ||
+      workRef.current.files.has(path);
+    if (isThere || !isMap) return open(path, {});
+    // A map that has no file yet is as big as the window. The file is made
+    // when the map is changed and saved.
+    const file = windowPath(plan)!;
+    const words =
+      workRef.current.files.get(file)?.text ??
+      (await backend.read(file).catch(() => null))?.text ??
+      "";
+    const window = WINDOW_SETTINGS.read(words);
+    const empty = emptyLevel(
+      writtenIn(window.columns) ?? USUAL_MODE.columns,
+      writtenIn(window.rows) ?? USUAL_MODE.rows,
+    );
+    changeWork((now) => desk.begun(now, path, levelText(empty)));
+    reveal(path);
+    setNotice("");
+  };
+  const textNow = (path: string) =>
+    workRef.current.files.get(path)?.text ?? besideRef.current.get(path)?.text;
+  /** Puts other words in files, whether they are open or not. */
+  const put = (changes: readonly Change[]) =>
+    changeWork((now) =>
+      changes.reduce((at, { path, text }) => {
+        const read = besideRef.current.get(path);
+        return desk.type(read ? desk.loaded(at, path, read) : at, path, text);
+      }, now),
+    );
+  /** What was done on the map that is open, for Undo and Redo. */
+  const historyOf = () => {
+    const { open: path } = workRef.current;
+    if (mapHistory.current.path !== path)
+      mapHistory.current = { path, done: [], undone: [] };
+    return mapHistory.current;
+  };
+  const changeMap = (changes: Change[]) => {
+    const before = changes.flatMap(({ path }) => {
+      const text = textNow(path);
+      return text === undefined ? [] : [{ path, text }];
+    });
+    if (before.length !== changes.length) return;
+    put(changes);
+    const history = historyOf();
+    history.done.push({ before, after: changes });
+    history.undone = [];
+  };
+  /** Undo, or Redo, on the map. */
+  const stepMap = (isBack: boolean) => {
+    const history = historyOf();
+    const step = (isBack ? history.done : history.undone).pop();
+    if (!step) return;
+    const [from, to] = isBack
+      ? [step.after, step.before]
+      : [step.before, step.after];
+    // Something else changed the words since, so this can't be done to them.
+    if (from.some(({ path, text }) => textNow(path) !== text)) {
+      history.done = [];
+      history.undone = [];
+      return;
+    }
+    put(to);
+    (isBack ? history.undone : history.done).push(step);
+  };
+  /** Makes the script of a thing that was put on the map. */
+  const makeOnMap = (name: string, picture: string, { column, row }: Cell) =>
+    mapLevel
+      ? alter(() =>
+          backend.create(
+            newPath("thing", name, mapLevel.folder),
+            placedText(name, picture, column, row),
+          ),
+        )
+      : Promise.resolve("There is no level to put it in.");
 
   /* ---- Addons ---- */
 
@@ -526,23 +756,27 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const isCommand = event.ctrlKey || event.metaKey;
       const isSave = isCommand && !event.altKey && key === "s";
       const isLoad = isCommand && key === "r";
-      // The form has no undo of its own: the file's is in the code box.
+      // The form has no undo of its own: the file's is in the code box. A
+      // map changes more files than one, and keeps what it did itself.
       if (
         isDesign &&
         !isBoxed &&
+        !document.querySelector("dialog[open]") &&
         isCommand &&
         !event.altKey &&
         (key === "z" || key === "y")
       ) {
         event.preventDefault();
-        if (key === "y" || event.shiftKey) editor.current?.redo();
+        const isRedo = key === "y" || event.shiftKey;
+        if (design === "map") stepMap(!isRedo);
+        else if (isRedo) editor.current?.redo();
         else editor.current?.undo();
         return;
       }
       if (!isSave && !isLoad && key !== "f5") return;
       event.preventDefault();
       if (isBoxed || event.repeat || isLoad) return;
-      if (isSave) saveOpen();
+      if (isSave) void saveOpen();
       else if (event.shiftKey) stop();
       else if (!isCommand) play();
     };
@@ -620,7 +854,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   };
 
   const noGame = game ? undefined : "No game is open.";
-  const isSaved = !work.open || !unsaved.has(work.open);
+  const isSaved = !ownPaths.some((path) => unsaved.has(path));
   return (
     <div className="splat-studio">
       <header className="splat-frame-header">
@@ -636,7 +870,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             icon={faFloppyDisk}
             disabled={isSaved}
             title={noGame ?? (isSaved ? "It is saved already." : undefined)}
-            onClick={saveOpen}
+            onClick={() => void saveOpen()}
           >
             Save
           </FrameButton>
@@ -718,11 +952,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
               setSaid("");
             }}
             onDropped={(files) => void importDropped(files)}
-            onOpen={(path) => {
-              if (path === windowFile)
-                setWindowAs(view === "game" ? "design" : "code");
-              void open(path, {});
-            }}
+            onOpen={(path) => void openRow(path)}
             onNew={() => setDialog("new")}
             onMenu={setMenu}
             testItem={testItem}
@@ -784,22 +1014,22 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     </Button>
                   </div>
                 ) : null}
-                {openFile && work.open === windowFile ? (
+                {design !== null ? (
                   <div
                     className="splat-studio-as"
                     role="group"
-                    aria-label="How to show the window"
+                    aria-label="How to show this file"
                   >
                     <Button
                       pressed={isDesign}
-                      onClick={() => setWindowAs("design")}
+                      onClick={() => setShownAs("design")}
                     >
                       Design
                     </Button>
                     <Button
                       pressed={!isDesign}
                       onClick={() => {
-                        setWindowAs("code");
+                        setShownAs("code");
                         setPlace({ path: work.open! });
                       }}
                     >
@@ -807,7 +1037,19 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     </Button>
                   </div>
                 ) : null}
-                {openFile && isDesign ? (
+                {openFile && isDesign && mapLevel && mapShown ? (
+                  <LevelEditor
+                    key={`${game.name}/${work.open}`}
+                    path={work.open!}
+                    text={openFile.text}
+                    level={mapLevel.name}
+                    {...mapShown}
+                    onChange={changeMap}
+                    onMake={makeOnMap}
+                    onOpen={(path) => void open(path, {})}
+                  />
+                ) : null}
+                {openFile && isDesign && design === "window" ? (
                   <WindowEditor
                     text={openFile.text}
                     game={game.name}

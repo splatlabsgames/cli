@@ -15,6 +15,11 @@ export type OpenFile = {
   version?: string;
   /** Something else changed the file, and this has changes too. */
   conflict?: boolean;
+  /**
+   * There is no file yet, and nothing to save until something changes:
+   * `saved` is what it begins with, and not what is on the disk.
+   */
+  isNew?: boolean;
 };
 
 export type Workspace = {
@@ -72,6 +77,26 @@ export function opened(at: Workspace, path: string, read: Read): Workspace {
   return pick({ ...withFile(at, path, file), nextId: at.nextId + 1 }, path);
 }
 
+/**
+ * A file was read for something that changes it from elsewhere, like a thing
+ * that is moved on its level's map. It gets no tab.
+ */
+export function loaded(at: Workspace, path: string, read: Read): Workspace {
+  if (at.files.has(path)) return at;
+  const file = { id: at.nextId, saved: read.text, ...read };
+  return { ...withFile(at, path, file), nextId: at.nextId + 1 };
+}
+
+/**
+ * Opens a file that isn't on the disk yet, with the words it begins with. It
+ * is made when it is saved, and it needs no saving until it is changed.
+ */
+export function begun(at: Workspace, path: string, text: string): Workspace {
+  if (at.files.has(path)) return pick(at, path);
+  const file = { id: at.nextId, text, saved: text, isNew: true };
+  return pick({ ...withFile(at, path, file), nextId: at.nextId + 1 }, path);
+}
+
 const without = (at: Workspace, gone: (path: string) => boolean): Workspace => {
   const tabs = at.tabs.filter((path) => !gone(path));
   const place = at.open === null ? -1 : at.tabs.indexOf(at.open);
@@ -107,6 +132,7 @@ export function saved(at: Workspace, path: string, { text, version }: Read) {
     saved: text,
     version,
     conflict: undefined,
+    isNew: undefined,
   }));
   const file = next.files.get(path);
   // One with no tab was only kept for what wasn't saved.
@@ -147,7 +173,8 @@ export const taken = (at: Workspace, path: string, read: Read) =>
 /** The file isn't on the disk any more. What isn't saved here stays. */
 export function missing(at: Workspace, path: string): Workspace {
   const file = at.files.get(path);
-  if (!file) return at;
+  // One that was never there isn't missed.
+  if (!file || file.isNew) return at;
   return isUnsaved(file)
     ? change(at, path, (file) => ({ ...file, saved: null }))
     : close(at, path);

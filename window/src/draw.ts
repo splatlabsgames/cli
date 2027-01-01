@@ -2,7 +2,7 @@
  * What a game's window shows, drawn on a canvas. The window itself draws with
  * this (main.ts), and so does Splat Studio, to show the same.
  */
-import type { Frame, Mode } from "../../host/src/messages";
+import type { Frame, Mode, Picture } from "../../host/src/messages";
 
 // A background is a color as CSS writes it: a name, or a code like
 // "#ff0000". The command has checked it, and this is checked again here.
@@ -12,23 +12,39 @@ const BARE = "#1f222a";
 /** Around the grid, where the window isn't its shape. */
 const BARS = "#000";
 
-/** The part of a mode that says how the grid is. */
-export type Laid = Pick<Mode, "columns" | "rows" | "tile">;
+/** A cell of a level with nothing in it. */
+const EMPTY = ".";
+
+/** The part of a mode that says how the grid is, and what its pictures are. */
+export type Laid = Pick<Mode, "columns" | "rows" | "tile"> &
+  Pick<Partial<Mode>, "pictures">;
+
+/** The part of a frame that is drawn. */
+export type Seen = Pick<Frame, "background"> &
+  Pick<Partial<Frame>, "level" | "things">;
+
+/**
+ * The picture in a file of the game's, once it is there to draw: until then,
+ * and for one that can't be read, nothing.
+ */
+export type Pictures = (file: string) => CanvasImageSource | undefined;
 
 /** Where the grid was drawn, in the canvas's own dots. */
 export type Grid = { left: number; top: number; cell: number };
 
 /**
  * Draws a window that is `width` by `height` dots. Without a mode it is only
- * dark. `cells`: the edges of the cells show, as with --debug.
+ * dark. `cells`: the edges of the cells show, as with --debug. `pictures`
+ * gives the game's pictures: without it, none is drawn.
  */
 export function drawWindow(
   pen: CanvasRenderingContext2D,
   width: number,
   height: number,
   mode: Laid | undefined,
-  frame: Pick<Frame, "background">,
+  frame: Seen,
   cells: boolean,
+  pictures: Pictures = () => undefined,
 ): Grid | undefined {
   pen.fillStyle = BARS;
   pen.fillRect(0, 0, width, height);
@@ -48,6 +64,7 @@ export function drawWindow(
     pen.fillStyle = background;
     pen.fillRect(left, top, across * scale, down * scale);
   }
+  drawLevel(pen, mode, frame, { left, top, cell }, pictures);
   if (cells) {
     pen.strokeStyle = "rgba(255, 255, 255, 0.25)";
     pen.lineWidth = 1;
@@ -65,4 +82,70 @@ export function drawWindow(
     pen.stroke();
   }
   return { left, top, cell };
+}
+
+/**
+ * Draws the level and the things in it: the ground, then what is on top of
+ * it, then the things in the order the frame has them. Only the cells the
+ * window has are drawn, so a bigger level shows its top left part.
+ */
+function drawLevel(
+  pen: CanvasRenderingContext2D,
+  mode: Laid,
+  { level, things }: Seen,
+  grid: Grid,
+  pictures: Pictures,
+) {
+  if (!level && !things?.length) return;
+  const sizes: Readonly<Record<string, Picture>> = mode.pictures ?? {};
+  /** Draws a file's picture in a cell, counted from 1 at the top left. */
+  const put = (file: string | undefined, column: number, row: number) => {
+    if (file === undefined || !Object.hasOwn(sizes, file)) return;
+    if (column < 1 || row < 1 || column > mode.columns || row > mode.rows)
+      return;
+    const size = sizes[file]!;
+    const picture = pictures(file);
+    if (!picture || !(size.cell > 0)) return;
+    const scale = grid.cell / size.cell;
+    const wide = size.width * scale;
+    const high = size.height * scale;
+    // One that is bigger than a cell stands on the cell's bottom edge, with
+    // as much of it on either side.
+    const x = grid.left + (column - 0.5) * grid.cell - wide / 2;
+    const y = grid.top + row * grid.cell - high;
+    pen.imageSmoothingEnabled = size.smooth === true;
+    // The first picture in the file is the one that shows. The edges are on
+    // whole dots, so that cells side by side leave no gap.
+    pen.drawImage(
+      picture,
+      0,
+      0,
+      size.width,
+      size.height,
+      Math.round(x),
+      Math.round(y),
+      Math.round(x + wide) - Math.round(x),
+      Math.round(y + high) - Math.round(y),
+    );
+  };
+  pen.save();
+  // Nothing is drawn past the edges of the grid.
+  pen.beginPath();
+  pen.rect(
+    grid.left,
+    grid.top,
+    mode.columns * grid.cell,
+    mode.rows * grid.cell,
+  );
+  pen.clip();
+  for (const rows of level ? [level.ground, level.top] : [])
+    for (const [row, line] of rows.slice(0, mode.rows).entries())
+      for (const [column, character] of [...String(line)]
+        .slice(0, mode.columns)
+        .entries())
+        if (character !== EMPTY && Object.hasOwn(level!.key, character))
+          put(level!.key[character], column + 1, row + 1);
+  for (const { picture, column, row } of things ?? [])
+    put(picture, column, row);
+  pen.restore();
 }

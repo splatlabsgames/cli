@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  begun,
   formatted,
   close,
   conflicted,
   EMPTY,
+  loaded,
   missing,
   moved,
   opened,
@@ -145,4 +147,52 @@ test("what is typed while a file is formatted stays", () => {
   assert.deepEqual(unsavedIn(typed), ["a"]);
   assert.equal(file.version, "2");
   assert.equal(formatted(before, "gone", read), before);
+});
+
+test("a file that is changed from elsewhere has no tab, and is kept", () => {
+  let at = loaded(three, "d", read("d"));
+  assert.deepEqual(at.tabs, ["a", "b", "c"]);
+  assert.equal(at.open, "c");
+  assert.deepEqual(unsavedIn(at), []);
+  // One that is open already stays as it is.
+  assert.equal(
+    loaded(type(at, "a", "a1"), "a", read("other")).files.get("a")!.text,
+    "a1",
+  );
+  at = type(at, "d", "d1");
+  assert.deepEqual(unsavedIn(at), ["d"]);
+  assert.deepEqual(recoveryOf(at).unsaved, { d: "d1" });
+  // Once it is saved, nothing needs it any more.
+  at = saved(at, "d", read("d1"));
+  assert.equal(at.files.has("d"), false);
+});
+
+test("a file can be open before it is on the disk", () => {
+  let at = begun(three, "map", "empty");
+  assert.equal(at.open, "map");
+  assert.deepEqual(unsavedIn(at), []);
+  // It isn't missed: it was never there.
+  assert.equal(missing(at, "map"), at);
+  // And it is there to go back to.
+  assert.equal(
+    begun(pick(at, "a"), "map", "other").files.get("map")!.text,
+    "empty",
+  );
+  at = type(at, "map", "painted");
+  assert.deepEqual(unsavedIn(at), ["map"]);
+  assert.equal(at.files.get("map")!.version, undefined);
+  // What wasn't saved comes back, as a file that still isn't there.
+  const back = recovered(recoveryOf(at), new Map());
+  assert.equal(back.files.get("map")!.saved, null);
+  assert.deepEqual(unsavedIn(back), ["map"]);
+  at = saved(at, "map", read("painted"));
+  assert.deepEqual(unsavedIn(at), []);
+  assert.equal(at.files.get("map")!.isNew, undefined);
+  // Now it is a file like any other, which can go missing.
+  assert.equal(missing(at, "map").files.has("map"), false);
+  // One that wasn't changed is gone with its tab.
+  assert.equal(
+    close(begun(three, "map", "empty"), "map").files.has("map"),
+    false,
+  );
 });

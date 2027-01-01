@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHost } from "../../src/host";
 import type {
   Cursor,
+  Folder,
   FileAnswer,
   Frame,
   Place,
@@ -160,6 +161,27 @@ const foldersOf = (scripts: Scripts) => [
   ),
 ];
 
+/**
+ * Each level's level.json by its folder, and each addon's addon.json by its
+ * folder in `addons`, as the command gives them with a game's scripts.
+ */
+function looksIn(files: Scripts): Pick<Folder, "maps" | "addons"> {
+  const maps: Record<string, string> = {};
+  const addons: Record<string, string> = {};
+  for (const [name, text] of files) {
+    const parts = name.split("/");
+    if (parts.length !== 3) continue;
+    if (parts[0] === "levels" && parts[2] === "level.json")
+      maps[`levels/${parts[1]}`] = text;
+    if (parts[0] === "addons" && parts[2] === "addon.json")
+      addons[parts[1]!] = text;
+  }
+  return {
+    ...(Object.keys(maps).length ? { maps } : {}),
+    ...(Object.keys(addons).length ? { addons } : {}),
+  };
+}
+
 /** The request to check or start the script "main", or a game with none. */
 export const requestFor = (
   scripts: Scripts,
@@ -170,13 +192,23 @@ export const requestFor = (
     debug,
     only,
   }: Pick<SharedTest, "disable" | "seed" | "level" | "debug" | "only">,
+  files: Scripts = new Map(),
 ): Omit<StartRequest, "do"> => ({
   ...(scripts.has("main")
     ? { script: { name: "main", source: scripts.get("main")! } }
     : {
         folder: {
           scripts: [...scripts].map(([name, source]) => ({ name, source })),
-          folders: foldersOf(scripts),
+          // A level may have a level.json and no script.
+          folders: foldersOf(
+            new Map([
+              ...scripts,
+              ...[...files].filter(([name]) =>
+                /^levels\/[^/]+\/level\.json$/.test(name),
+              ),
+            ]),
+          ),
+          ...looksIn(files),
         },
       }),
   libraries: {},
@@ -222,7 +254,7 @@ export function play(
   const ask = (what: StartRequest["do"]) => {
     for (;;) {
       const answer = host.ask({
-        ...requestFor(scripts, wanted),
+        ...requestFor(scripts, wanted, files),
         do: what,
         libraries,
       });

@@ -1,0 +1,12 @@
+{
+  "about": "A level.json that is wrong, an addon that is missing, and a place outside the level",
+  "seconds": 1,
+  "problems": [
+    "levels/shed/level.json:0 error level/no-addon",
+    "levels/yard/level.json:0 error level/uneven",
+    "levels/yard/level.json:0 error level/no-key",
+    "levels/yard/level.json:0 error level/hero-outside",
+    "hero:1 error picture/no-addon",
+    "levels/den/rock:0 warning picture/outside"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "about": "A level with a level.json is drawn in the window, with the hero and the things that have a picture and a cell",
+  "seconds": 60,
+  "answers": ["1"],
+  "window": {
+    "columns": 4,
+    "rows": 3,
+    "tile": 16,
+    "perspective": "top-down",
+    "width": 160,
+    "height": 120,
+    "pictures": {
+      "addons/grass/grass.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      },
+      "addons/hammer/walk-down.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      }
+    }
+  },
+  "frames": [
+    {
+      "background": "black",
+      "title": "",
+      "icon": ""
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggg", "gggg", "g..g"],
+        "top": ["....", ".g..", "...."]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 3
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggg", "gggg", "g..g"],
+        "top": ["....", ".g..", "...."]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 4,
+          "row": 1
+        },
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 3
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggg", "gggg", "g..g"],
+        "top": ["....", ".g..", "...."]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 3,
+          "row": 3
+        },
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 3
+        }
+      ]
+    }
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "I am at column 4. You are at row 3."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the gnome"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

@@ -645,6 +645,8 @@ const vocabulary = (windowed: boolean) =>
           window: {
             owner: { kind: ["window"] },
             others: { kind: ["game", "hero", "level", "thing"] },
+            // What it shows, each in a cell: the hero, and a level's things.
+            placed: { kind: ["hero", "thing"] },
           },
         }
       : {}),

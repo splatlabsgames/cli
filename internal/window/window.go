@@ -17,6 +17,7 @@ package window
 
 import (
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -134,6 +135,14 @@ func (w *Window) Close() { w.view.Terminate() }
 // Show has the window show a frame, from any goroutine. Its title and icon are
 // not the page's: Name and Icon.
 func (w *Window) Show(frame engine.Frame) { w.tell("show", frame) }
+
+// Picture gives the window one of the pictures its mode names, by its file,
+// from any goroutine. kind is what the picture is: "image/png". The page gets
+// the picture itself, in an address that begins "data:", and never a file's
+// place on the disk.
+func (w *Window) Picture(file, kind string, data []byte) {
+	w.tell("picture", file, "data:"+kind+";base64,"+base64.StdEncoding.EncodeToString(data))
+}
 
 // Name changes what the top of the window says, from any goroutine.
 func (w *Window) Name(title string) {

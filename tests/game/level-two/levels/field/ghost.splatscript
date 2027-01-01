@@ -1,0 +1,9 @@
+my name = "a ghost"
+my picture = "hammer"
+my column = 1
+my row = 1
+
+when the {Hero} talks to me
+  say "Boo."
+  hide me
+end

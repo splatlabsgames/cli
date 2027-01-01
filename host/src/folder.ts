@@ -35,7 +35,13 @@ export type Member = {
 /** A script its members share: families/goblins.splatscript is {goblins}. */
 export type Family = { id: string; file: string; source: string };
 
-export type Level = Member & { things: Member[] };
+export type Level = Member & {
+  things: Member[];
+  /** Its folder in the game's: "levels/cellar". */
+  folder: string;
+  /** What is in its level.json, when it has one. */
+  map?: string;
+};
 
 export type Plan = {
   game: Member;
@@ -48,6 +54,8 @@ export type Plan = {
   families: Family[];
   /** The scripts others can import, by the name they import them by. */
   libraries: ReadonlyMap<string, string>;
+  /** What is in each addon's addon.json, by its folder in `addons`. */
+  addons: ReadonlyMap<string, string>;
   /** What is wrong with the folder itself. */
   problems: Problem[];
 };
@@ -89,7 +97,12 @@ const byName = (one: { id: string }, other: { id: string }) =>
 /** Whether a file is an addon's, by its path in the game's folder. */
 export const isInAddons = (path: string) => path.startsWith(`${ADDONS}/`);
 
-export function planFolder({ scripts: found, folders }: Folder): Plan {
+export function planFolder({
+  scripts: found,
+  folders,
+  maps = {},
+  addons = {},
+}: Folder): Plan {
   // Whoever lists the folder may do it in any order.
   const scripts = found
     .filter(({ name }) => !isInAddons(name))
@@ -160,6 +173,8 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
       ...(files.has(file) ? { file } : {}),
       source: files.get(file) ?? "",
       things: [],
+      folder: path,
+      ...(Object.hasOwn(maps, path) ? { map: maps[path]! } : {}),
     });
     const things = levels.at(-1)!.things;
     const names = new Map<string, string>();
@@ -290,6 +305,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     levels,
     families,
     libraries,
+    addons: new Map(Object.entries(addons)),
     problems,
   };
 }

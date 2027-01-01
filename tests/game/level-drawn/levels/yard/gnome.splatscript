@@ -1,0 +1,13 @@
+my picture = "Hammer"
+my column = 4
+my row = 1
+my direction = "down"
+
+when the {Hero} talks to me
+  @column = my column
+  @row = {Hero}'s row
+  say "I am at column @column. You are at row @row."
+  my column = my column - 1
+  my row = 3
+  my direction = "left"
+end

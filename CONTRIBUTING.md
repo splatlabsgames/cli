@@ -38,6 +38,9 @@ what was decided and why.
 - [`studio`](studio) is its page: React, CodeMirror and `@splatlabsgames/ui`. Only
   `studio/src/backend.ts` talks to Go. The colors and indents of scripts come from
   [`codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script).
+- A game's window and a level's map have a view each, beside the words of their
+  files: `window-editor.tsx` and `level-editor.tsx`. Both only read and rewrite the
+  files, and both draw with `window/src/draw.ts`, as the game's own window does.
 - `internal/studio` is the rest: where the games are kept, what the page may ask for,
   and the game that is played. `internal/window/app.go` has its windows.
 - It plays and tests a game by starting itself with `--splat-child`, which is the
@@ -84,6 +87,11 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   asks nothing of a network. The page is made from [`window`](window) by
   `pnpm build:window`: `window/src/draw.ts` has the drawing, which Splat Studio's
   window form uses too. `screen.md` has the plan for the rest.
+- **What a window draws is worked out in the host,** before the game starts:
+  `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the addon
+  of every picture that a script or a level names. Go only reads the files
+  (`internal/files/looks.go`), and gives the page each picture whole, as an address
+  that begins `data:`. The page never gets a file's place on the disk.
 - **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's
   own, whose pages the program carries. Only Studio has the second. What a script wrote
   is shown on a page as text, never as HTML.

@@ -39,7 +39,7 @@
     "@lezer/highlight": "1.2.5",
     "@splatlabsgames/addon-format": "0.1.0",
     "@splatlabsgames/codemirror-lang-splat-script": "0.1.0",
-    "@splatlabsgames/splat-script": "0.16.0",
+    "@splatlabsgames/splat-script": "0.16.1",
     "@splatlabsgames/ui": "0.1.4",
     "@types/node": "^22",
     "@types/react": "19.3.4",

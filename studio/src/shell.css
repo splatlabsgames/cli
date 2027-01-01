@@ -729,3 +729,148 @@
 .splat-studio-mock > canvas {
   display: block;
 }
+
+/* ---- A level's map ---- */
+
+.splat-studio-map {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.splat-studio-map-room {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: auto;
+  background: var(--splat-tint);
+  border: 2px solid var(--splat-edge-soft);
+  border-radius: 12px;
+}
+
+.splat-studio-map-room > canvas {
+  display: block;
+  border: 2px solid var(--splat-edge);
+  border-radius: 4px;
+  cursor: crosshair;
+  /* A finger paints, and doesn't scroll the map away. */
+  touch-action: none;
+}
+
+.splat-studio-map-room > canvas:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: 2px;
+}
+
+.splat-studio-map-told {
+  min-height: 1.4em;
+  flex: none;
+  margin: 0;
+  color: var(--splat-ink-quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.splat-studio-map-hint {
+  margin: 0;
+  color: var(--splat-ink-quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.splat-studio-map-wrong {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  font-weight: 600;
+}
+
+.splat-studio-addons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+
+.splat-studio-addons > button {
+  display: grid;
+  min-width: 0;
+  min-height: 72px;
+  place-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  overflow: hidden;
+  color: var(--splat-ink);
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge-soft);
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  /* It can be dragged onto the map, which a finger would scroll instead. */
+  touch-action: none;
+}
+
+.splat-studio-addons > button[aria-pressed="true"] {
+  background: var(--splat-accent-soft);
+  border-color: var(--splat-accent);
+}
+
+.splat-studio-addons > button:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: 1px;
+}
+
+.splat-studio-addon-picture {
+  display: block;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+}
+
+.splat-studio-rubber {
+  display: block;
+  width: 32px;
+  height: 32px;
+  background:
+    linear-gradient(
+      45deg,
+      transparent 46%,
+      var(--splat-ink-quiet) 46% 54%,
+      transparent 54%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 46%,
+      var(--splat-ink-quiet) 46% 54%,
+      transparent 54%
+    );
+  border: 2px dashed var(--splat-ink-quiet);
+  border-radius: 6px;
+}
+
+.splat-studio-picked,
+.splat-studio-aside {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  background: var(--splat-tint);
+  border: 2px solid var(--splat-edge-soft);
+  border-radius: 10px;
+}
+
+.splat-studio-size {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.splat-studio-kinds-in {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}

@@ -312,8 +312,8 @@ the game in your home folder:
 is played, and it can be deleted. The first time a game with an icon is played, the
 desktop takes a few seconds to show the icon.
 
-So far the window shows its background and nothing else. Pictures, the keyboard and the
-mouse are still to come.
+The window shows its background, and [the level and the things in it](#pictures-in-the-window).
+The keyboard and the mouse are still to come.
 
 The window's script starts before the game's, with `when I start`. Other scripts name
 it `{Window}`: `{Window} columns` and `{Window} rows` are its numbers, which don't
@@ -380,6 +380,78 @@ window, for a computer with no display.
 
 On Linux the window needs WebKitGTK, which Ubuntu has as `libwebkit2gtk-4.1-0`.
 Windows and a Mac come with what it needs.
+
+### Pictures in the window
+
+The window draws the level that is played, and the things in it. The pictures are the
+game's addons, each in a folder of its own in `addons`. [`splat import`](#addons) puts
+one there.
+
+A thing says what it looks like and where it is, in its own script:
+
+```splatscript
+my name = "a goblin"
+my picture = "goblin"
+my column = 4
+my row = 3
+my direction = "left"
+```
+
+| Setting               | What it is                                                           |
+| --------------------- | -------------------------------------------------------------------- |
+| `my picture`          | The addon that is its picture, by the name of its folder in `addons` |
+| `my column`, `my row` | The cell it is in. Column 1 and row 1 are the top left cell          |
+| `my direction`        | The way it faces: `"left"`, `"right"`, `"up"` or `"down"`            |
+
+The hero's script has the same four. A thing is drawn once it has a picture, a column
+and a row, and a hidden thing isn't drawn. With a direction it shows the addon's
+picture for walking that way, where the addon has one. A picture stands still: nothing
+in the window moves by itself yet.
+
+All four can change in a rule, and be read: `my column = my column + 1`. Another script
+can read them, as `{goblin}'s column`, and can't change them. `my picture` is always
+written out in quotes, as the game finds every picture before it starts.
+
+What is under the things is in the level's `level.json`, beside its
+`level.splatscript`:
+
+<!-- prettier-ignore -->
+```json
+{
+  "level": 1,
+  "key": { "g": "grass", "t": "tree" },
+  "ground": [
+    "gggg",
+    "gggg",
+    "gggg"
+  ],
+  "on top": [
+    "..t.",
+    "....",
+    "t..."
+  ],
+  "hero": { "column": 2, "row": 3 }
+}
+```
+
+Every character in a row is one cell, and the top row is first. `key` says which addon
+each character is, and `.` is a cell with nothing in it. `ground` is drawn first, then
+`on top`, then the things from the top row down, and the hero. `hero` is the cell the
+hero is put in when they enter the level. A level can have from 1 to 200 cells across
+and down. One that is bigger than the window shows its top left part, as nothing moves
+the view yet.
+
+A picture is made to fit the cells: an addon says how many of its dots are one cell. A
+picture that is taller than a cell, like a tree, stands on the bottom edge of its cell.
+The pictures an addon can be drawn with are a PNG or a WebP file, of 4 MB at most, and
+a game can show 16 MB of them.
+
+`splat check` says when a script or a `level.json` names an addon the game doesn't
+have, when a `level.json` is written wrong, and when a thing is placed outside its
+level. Nothing is downloaded: an addon that only says where it is kept can't be drawn.
+
+The game is still played with the menu in the terminal. The keyboard and the mouse
+don't do anything in the window yet.
 
 ### Stopping and going on
 
@@ -922,9 +994,10 @@ The addon is checked first. When something is wrong with it, `import` says what,
 with code 1, and writes nothing. So it does when the game has an addon of that name,
 unless you add `--replace`, and then the old one is gone.
 
-**Scripts can't use addons yet.** They are in the game for when they can. Until then,
-nothing in `addons` is part of the game: a character's script there has words that
-only Splat Labs knows, so `run`, `check`, `test` and `format` leave it out.
+**A game can draw an addon's pictures**, in [its window](#pictures-in-the-window). That
+is all it can do with one yet: its sounds and scripts are in the game for when it can
+do more. A script in `addons` is no part of the game: a character's script there has
+words that only Splat Labs knows, so `run`, `check`, `test` and `format` leave it out.
 
 ## What the command writes
 

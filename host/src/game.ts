@@ -17,6 +17,7 @@ import {
 } from "@splatlabsgames/splat-script/player";
 
 import { type Color, inColor, lineOf } from "./colors";
+import { type Drawn, nameKey } from "./drawn";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
   Ask,
@@ -30,6 +31,8 @@ import type {
   Mode,
   Over,
   Place,
+  Scene,
+  Shown,
   Tested,
 } from "./messages";
 import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
@@ -57,6 +60,7 @@ import {
 import { type Kind, ownerOf } from "./vocabulary";
 import { createWords, hitLine, type Stagehand, type Words } from "./words";
 import {
+  type Body,
   bodyOf,
   called,
   GAME,
@@ -88,6 +92,8 @@ export type GameOptions = {
   level?: string;
   /** How the game's window is laid out, when it has one. */
   window?: Mode;
+  /** What the window draws: its pictures, and the levels' looks. */
+  drawn?: Drawn;
   /** The scripts read or move the cursor (Going.cursor). */
   cursor?: boolean;
   /**
@@ -578,12 +584,66 @@ function play(
     ];
   }
 
+  /** The picture's file that is drawn for a name, facing a way. */
+  const pictureOf = (name: string, facing?: Body["direction"]) => {
+    const look = options.drawn?.looks.get(nameKey(name));
+    return look && ((facing && look.facing[facing]) ?? look.still);
+  };
+
+  /** The level being played as the window shows it, if it has a level.json. */
+  function scene(): Scene | undefined {
+    const map = options.drawn?.maps.get(world.level ?? "");
+    if (!map) return undefined;
+    const key: Record<string, string> = {};
+    for (const [cell, name] of Object.entries(map.key)) {
+      const file = pictureOf(name);
+      if (file !== undefined) key[cell] = file;
+    }
+    return { key, ground: map.ground, top: map.top };
+  }
+
+  /**
+   * The hero and the things of the level being played that have a picture
+   * and a cell, from the top row down. In a row, the hero is over the rest.
+   */
+  function things(): Shown[] {
+    const at = beenTo(world.level);
+    const refs = [...(at?.things ? levelOf(at.ref).things : [])]
+      .map(({ ref }) => ref)
+      .concat(at ? [HERO] : []);
+    return refs
+      .flatMap((ref, order) => {
+        const { picture, column, row, direction, hidden, gone } =
+          world.bodies[ref] ?? {};
+        const file =
+          picture === undefined ? undefined : pictureOf(picture, direction);
+        return file === undefined ||
+          column === undefined ||
+          row === undefined ||
+          hidden ||
+          gone
+          ? []
+          : [{ order, shown: { picture: file, column, row } }];
+      })
+      .sort(
+        (one, other) =>
+          one.shown.row - other.shown.row || one.order - other.order,
+      )
+      .map(({ shown }) => shown);
+  }
+
   /** What the window shows now. */
-  const frame = (): Frame => ({
-    background: world.window?.background ?? "",
-    title: world.window?.title ?? "",
-    icon: world.window?.icon ?? "",
-  });
+  const frame = (): Frame => {
+    const level = scene();
+    const over = things();
+    return {
+      background: world.window?.background ?? "",
+      title: world.window?.title ?? "",
+      icon: world.window?.icon ?? "",
+      ...(level ? { level } : {}),
+      ...(over.length ? { things: over } : {}),
+    };
+  };
 
   function tell(ref: string, happening: Happening): void {
     (world.happened[ref] ??= []).push(happening);
@@ -606,6 +666,9 @@ function play(
       stage.add(castOf(levelOf(ref)));
     }
     world.phase = back?.things ? "things" : "level";
+    // A level's looks say where the hero comes in.
+    const start = options.drawn?.maps.get(ref)?.hero;
+    if (start) Object.assign(bodyOf(world, HERO), start);
   }
 
   /** What starts next, now that `settled` says nothing is going on. */

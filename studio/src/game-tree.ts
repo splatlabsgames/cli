@@ -11,7 +11,7 @@ export type Row = {
   /** A file's or folder's path. A group of game view has a "?" in front. */
   id: string;
   name: string;
-  kind: Kind | "addon";
+  kind: Kind | "addon" | "map";
   items?: Row[];
 };
 
@@ -42,6 +42,29 @@ export function planOf(entries: readonly Entry[]): Plan {
 export const windowPath = (plan: Plan) =>
   plan.window?.file === undefined ? undefined : plan.window.file + ENDING;
 
+/** The file that says what a level looks like, in the level's folder. */
+export const MAP = "level.json";
+
+/** The level whose map a file is, in a game with a window. */
+export function levelOfMap(
+  plan: Plan,
+  entries: readonly Entry[],
+  path: string | null,
+) {
+  if (path === null || plan.window?.file === undefined) return undefined;
+  const levels = levelsOf(plan, entries);
+  const at = levels.findIndex(({ folder }) => path === `${folder}/${MAP}`);
+  if (at < 0) return undefined;
+  return {
+    ...levels[at]!,
+    /** The scripts of its things. */
+    things: plan.levels[at]!.things.map(({ id, file }) => ({
+      name: id,
+      path: file! + ENDING,
+    })),
+  };
+}
+
 /** The parts of the game. */
 export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   const shown = new Set<string>();
@@ -65,11 +88,17 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
           script(thing.id, thing.file!),
         );
         const own = level.file ? [script("The level", level.file)] : [];
+        const folder = levelFolder(level, entries);
+        // What the level looks like, in a game that shows it. The row is
+        // there before the file is.
+        const map: Row[] = window?.file
+          ? [{ id: `${folder}/${MAP}`, name: "Map", kind: "map" }]
+          : [];
         return {
-          id: levelFolder(level, entries),
+          id: folder,
           name: level.id,
           kind: "folder",
-          items: [...own, ...things],
+          items: [...own, ...map, ...things],
         };
       }),
     ),
@@ -211,6 +240,7 @@ export function tabNames(paths: readonly string[]): string[] {
     const parts = path.split("/");
     const isTwice =
       name === "level" ||
+      name === MAP ||
       paths.some((each) => each !== path && short(each) === name);
     return isTwice && parts.length > 1 ? `${parts.at(-2)}/${name}` : name;
   });

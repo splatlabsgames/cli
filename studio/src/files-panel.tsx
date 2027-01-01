@@ -10,6 +10,7 @@ import {
   faChevronLeft,
   faFile,
   faFileLines,
+  faMap,
   faFolderTree,
   faImage,
   faPuzzlePiece,
@@ -54,6 +55,7 @@ const inside = (folder: string, name: string) =>
 
 const ICONS = {
   addon: faPuzzlePiece,
+  map: faMap,
   picture: faImage,
   text: faFile,
   script: faFileLines,
@@ -192,7 +194,11 @@ export function FilesPanel({
     setRefused("");
     onPick(id);
     const kind = entries.find(({ path }) => path === id)?.kind;
-    if (kind === "script" || kind === "text") onOpen(id);
+    // A level's map is there to open before its file is.
+    const isMap = showing(rows, open).some(
+      (row) => row.id === id && row.kind === "map",
+    );
+    if (kind === "script" || kind === "text" || isMap) onOpen(id);
     else if (kind === "picture") setRefused("Pictures can't be opened here.");
   };
   const startNew = (kind: "file" | "folder") => {

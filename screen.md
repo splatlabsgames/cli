@@ -35,7 +35,7 @@ As of 2026-12-30, on Linux only:
   `my tile size` and `my perspective`. They are read from the top of the script
   before the game starts, so each is written out, and none is in a rule. Left
   out, they are 16, 12, 32 and `"top-down"`.
-- **The window shows its background and nothing else.** The grid fits the window
+- **The window shows its background.** The grid fits the window
   and keeps its shape, with bars beside it. `--debug` shows the edges of the
   cells.
 - **Scripts name it `{Window}`:** `{Window} columns`, `{Window} rows`, and
@@ -139,8 +139,19 @@ What came out otherwise than planned:
   of the three is in the program by another way than `internal/window`, or when
   that package's own files use one.
 
-Not built: pictures and addons, the keyboard and the mouse, the camera, and
-all that a perspective changes. The window has never been run on a Mac or on
+- **The window draws a level** (2026-12-31). A thing's script and the hero's
+  have `my picture`, `my column`, `my row` and `my direction`, which are the
+  language's words. `my picture` names an addon in the game's `addons` folder. A
+  level's `level.json` says which addon is in each cell of its ground and on top
+  of it, and where the hero starts. The host reads all of it before the game
+  starts (`host/src/level.ts`, `host/src/drawn.ts`): the mode lists every
+  picture, and each frame has the level's rows and the things in the order
+  they are drawn. The command reads the picture files and gives them to the
+  page whole, so the page's policy lets a picture come from nowhere else.
+  Nothing is downloaded. The game is still played with the menu.
+
+Not built: the keyboard and the mouse, walking, pictures that move, sounds,
+addons by their address, the camera, and all that a perspective changes. The window has never been run on a Mac or on
 Windows, though the program builds for all six systems with cgo off.
 
 ## The window is a webview

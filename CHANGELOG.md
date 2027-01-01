@@ -5,10 +5,23 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- A game's window draws its level. A thing says what it looks like and where it is
+  with four new settings, which the hero has too: `my picture = "goblin"`, the name of
+  an addon in the game's `addons` folder, `my column`, `my row`, and `my direction`.
+  Column 1 and row 1 are the top left cell. They can change in a rule, and another
+  script can read them: `{goblin}'s column`.
+- A level can have a `level.json` beside its script. It says which addon is in each
+  cell of the ground, which is on top of that, and where the hero is put when they
+  enter. The README has what it looks like.
+- `splat check` says when a script or a `level.json` names an addon the game doesn't
+  have, when a `level.json` is written wrong, and when a thing is outside its level.
+- The game is still played with the menu. Nothing walks yet, a picture stands still,
+  and a level that is bigger than the window shows its top left part.
+- It runs Splat Script 0.16.1, which has the four settings.
 - `splat import hero.addon` puts an addon that Splat Labs exported in the game you are
   in, in a folder of its own in `addons`. It is checked first, and when something is
   wrong with it, nothing is written. `--replace` puts it in the place of the one with
-  the same name. Scripts can't use addons yet.
+  the same name.
 - What is in the `addons` folder of a game isn't the game's own any more: `run`, `check`
   and `test` don't read the scripts in it, and `format` leaves them alone when it does
   the whole game. A game that imports scripts of its own from a folder called `addons`

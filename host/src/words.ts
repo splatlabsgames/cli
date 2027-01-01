@@ -303,6 +303,15 @@ export function createWords(
       if (Object.keys(place).length) put(place);
       else hand.stir();
     },
+    // What the hero and a thing say of themselves is kept with the rest of
+    // them, and the window draws it (Frame.things).
+    placed: {
+      read: (_turn, id, what) => hand.world.bodies[id ?? ""]?.[what],
+      set(_turn, id, what, value) {
+        Object.assign(bodyOf(hand.world, id), { [what]: value });
+        hand.stir();
+      },
+    },
     // (It shows from the start, and nothing hides it yet: `show` does nothing.)
   };
 

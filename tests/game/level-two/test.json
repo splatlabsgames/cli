@@ -1,0 +1,231 @@
+{
+  "about": "A level bigger than the window, a thing that hides, and a level with no level.json",
+  "seconds": 60,
+  "answers": ["1", "go to the cave", "1", "go to the field"],
+  "window": {
+    "columns": 4,
+    "rows": 3,
+    "tile": 16,
+    "perspective": "top-down",
+    "width": 160,
+    "height": 120,
+    "pictures": {
+      "addons/grass/grass.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      },
+      "addons/hammer/walk-down.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      }
+    }
+  },
+  "frames": [
+    {
+      "background": "black",
+      "title": "",
+      "icon": ""
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggggg", "gggggg", "gggggg", "gggggg"],
+        "top": ["......", "......", "......", "......"]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggggg", "gggggg", "gggggg", "gggggg"],
+        "top": ["......", "......", "......", "......"]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "addons/grass/grass.png",
+          "column": 6,
+          "row": 4
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggggg", "gggggg", "gggggg", "gggggg"],
+        "top": ["......", "......", "......", "......"]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "addons/grass/grass.png",
+          "column": 6,
+          "row": 4
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 3,
+          "row": 3
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggggg", "gggggg", "gggggg", "gggggg"],
+        "top": ["......", "......", "......", "......"]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "addons/grass/grass.png",
+          "column": 6,
+          "row": 4
+        }
+      ]
+    }
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to a ghost"
+    },
+    {
+      "text": "2. Go to the cave"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Boo."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to the cave"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to a bat"
+    },
+    {
+      "text": "2. Go to the field"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Eek."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to a bat"
+    },
+    {
+      "text": "2. Go to the field"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Go to the cave"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

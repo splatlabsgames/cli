@@ -36,10 +36,10 @@ importers:
         version: 0.1.0
       "@splatlabsgames/codemirror-lang-splat-script":
         specifier: 0.1.0
-        version: 0.1.0(@splatlabsgames/splat-script@0.16.0)
+        version: 0.1.0(@splatlabsgames/splat-script@0.16.1)
       "@splatlabsgames/splat-script":
-        specifier: 0.16.0
-        version: 0.16.0
+        specifier: 0.16.1
+        version: 0.16.1
       "@splatlabsgames/ui":
         specifier: 0.1.4
         version: 0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -785,10 +785,10 @@ packages:
     peerDependencies:
       "@splatlabsgames/splat-script": ">=0.15.0 <1"
 
-  "@splatlabsgames/splat-script@0.16.0":
+  "@splatlabsgames/splat-script@0.16.1":
     resolution:
       {
-        integrity: sha512-Ef+MP6qjCB+SAbMn8B5g/P8+E5NJiQDkAZOJVMYRtAy8WtFnQsVQduR2CnDol/dMrD90mieJsfg/5cz4TyNR6Q==,
+        integrity: sha512-i+NPODPju8x7qvwK5jVqqK39SiQ5H3riLr70w9Skz6aJxfz7dOmCz1PWmZ95N97AHf4jMQYsDBX1GS8TEbSfHg==,
       }
     engines: { node: ">=20" }
     hasBin: true
@@ -2154,15 +2154,15 @@ snapshots:
 
   "@splatlabsgames/addon-format@0.1.0": {}
 
-  "@splatlabsgames/codemirror-lang-splat-script@0.1.0(@splatlabsgames/splat-script@0.16.0)":
+  "@splatlabsgames/codemirror-lang-splat-script@0.1.0(@splatlabsgames/splat-script@0.16.1)":
     dependencies:
       "@codemirror/language": 6.13.1
       "@codemirror/state": 6.7.6
       "@lezer/common": 1.5.7
       "@lezer/highlight": 1.2.5
-      "@splatlabsgames/splat-script": 0.16.0
+      "@splatlabsgames/splat-script": 0.16.1
 
-  "@splatlabsgames/splat-script@0.16.0": {}
+  "@splatlabsgames/splat-script@0.16.1": {}
 
   "@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)":
     dependencies:

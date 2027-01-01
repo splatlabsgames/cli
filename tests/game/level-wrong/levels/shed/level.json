@@ -1,0 +1,12 @@
+{
+  "level": 1,
+  "key": { "g": "grass", "t": "tree" },
+  "ground": [
+    "gtgg",
+    "gggg"
+  ],
+  "on top": [
+    "....",
+    "...."
+  ]
+}

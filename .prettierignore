@@ -1,2 +1,4 @@
 # It has a slip in it on purpose.
 tests/terminal/files-broken/save.json
+# A level reads like a map: one row of cells on a line.
+tests/game/**/level.json

@@ -1214,8 +1214,7 @@ a Mac app bundle, installers, signing, updates, and releasing Studio at all.
 
 ## After the first version
 
-These were talked through and **decided in outline**. The window editor is built. The
-level editor also needs language work that doesn't exist yet.
+These were talked through and **decided in outline**. Both are built.
 
 ### The window editor
 
@@ -1253,37 +1252,57 @@ values beside a small copy of the window, like Visual Basic's form designer.
 
 ### The level editor
 
-**Decided:**
+**Built.** In game view, each level of a game with a window has a **Map** row. It
+shows the level as the game's window draws it, beside a drawer of the game's addons.
 
-- In game view, opening a level shows the window view again, with a drawer of addons
-  beside it. The kid drags an addon from the drawer onto the window, and it appears
-  there.
-- Double-clicking a scriptable thing opens its script.
-- Dropping a scriptable thing makes its `.splatscript` file. The top of that script
-  sets the thing up and says where it is:
+- **The files stay the only source of truth.** Scenery is in
+  `levels/<level>/level.json`, beside `level.splatscript`: a `key` that says which
+  addon each character is, two layers of rows, `ground` and `on top`, and the cell
+  the `hero` starts in. A thing's place is in its own script (`my picture`,
+  `my column`, `my row`, `my direction`). The map only reads and rewrites those, and
+  `splat` reads the same files to draw the level (`host/src/level.ts`,
+  `host/src/drawn.ts`).
+- **Design** and **Code**, as for the window: the map, or the words of `level.json`.
+  File view opens the words.
+- The drawer has three parts:
+  - **Scenery**: pick an addon, or Rub out, and press or drag on the map to paint the
+    ground or what is on top. One drag is one change.
+  - **Things**: drag an addon onto the map. It asks "What is it called?", and makes
+    the thing's script with `my name`, `my picture`, `my column`, `my row` and the
+    usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
+    its `my column` and `my row`. Pressing it twice opens its script. The picked
+    thing's way to face is a list, which writes `my direction`.
+  - **Level**: its columns and rows, where the hero starts, and the kinds of scenery
+    in it.
+- A thing whose script works its place out (`my column = @x`), or has none, is
+  listed under **Not on the map**. One with no place is put in a cell by picking it
+  and pressing the cell. One that works it out can't be moved here.
+- **The row is there before the file is.** A level with no `level.json` opens as an
+  empty map of the window's size, and the file is made when the map is first saved
+  (`begun` in `workspace.ts`).
+- **A level can be bigger than the window.** The part the window shows is inside a
+  dashed line, and the rest is darker.
+- **With the keyboard:** the arrow keys move a cursor over the cells, Enter or Space
+  presses the cell, and Delete rubs scenery out. In Things, Enter on a thing picks
+  it up, the arrows carry it, and Enter puts it down. Under the map a line says what
+  is in the cell.
+- **Every change goes through the open files** (`workspace.ts`): it shows a dot, is
+  kept as unsaved work is, and Save and Run write it. A thing's script that the map
+  changed is unsaved without a tab (`loaded`), and Save on a map saves it too.
+  Making a thing writes its file at once, as New does.
+- **Undo and Redo** on a map are its own (`changeMap` and `stepMap` in `shell.tsx`),
+  as one change can be in two files. Each takes back or does one change, and both
+  forget what was done when something else changed those files since.
+- **Nothing new in Go.** The page reads each `addon.json` and script as it reads any
+  file, and shows an addon's picture from `app://studio/game/<path>`.
+- `studio/src/level-edit.ts` has the changes to a map, and `studio/src/placed.ts`
+  the reading and rewriting of a thing's place, both without a page and both tested.
+  `studio/src/level-editor.tsx` is the map and its drawer. It draws with
+  `window/src/draw.ts`, as the game's window does.
 
-  ```splatscript
-  my column = 4
-  my row = 3
-  my direction = "left"
-  ```
-
-- Scenery that isn't scriptable (grass, trees, coins) is in
-  `levels/<level>/level.json`, beside `level.splatscript`. It is laid out like Splat
-  Labs levels: rows of characters, one per cell.
-- The hero's starting cell is marked in `level.json`.
-- In game view, clicking `level.json` opens a form (its size, the hero's start, the
-  kinds of scenery), not raw JSON. File view opens the JSON.
-
-**Proposed:** a `key` that says what each character is, and two layers of rows,
-`ground` and `on top`; the level's size is the size of its rows.
-
-**Needs first, and none of it is Studio's:** words for pictures and for drawing in a
-game's window; addons in `splat`; `my column`, `my row` and `my direction`; and
-`level.json` being read by `splat`. `screen.md` is the plan for the window. Each new
-word is a change to the language. The order that makes sense: Studio's first
-version, the window editor, then the language and `splat` work, then the level
-editor.
+**Not built:** deleting a thing from the map (the Files panel does), zooming or
+scrolling a very big level in comfort, and a view of an addon. That view is to come
+from `@splatlabsgames/addons-viewer`, which isn't published yet.
 
 ## Still open
 

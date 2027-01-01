@@ -1,0 +1,8 @@
+my name = "a bat"
+my picture = "hammer"
+
+when the {Hero} talks to me
+  my column = 3
+  my row = 3
+  say "Eek."
+end

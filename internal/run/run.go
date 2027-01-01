@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -386,6 +387,25 @@ func quoted(path string) string {
 	return path
 }
 
+// pictures gives the window the pictures the game shows. One that can't be
+// read is told of, and then what it is of isn't seen.
+func (p *player) pictures() {
+	names := make([]string, 0, len(p.mode.Pictures))
+	for name := range p.mode.Pictures {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	pictures, wrong := p.script.Drawn(names)
+	for _, why := range wrong {
+		p.note(why)
+	}
+	for _, name := range names {
+		if picture, read := pictures[name]; read {
+			p.window.Picture(name, picture.Kind, picture.Data)
+		}
+	}
+}
+
 // playing plays the script or the game: one with a window in its window, which
 // is open for as long as it is played. Closing the window leaves the game.
 // However the game stops, its window is closed, and the window's script has
@@ -399,6 +419,7 @@ func (p *player) playing() (*engine.Over, error) {
 		return nil, errors.New(window.Why(err))
 	}
 	p.window, p.titled, p.icon = opened, p.title(), noIconYet
+	p.pictures()
 	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {
 		select {
