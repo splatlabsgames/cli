@@ -4,9 +4,14 @@
  * folder they are written in. A name alone is a file in that same folder,
  * and the game is never searched for one.
  *
+ * In a script a plain "@" is written "\@", and the words that are read from
+ * it have a mark there until they are shown.
+ *
  * Splat Studio uses this too, so its map shows what the game will. There is
  * nothing in here but names: whoever lists the game's files gives them.
  */
+
+import { scriptWords } from "@splatlabsgames/splat-script";
 
 /**
  * What a picture's file ends with. A name alone can leave it out, and then
@@ -86,10 +91,11 @@ export type NoFile = { code: string; message: string };
  * `folder`: or why they are none.
  */
 export function pictureFile(
-  words: string,
+  written: string,
   folder: string,
   files: GameFiles,
 ): string | NoFile {
+  const words = scriptWords(written);
   const parts = folder ? folder.split("/") : [];
   for (const part of words.split("/")) {
     if (part === ".") continue;

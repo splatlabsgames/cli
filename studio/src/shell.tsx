@@ -22,17 +22,13 @@ import {
   faPlay,
   faStop,
 } from "@fortawesome/free-solid-svg-icons";
-import {
-  isScriptWindowIcon,
-  scriptIdKey,
-  SCRIPT_WINDOW_PICTURE_LETTERS,
-} from "@splatlabsgames/splat-script";
+import { isScriptWindowIcon, scriptIdKey } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { addonLook } from "../../host/src/drawn";
 import { emptyLevel, levelText, type Cell } from "../../host/src/level";
 import type { Picture } from "../../host/src/messages";
-import { nameOf, pathFrom } from "../../host/src/picture-path";
+import { gameFiles } from "../../host/src/picture-path";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { ImportDialog } from "./import-dialog";
@@ -68,8 +64,9 @@ import {
   windowPath,
 } from "./game-tree";
 import { GamesDialog, type Wanted } from "./games-dialog";
-import { Handle } from "./handle";
+import { Handle, SideHandle } from "./handle";
 import { LevelEditor, type Change } from "./level-editor";
+import { pictureWords } from "./map-pictures";
 import { Menu, type MenuAt } from "./menu";
 import { newPath, newText, placedText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
@@ -162,13 +159,20 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const panelId = useId();
   const hintId = useId();
 
-  const { view, filesShut, terminalShare, sideWidth } = settings;
+  const { view, filesShut, terminalShare, sideWidth, filesWidth } = settings;
   /** How wide the boxes beside a map or a window's picture are. */
   const side = {
     width: sideWidth,
     onWidth: (sideWidth: number) =>
       setSettings((now) => ({ ...now, sideWidth })),
     onDone: () => set({ sideWidth }),
+  };
+  /** How wide the list of files is. */
+  const filesSide = {
+    width: filesWidth,
+    onWidth: (filesWidth: number) =>
+      setSettings((now) => ({ ...now, filesWidth })),
+    onDone: () => set({ filesWidth }),
   };
   const plan = useMemo(() => planOf(game?.entries ?? []), [game]);
   const unsaved = useMemo(() => new Set(desk.unsavedIn(work)), [work]);
@@ -202,10 +206,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     () => [
       ...(work.open === null ? [] : [work.open]),
       ...(design === "map" && isDesign && mapLevel
-        ? mapLevel.things.map(({ path }) => path)
+        ? [
+            ...mapLevel.things.map(({ path }) => path),
+            ...(plan.hero.file === undefined ? [] : [plan.hero.file + ENDING]),
+          ]
         : []),
     ],
-    [work.open, design, isDesign, mapLevel],
+    [work.open, design, isDesign, mapLevel, plan],
   );
   const icons = useMemo(
     () =>
@@ -265,10 +272,19 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       path === undefined
         ? undefined
         : (work.files.get(path)?.text ?? beside.get(path)?.text);
+    /** Why an addon can't be shown, once that is known. */
+    const unshown: Record<string, string> = {};
     const addons = mapFiles.addons.flatMap((file) => {
       const text = textAt(file);
-      const read = text === undefined ? "" : addonLook(file, text, file);
-      return typeof read === "string" ? [] : [{ file, ...read }];
+      const read =
+        text !== undefined
+          ? addonLook(file, text, file)
+          : beside.has(file)
+            ? `The addon "${file}" can't be read. Click it in Files to see why.`
+            : "";
+      if (typeof read !== "string") return [{ file, ...read }];
+      if (read) unshown[file] = read;
+      return [];
     });
     const sizes: Record<string, Picture> = {};
     for (const { pictures } of addons) Object.assign(sizes, pictures);
@@ -277,6 +293,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     return {
       addons: addons.map(({ file, look }) => ({ file, look })),
       allAddons: mapFiles.addons,
+      unshown,
       sizes,
       images: mapFiles.images,
       window: {
@@ -286,9 +303,15 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         background: writtenIn(window.background) ?? "",
       },
       hero:
-        hero === undefined
-          ? undefined
-          : { path: mapFiles.hero!, place: placeOf(hero, HERO_PLACED) },
+        mapFiles.hero === undefined
+          ? null
+          : hero === undefined
+            ? undefined
+            : {
+                path: mapFiles.hero,
+                text: hero,
+                place: placeOf(hero, HERO_PLACED),
+              },
       things: mapFiles.things.flatMap(({ name, path }) => {
         const text = textAt(path);
         if (text === undefined) return [];
@@ -697,16 +720,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     { column, row }: Cell,
   ) => {
     if (!mapLevel) return "There is no level to put it in.";
-    const words = pathFrom(mapLevel.folder, picture);
-    if (words.length > SCRIPT_WINDOW_PICTURE_LETTERS)
-      return `The way to ${nameOf(picture)} is too long for a script: "${words}". It can have ${SCRIPT_WINDOW_PICTURE_LETTERS} letters. Move the file nearer to the level.`;
-    if (/["\\{}]/.test(words))
-      return `"${words}" has a letter that a script can't have in a picture's name. Name the file, or its folder, something else.`;
+    const script = newPath("thing", name, mapLevel.folder);
+    const its = pictureWords(script, picture, gameFiles([picture]));
+    if ("why" in its) return its.why;
     return alter(() =>
-      backend.create(
-        newPath("thing", name, mapLevel.folder),
-        placedText(name, words, column, row),
-      ),
+      backend.create(script, placedText(name, its.words, column, row)),
     );
   };
 
@@ -985,7 +1003,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       </header>
 
       {game ? (
-        <main className="splat-studio-main">
+        <main
+          className="splat-studio-main"
+          data-files-shut={filesShut ? "" : undefined}
+          style={{ "--splat-studio-files": `${filesWidth}px` } as CSSProperties}
+        >
           <FilesPanel
             key={game.name}
             game={game.name}
@@ -1019,6 +1041,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             onMenu={setMenu}
             testItem={testItem}
           />
+          {filesShut ? null : (
+            <SideHandle
+              label="Make the files wider or narrower"
+              least={200}
+              most={500}
+              side={filesSide}
+            />
+          )}
           <div className="splat-studio-work">
             <div
               className="splat-studio-tabs"

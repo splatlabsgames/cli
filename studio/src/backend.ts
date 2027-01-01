@@ -31,6 +31,8 @@ export type Settings = {
   terminalShare: number;
   /** How wide the boxes beside a map or a window's picture are, in dots. */
   sideWidth: number;
+  /** How wide the list of files is, in dots. */
+  filesWidth: number;
 };
 
 /** What was open in a game, and what was typed and not saved. */

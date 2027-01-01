@@ -1282,7 +1282,7 @@ a Mac app bundle, installers, signing, updates, and releasing Studio at all.
 ## After the first version
 
 These were talked through and **decided in outline**. The two editors are built.
-Of "Pictures and addons anywhere in the game", steps 1 and 2 are.
+Of "Pictures and addons anywhere in the game", steps 1 to 3 are.
 
 ### The window editor
 
@@ -1300,8 +1300,19 @@ values beside a small copy of the window, like Visual Basic's form designer.
 - **A bar between the boxes and what is beside them makes the boxes wider or narrower**
   (**Decided**), for the window and for a map alike. It is dragged, or moved with the
   arrow keys, as the bar over the Terminal is (`SideHandle` in `studio/src/handle.tsx`).
-  **Proposed:** the width is in dots, from 170 to 600 and no more than half the room,
+  **Proposed:** the width is in dots, from 200 to 600 and no more than half the room,
   300 to begin with, and it is kept between two starts as `sideWidth` in the settings.
+- **A bar like it is between the files and the rest** (**Decided**, 2027-01-01), and
+  makes the files wider or narrower. It is not there while the files are put away.
+  **Proposed:** from 200 to 500 and no more than half the room, 300 to begin with,
+  kept as `filesWidth`.
+- **The switch and the boxes under it are in one grey box** (**Decided**, 2027-01-01),
+  for the window and for a map alike, so they are seen as one part of the page, apart
+  from the files and from what is beside them. In Code the grey box is round the
+  switch alone, so the switch stays where it was. **Proposed:** the grey is the ui's
+  `--splat-row-edge` with `--splat-row-edge-hover` for its edge, and the boxes are as
+  far from its edge as they are from each other. It is drawn in `shell.css` only: the
+  switch is the shell's and the boxes are each editor's.
 - **The room between any two boxes is the same everywhere** (**Decided**), as between
   the cells of a table: the files, the tabs, the editor, the Terminal, the boxes of a
   map and the map, and round them all. A bar that is dragged is in that room and as
@@ -1355,11 +1366,11 @@ shows the level as the game's window draws it, beside boxes of what can be put o
 - **A box for each kind of thing that is put on a map** (**Decided**, 2027-01-01). Each
   is drawn as the Files panel is, and opens and shuts by its header. They are in the
   order they are drawn:
-  - **Scenery**: pick an addon, and press or drag on the map to paint with it. One
+  - **Scenery**: pick an addon or a picture, and press or drag on the map to paint with it. One
     drag is one change. Picking it again lets go of it.
   - **Images**: the **Image** button, and a list of the images on the level. See
     "Images on a map", below.
-  - **Things**: drag an addon onto the map. It asks "What is it called?", and makes
+  - **Things**: drag an addon or a picture onto the map. It asks "What is it called?", and makes
     the thing's script with `my name`, `my picture`, `my column`, `my row` and the
     usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
     its `my column` and `my row`. Pressing it twice opens its script.
@@ -1376,11 +1387,11 @@ shows the level as the game's window draws it, beside boxes of what can be put o
     These are the two layers of `level.json`. (They were two buttons in Scenery.)
   - **An image on the map:** its width and its turn as numbers, **To the front**, **To
     the back** and **Take off the map**.
-  - **A thing on the map:** the way it faces, a list that writes `my direction`, and
-    **Open its script**.
+  - **A thing on the map:** the way it faces, a list that writes `my direction`,
+    **Its picture**, and **Open its script**.
 - **When nothing that is picked has settings, that box is the level's own, Level**
-  (**Decided**): its columns and rows, where the hero starts, and the kinds of scenery in
-  it. It begins open (**Decided**), as Settings does.
+  (**Decided**): its columns and rows, where the hero starts, the hero's picture, and the
+  kinds of scenery in it. It begins open (**Decided**), as Settings does.
 - **Erase is a button of its own** (**Decided**), and no longer a "Rub out" among the
   scenery. The rest of it is **Proposed**:
   - It is under the map, on the right of the line that says what is in the cell
@@ -1463,7 +1474,7 @@ view".)
 
 ### Pictures and addons anywhere in the game
 
-**Steps 1 and 2 are built, and the rest isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
+**Steps 1 to 3 are built, and step 4 isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
 replaces parts of "Addons", "Images", "An addon's view" and "The level editor". Until a
 step below is built, those sections say how the program works.
 
@@ -1644,6 +1655,13 @@ The details are **Proposed**:
 - **A "?" says how to mend it**, in the line under the map: "gnome has no picture. Pick
   one, or put gnome.png beside its script." For a file that isn't there, it gives the
   words of `splat`'s problem.
+  - The line under the map says it for the cell that was pressed last, or the cursor is in:
+    for a thing, the hero, an image and scenery. A thing that is in no cell has it while
+    it is picked.
+- **Proposed**, chosen while building: for a thing whose family has a picture, the box has
+  **Its family's** and not **The one beside its script**, as that is what shows when the
+  line is gone. The button has under it what the picture is now, and where it comes from.
+  Save on a map saves the hero's script too, as it can be changed there.
 - **The Things part** has the game's pictures as well as its addons. So has **Scenery**.
 - **What Studio writes:** the path from the script's or the level's folder, with its
   ending, so the kid never has to type a `../`. For a file right beside the script that is
@@ -1681,7 +1699,9 @@ release has addon folders or an `images` list that only looks in `images/`.
    - **Tests:** every row of the table and every rule under it. Two levels that each have
      a `gnome.png` beside a `gnome.splatscript`, each showing its own. A name alone whose
      file is only in another folder is an error.
-3. **The map.** "Its picture", the "?" line, and pictures in Things and Scenery.
+3. **The map. Built (2027-01-01).** "Its picture", the "?" line, and pictures in Things and
+   Scenery. Which picture a thing has, and what is written for one, is in
+   `studio/src/map-pictures.ts`.
    - **Tests:** `studio/test` for the path that is written for a file beside the script, in another
      folder, and in the game's own.
      **By hand:** put `gnome.png` beside a script that is a "?", and it shows on the map

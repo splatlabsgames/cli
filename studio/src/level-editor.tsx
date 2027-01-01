@@ -53,7 +53,6 @@ import {
   folderOf,
   gameFiles,
   isAddonFile,
-  ownPicture,
   pathFrom,
   pictureFile,
 } from "../../host/src/picture-path";
@@ -62,7 +61,7 @@ import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";
 import { SideHandle, type Side } from "./handle";
 import { Dialog } from "./dialog";
-import { ENDING, shortNames } from "./game-tree";
+import { shortNames } from "./game-tree";
 import {
   cellAt,
   cornerOf,
@@ -92,12 +91,18 @@ import {
   type Layer,
   type Spot,
 } from "./level-edit";
-import { movedTo, placeOf, THING_PLACED, type Place } from "./placed";
+import {
+  itsPicture,
+  noPicture,
+  pictureWords,
+  unsaidPicture,
+  type ItsPicture,
+  type MapLooks,
+} from "./map-pictures";
+import { HERO_PLACED, movedTo, placeOf, THING_PLACED } from "./placed";
 
 /** An addon of the game that has a picture, by its file. */
 export type MapAddon = { file: string; look: Look };
-/** A script that says how something looks: its file, and what it says. */
-export type MapLooks = { path: string; place: Place };
 /** A thing of the level: its script's file, and the words in it. */
 export type MapThing = {
   path: string;
@@ -194,10 +199,31 @@ function usePictures(files: readonly string[], mark: number) {
   ] as const;
 }
 
-/** The first picture in an addon's file, made small. */
-function Small({ file, size }: { file: string; size: Picture | undefined }) {
-  if (!size) return null;
-  const scale = Math.min(SMALL / size.width, SMALL / size.height);
+/** The picture of an addon, or one of the game's own, made small. */
+function Small({
+  file,
+  size,
+  mark,
+  most = SMALL,
+}: {
+  file: string;
+  /** How big an addon's first picture is, in its file. */
+  size: Picture | undefined;
+  mark: number;
+  most?: number;
+}) {
+  // (A drag is the button's that it is in, and not the picture's own.)
+  if (!size)
+    return (
+      <img
+        src={`${pictureAt(file)}?${mark}`}
+        alt=""
+        draggable={false}
+        loading="lazy"
+        style={{ maxWidth: "100%", height: most, objectFit: "contain" }}
+      />
+    );
+  const scale = Math.min(most / size.width, most / size.height);
   return (
     <span
       className="splat-studio-addon-picture"
@@ -347,58 +373,82 @@ function NumberBox({
 
 /** A file's name that may have a folder in front: a new line begins there. */
 function FileName({ name }: { name: string }) {
-  return name.split("/").map((part, at) => (
-    <Fragment key={at}>
-      {at ? (
-        <>
-          /<wbr />
-        </>
-      ) : null}
-      {part}
-    </Fragment>
-  ));
+  return (
+    <span>
+      {name.split("/").map((part, at) => (
+        <Fragment key={at}>
+          {at ? "/" : null}
+          {at ? <wbr /> : null}
+          {part}
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
-/** Shows the game's own pictures, and gives the one that is picked. */
-function ImageDialog({
-  images,
+/** How big a picture is in the box that one is picked from. */
+const BIGGER = 56;
+
+/** Shows pictures of the game's, and gives the one that is picked. */
+function PictureDialog({
+  title,
+  hint,
+  none,
+  pictures,
+  unsaid,
+  now,
   names,
+  sizes,
   mark,
   onPick,
   onClose,
 }: {
-  /** The files of the pictures, and what each is called. */
-  images: readonly string[];
+  title: string;
+  hint: string;
+  /** What is said when there are none. */
+  none: string;
+  pictures: readonly MapAddon[];
+  /** The one that shows when nothing is said, and what it is called. */
+  unsaid?: { name: string; look: Look } | undefined;
+  /** The file that is picked now. Null: the one for when nothing is said. */
+  now?: string | null | undefined;
+  /** What each file is called. */
   names: ReadonlyMap<string, string>;
+  sizes: Props["sizes"];
   mark: number;
-  onPick: (file: string) => void;
+  /** Null is the one for when nothing is said. */
+  onPick: (file: string | null) => void;
   onClose: () => void;
 }) {
+  const tile = (file: string | null, { still }: Look, name: string) => (
+    <button
+      key={file ?? ""}
+      type="button"
+      aria-pressed={now === undefined ? undefined : now === file}
+      onClick={() => onPick(file)}
+    >
+      <Small file={still} size={sizes[still]} mark={mark} most={BIGGER} />
+      <FileName name={name} />
+    </button>
+  );
   return (
-    <Dialog title="Pick an image" onClose={onClose}>
-      {images.length ? (
+    <Dialog title={title} onClose={onClose}>
+      {pictures.length || unsaid ? (
         <>
-          <p className="splat-studio-map-hint">
-            Pick one, then press the map to put it there.
-          </p>
+          <p className="splat-studio-map-hint">{hint}</p>
           <div
             className="splat-studio-images"
             role="group"
-            aria-label="The game's images"
+            aria-label="The game's pictures"
           >
-            {images.map((file) => (
-              <button key={file} type="button" onClick={() => onPick(file)}>
-                <img src={`${pictureAt(file)}?${mark}`} alt="" />
-                <FileName name={names.get(file)!} />
-              </button>
-            ))}
+            {unsaid ? tile(null, unsaid.look, unsaid.name) : null}
+            {pictures.map(({ file, look }) =>
+              tile(file, look, names.get(file)!),
+            )}
           </div>
         </>
       ) : (
-        <p className="splat-studio-map-hint">
-          This game has no images yet. Press Import, and pick a PNG, a JPEG or a
-          WebP picture.
-        </p>
+        <p className="splat-studio-map-hint">{none}</p>
       )}
       <div className="splat-studio-dialog-buttons">
         <Button onClick={onClose}>Cancel</Button>
@@ -418,14 +468,19 @@ type Props = {
   addons: readonly MapAddon[];
   /** The files of all the game's addons: some may have no picture. */
   allAddons: readonly string[];
+  /** Why each of those can't be shown, in a sentence, by its file. */
+  unshown: Readonly<Record<string, string>>;
   /** How big each picture of the addons is, by its file. */
   sizes: Readonly<Record<string, Picture>>;
   /** The files of the game's own pictures. */
   images: readonly string[];
   /** Another number once a file of the game's may be another picture. */
   mark: number;
-  /** The hero's script, and what it says of how the hero looks. */
-  hero: MapLooks | undefined;
+  /**
+   * The hero's script, and what it says of how the hero looks. Null: the
+   * game has none. Undefined: it isn't read yet.
+   */
+  hero: (MapLooks & { text: string }) | null | undefined;
   things: readonly MapThing[];
   /** Changes files' words. All of one call is taken back by one Undo. */
   onChange: (changes: Change[]) => void;
@@ -463,6 +518,7 @@ function MapEditor({
   window: shape,
   addons,
   allAddons,
+  unshown,
   sizes,
   images,
   mark,
@@ -490,7 +546,7 @@ function MapEditor({
   const [layers, setLayers] = useState<Readonly<Record<string, Layer>>>({});
   /** The next press on the map says where the hero starts. */
   const [isStarting, setIsStarting] = useState(false);
-  /** The addon that the next thing is made of, by its file. */
+  /** The picture that the next thing is made of, by its file. */
   const [chosen, setChosen] = useState<string | null>(null);
   /** The thing that is picked, by its file. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -504,9 +560,9 @@ function MapEditor({
   const [carried, setCarried] = useState<{ path: string; at: Cell } | null>(
     null,
   );
-  /** An addon that is dragged from the drawer, and the cell it is over. */
-  const [ghost, setGhost] = useState<{ addon: string; at: Cell } | null>(null);
-  const [asking, setAsking] = useState<{ addon: string; cell: Cell } | null>(
+  /** A picture that is dragged from the drawer, and the cell it is over. */
+  const [ghost, setGhost] = useState<{ file: string; at: Cell } | null>(null);
+  const [asking, setAsking] = useState<{ file: string; cell: Cell } | null>(
     null,
   );
   /** The image that is picked, by where it is in the level's list. */
@@ -519,6 +575,8 @@ function MapEditor({
     null,
   );
   const [isChoosing, setIsChoosing] = useState(false);
+  /** Whose picture is being picked, in a box over the map. */
+  const [picturing, setPicturing] = useState<"hero" | "thing" | null>(null);
   /** How the pointer looks over the map, with the Images drawer open. */
   const [pointer, setPointer] = useState("default");
   const [why, setWhy] = useState("");
@@ -530,7 +588,7 @@ function MapEditor({
   // The newest of these, for two pointer events that come in one frame.
   const strokeRef = useRef<LevelMap | null>(null);
   const carriedRef = useRef<{ path: string; at: Cell } | null>(null);
-  const dragged = useRef<{ addon: string } | null>(null);
+  const dragged = useRef<{ file: string } | null>(null);
   const skipClick = useRef(false);
   /** The image that the pointer has hold of, as it was, and what by. */
   const grip = useRef<{
@@ -615,39 +673,30 @@ function MapEditor({
       : isAddonFile(file)
         ? looks.get(file)
         : pictureLook(file);
-  /** The picture of the hero or a thing, as its script says at its top. */
-  const fileOf = (
-    { path: script, place }: MapLooks,
-    family?: MapLooks,
-  ): string | undefined => {
-    if (place.isPictureWorkedOut) return undefined;
-    // A family's is its members', unless they say.
-    if (
-      place.picture === undefined &&
-      (family?.place.picture !== undefined || family?.place.isPictureWorkedOut)
-    )
-      return fileOf({
-        path: family.path,
-        place: {
-          ...family.place,
-          ...(place.direction === undefined
-            ? {}
-            : { direction: place.direction }),
-        },
-      });
-    const look = lookOf(
-      place.picture === undefined
-        ? ownPicture(script.slice(0, -ENDING.length), inGame)
-        : fileAt(place.picture, folderOf(script)),
-    );
-    const way = place.direction as ScriptWindowDirection | undefined;
+  /** The picture in a file that is drawn for the hero or a thing. */
+  const stillOf = ({ file, direction }: ItsPicture) => {
+    const look = lookOf(file);
+    const way = direction as ScriptWindowDirection | undefined;
     return look && ((way && look.facing[way]) ?? look.still);
   };
   const places = useMemo(
-    () => things.map((thing) => ({ ...thing, place: placeOf(thing.text) })),
-    [things],
+    () =>
+      things.map((thing) => {
+        const its = { ...thing, place: placeOf(thing.text) };
+        return { ...its, picture: itsPicture(its, thing.family, inGame) };
+      }),
+    [things, inGame],
   );
-  const heroFile = hero && fileOf(hero);
+  const heroPicture = hero ? itsPicture(hero, undefined, inGame) : undefined;
+  const heroFile = heroPicture && stillOf(heroPicture);
+  /** All that a cell or a thing can show: the addons, then the others. */
+  const pictures = useMemo(
+    () => [
+      ...addons,
+      ...images.map((file) => ({ file, look: pictureLook(file) })),
+    ],
+    [addons, images],
+  );
   // The game's own pictures that this level shows, in words that stay the
   // same while they do.
   const wanted = JSON.stringify(
@@ -656,8 +705,11 @@ function MapEditor({
         ...Object.values(map.key).map((words) => fileAt(words)),
         ...onLevel.map(({ file }) => fileAt(file)),
         ...(placing ? [fileAt(placing.file)] : []),
-        ...places.map((thing) => fileOf(thing, thing.family)),
-        heroFile,
+        ...places.map(({ picture }) => picture.file),
+        heroPicture?.file,
+        // These may be on the map with the next press.
+        brush,
+        ghost?.file,
       ]),
     ]
       .filter((file) => file !== undefined && names.has(file))
@@ -684,6 +736,26 @@ function MapEditor({
     const at = fileAt(file);
     return at === undefined || isBroken(at);
   };
+  /** Why a file of the game's can't be shown, if that is known. */
+  const whyNotFile = (file: string) =>
+    isAddonFile(file) && !looks.has(file)
+      ? unshown[file]
+      : isBroken(lookOf(file)!.still)
+        ? `${names.get(file)} can't be shown. It has to be a PNG, a JPEG or a WebP picture, of 4 MB at most.`
+        : undefined;
+  /** Why what the level has for a cell or an image can't be shown. */
+  const whyNot = (words: string | undefined) => {
+    if (words === undefined) return undefined;
+    const file = pictureFile(words, folder, inGame);
+    return typeof file === "string" ? whyNotFile(file) : file.message;
+  };
+  /** Why the hero or a thing shows as a "?", and how to mend it. */
+  const whyUnseen = (
+    name: string,
+    script: string,
+    { file, why }: ItsPicture,
+  ) =>
+    file === undefined ? (why ?? noPicture(name, script)) : whyNotFile(file);
   const image = pickedImage === null ? undefined : onLevel[pickedImage];
   const pickedThing = places.find((thing) => thing.path === picked);
   const layer = (brush !== undefined && layers[brush]) || ("ground" as const);
@@ -710,7 +782,7 @@ function MapEditor({
           : column !== undefined && row !== undefined
             ? { column, row }
             : undefined;
-    return at ? [{ thing, at, file: fileOf(thing, thing.family) }] : [];
+    return at ? [{ thing, at, file: stillOf(thing.picture) }] : [];
   });
   const thingAt = (cell: Cell) =>
     onMap.findLast(
@@ -765,7 +837,7 @@ function MapEditor({
         ? [
             {
               ...ghost.at,
-              picture: lookOf(ghost.addon)?.still ?? "",
+              picture: lookOf(ghost.file)?.still ?? "",
               order: 2,
             },
           ]
@@ -1005,6 +1077,28 @@ function MapEditor({
       setWhy(`A level can have ${MOST_KINDS} kinds of scenery.`);
     return next ?? on;
   };
+  /** Writes which picture the hero or the picked thing has. Null: none. */
+  const setPicture = (file: string | null) => {
+    const its =
+      picturing === "hero"
+        ? hero && { ...hero, name: "the hero", settings: HERO_PLACED }
+        : pickedThing && { ...pickedThing, settings: THING_PLACED };
+    setPicturing(null);
+    if (!its) return;
+    const family = "family" in its ? its.family : undefined;
+    const said =
+      file === null ? null : pictureWords(its.path, file, inGame, family);
+    if (said && "why" in said) return setWhy(said.why);
+    const next = said
+      ? its.settings.write(its.text, "picture", said.words)
+      : its.settings.remove(its.text, "picture");
+    if (next === null)
+      return setWhy(
+        `The script of ${its.name} works its picture out, so it can't be changed here.`,
+      );
+    setWhy("");
+    if (next !== its.text) onChange([{ path: its.path, text: next }]);
+  };
   /** What pressing a cell does with the Things drawer open. */
   const pressThing = (cell: Cell, isKey: boolean) => {
     const thing = thingAt(cell);
@@ -1021,7 +1115,7 @@ function MapEditor({
         carriedRef.current = { path: thing.path, at: cell };
         setCarried(carriedRef.current);
       }
-    } else if (chosen) setAsking({ addon: chosen, cell });
+    } else if (chosen) setAsking({ file: chosen, cell });
     else if (pickedThing && pickedThing.place.column === undefined)
       move(pickedThing, cell);
     else setPicked(null);
@@ -1356,18 +1450,18 @@ function MapEditor({
     else if (tool === null) setWhy(NO_BOX);
   };
 
-  /** Dragging an addon out of the drawer, onto a cell. */
-  const drag = (addon: string) => ({
+  /** Dragging a picture out of the drawer, onto a cell. */
+  const drag = (file: string) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      dragged.current = { addon };
+      dragged.current = { file };
     },
     onPointerMove: (event: PointerEvent) => {
       if (!dragged.current) return;
       const at = cellOf(event);
       setGhost((now) =>
-        at ? (now && same(now.at, at) ? now : { addon, at }) : null,
+        at ? (now && same(now.at, at) ? now : { file, at }) : null,
       );
     },
     onPointerUp: (event: PointerEvent) => {
@@ -1378,7 +1472,7 @@ function MapEditor({
       // The press that ends on the map isn't one on the button.
       skipClick.current = true;
       setChosen(null);
-      setAsking({ addon, cell });
+      setAsking({ file, cell });
     },
     onPointerCancel: () => {
       dragged.current = null;
@@ -1396,15 +1490,32 @@ function MapEditor({
     : tool === "images" && placing
       ? `You are carrying ${named(placing.file)}. Press the map, or Enter, to put it down.`
       : tool === "images" && image
-        ? `${named(image.file)}: column ${image.column}, row ${image.row}, ${image.width} ${image.width === 1 ? "cell" : "cells"} wide, turned ${image.turn} degrees.`
+        ? `${named(image.file)}: column ${image.column}, row ${image.row}, ${image.width} ${image.width === 1 ? "cell" : "cells"} wide, turned ${image.turn} degrees. ${whyNot(image.file) ?? ""}`
         : [
             `Column ${cursor.column}, row ${cursor.row}:`,
             `${ground ? named(ground) : "nothing"} on the ground${top ? `, ${named(top)} on top` : ""}.`,
             under
               ? `${named(under.file)} is here. Press Enter to pick it.`
               : "",
+            ground === top ? "" : whyNot(ground),
+            whyNot(top),
+            under ? whyNot(under.file) : "",
             here ? `${here.name} is here.` : "",
+            here ? whyUnseen(here.name, here.path, here.picture) : "",
             map.hero && same(map.hero, cursor) ? "The hero starts here." : "",
+            map.hero && same(map.hero, cursor)
+              ? hero === null
+                ? "The hero has no script, so it has no picture. Press New to make one."
+                : hero && whyUnseen("The hero", hero.path, heroPicture!)
+              : "",
+            // One that is in no cell is told of while it is picked.
+            tool === "things" && pickedThing && aside.includes(pickedThing)
+              ? whyUnseen(
+                  pickedThing.name,
+                  pickedThing.path,
+                  pickedThing.picture,
+                )
+              : "",
             isHeld && pickedThing
               ? `You are carrying ${pickedThing.name}. Press Enter to put it down.`
               : "",
@@ -1415,10 +1526,49 @@ function MapEditor({
   const way = pickedThing?.place.direction ?? NO_WAY;
   const none = (
     <p className="splat-studio-map-hint">
-      This game has no addon with a picture yet. Press Import to put in one from
-      Splat Labs.
+      This game has no pictures yet. Press Import to put in one of your own, or
+      an addon from Splat Labs.
     </p>
   );
+
+  /** The button that changes the picture of the hero or the picked thing. */
+  const pictureField = (who: "hero" | "thing", { from, file }: ItsPicture) => (
+    <div className="splat-studio-field">
+      <Button onClick={() => setPicturing(who)}>Its picture</Button>
+      <small>
+        {file === undefined
+          ? from === "beside"
+            ? "None yet."
+            : "It can't be shown."
+          : `${names.get(file)}${from === "script" ? "" : from === "family" ? ", from its family" : ", beside its script"}`}
+      </small>
+    </div>
+  );
+  /** The pictures to paint with, or to make things of. */
+  const tiles = (
+    label: string,
+    pressed: string | null | undefined,
+    onPress: (file: string) => void,
+    more?: typeof drag,
+  ) =>
+    pictures.length ? (
+      <div className="splat-studio-addons" role="group" aria-label={label}>
+        {pictures.map(({ file, look }) => (
+          <button
+            key={file}
+            type="button"
+            aria-pressed={pressed === file}
+            onClick={() => onPress(file)}
+            {...more?.(file)}
+          >
+            <Small file={look.still} size={sizes[look.still]} mark={mark} />
+            <FileName name={names.get(file)!} />
+          </button>
+        ))}
+      </div>
+    ) : (
+      none
+    );
 
   /** The settings of what is picked, and what it is called. */
   let settings: { key: string; name: string; form: ReactNode } | null = null;
@@ -1528,6 +1678,7 @@ function MapEditor({
               />
             </label>
           </div>
+          {pictureField("thing", pickedThing.picture)}
           <Button onClick={() => onOpen(pickedThing.path)}>
             Open its script
           </Button>
@@ -1546,27 +1697,7 @@ function MapEditor({
   const inBox: Record<Tool, ReactNode> = {
     scenery: (
       <>
-        {addons.length ? (
-          <div
-            className="splat-studio-addons"
-            role="group"
-            aria-label="What to paint with"
-          >
-            {addons.map(({ file, look }) => (
-              <button
-                key={file}
-                type="button"
-                aria-pressed={brush === file}
-                onClick={() => pickBrush(file)}
-              >
-                <Small file={look.still} size={sizes[look.still]} />
-                <FileName name={names.get(file)!} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          none
-        )}
+        {tiles("What to paint with", brush, pickBrush)}
         <p className="splat-studio-map-hint">
           Pick a picture, then press or drag on the map to paint with it.
         </p>
@@ -1610,33 +1741,16 @@ function MapEditor({
     ),
     things: (
       <>
-        {addons.length ? (
-          <div
-            className="splat-studio-addons"
-            role="group"
-            aria-label="What to make a new thing of"
-          >
-            {addons.map(({ file, look }) => (
-              <button
-                key={file}
-                type="button"
-                aria-pressed={chosen === file}
-                onClick={() => {
-                  if (skipClick.current)
-                    return void (skipClick.current = false);
-                  setChosen((now) => (now === file ? null : file));
-                  setPicked(null);
-                  setIsHeld(false);
-                }}
-                {...drag(file)}
-              >
-                <Small file={look.still} size={sizes[look.still]} />
-                <FileName name={names.get(file)!} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          none
+        {tiles(
+          "What to make a new thing of",
+          chosen,
+          (file) => {
+            if (skipClick.current) return void (skipClick.current = false);
+            setChosen((now) => (now === file ? null : file));
+            setPicked(null);
+            setIsHeld(false);
+          },
+          drag,
         )}
         <p className="splat-studio-map-hint">
           Drag a picture onto the map to make a new thing. Drag a thing on the
@@ -1669,6 +1783,17 @@ function MapEditor({
       </>
     ),
   };
+
+  // What the one whose picture is being picked shows, and would show with
+  // nothing in its script. The one beside the script is in the box once.
+  const itsNow = picturing === "hero" ? heroPicture : pickedThing?.picture;
+  const unsaid =
+    picturing === "hero"
+      ? hero && unsaidPicture(hero, undefined, inGame)
+      : pickedThing && unsaidPicture(pickedThing, pickedThing.family, inGame);
+  const unsaidLook = lookOf(unsaid?.file);
+  const besideIt =
+    unsaidLook && unsaid?.from === "beside" ? unsaid.file : undefined;
 
   return (
     <div className="splat-studio-design">
@@ -1751,6 +1876,12 @@ function MapEditor({
                 </Button>
               ) : null}
             </div>
+            {heroPicture ? (
+              <>
+                <strong>The hero</strong>
+                {pictureField("hero", heroPicture)}
+              </>
+            ) : null}
             <div className="splat-studio-field">
               <strong>Scenery in it</strong>
               {kinds.length ? (
@@ -1785,7 +1916,7 @@ function MapEditor({
 
       <SideHandle
         label="Make the boxes wider or narrower"
-        least={170}
+        least={200}
         most={600}
         side={side}
       />
@@ -1836,17 +1967,53 @@ function MapEditor({
       </div>
       {asking ? (
         <NameDialog
-          onMake={(name) => onMake(name, asking.addon, asking.cell)}
+          onMake={(name) => onMake(name, asking.file, asking.cell)}
           onClose={() => setAsking(null)}
         />
       ) : null}
-      {isChoosing ? (
-        <ImageDialog
-          // Only those a level.json can name.
-          images={images.filter((file) => isImageFile(pathFrom(folder, file)))}
+      {picturing ? (
+        <PictureDialog
+          title="Its picture"
+          hint={`Pick what ${picturing === "hero" ? "the hero" : (pickedThing?.name ?? "it")} looks like.`}
+          none="This game has no pictures yet. Press Import, and pick one of your own, or an addon from Splat Labs."
+          pictures={pictures.filter(({ file }) => file !== besideIt)}
+          unsaid={
+            unsaidLook && {
+              name:
+                unsaid?.from === "family"
+                  ? "Its family's"
+                  : "The one beside its script",
+              look: unsaidLook,
+            }
+          }
+          now={
+            itsNow?.from === "script"
+              ? itsNow.file === besideIt
+                ? null
+                : itsNow.file
+              : null
+          }
           names={names}
+          sizes={sizes}
+          mark={mark}
+          onPick={setPicture}
+          onClose={() => setPicturing(null)}
+        />
+      ) : null}
+      {isChoosing ? (
+        <PictureDialog
+          title="Pick an image"
+          hint="Pick one, then press the map to put it there."
+          none="This game has no images yet. Press Import, and pick a PNG, a JPEG or a WebP picture."
+          // Only those a level.json can name.
+          pictures={pictures.filter(({ file }) =>
+            isImageFile(pathFrom(folder, file)),
+          )}
+          names={names}
+          sizes={sizes}
           mark={mark}
           onPick={(file) => {
+            if (file === null) return;
             setPlacing({ file: pathFrom(folder, file) });
             setPickedImage(null);
             setWhy("");

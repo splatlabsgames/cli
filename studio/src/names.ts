@@ -60,5 +60,7 @@ export function placedText(
   row: number,
 ) {
   const name = typed.trim().replace(/\s+/g, " ");
-  return `my name = "${name}"\nmy picture = "${picture}"\nmy column = ${column}\nmy row = ${row}\n\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
+  // A plain "@" in quotes would be the start of a @variable's name.
+  const path = picture.replaceAll("@", "\\@");
+  return `my name = "${name}"\nmy picture = "${path}"\nmy column = ${column}\nmy row = ${row}\n\nwhen the {Hero} looks at me\n  say "You see ${name}."\nend\n`;
 }

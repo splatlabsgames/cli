@@ -423,7 +423,8 @@ So in `levels/den/gnome.splatscript`:
 
 A name alone is only looked for in that one folder. It can leave out its ending, and then
 `.addon`, `.png`, `.jpg`, `.jpeg` and `.webp` are tried, in that order. A path to another
-folder needs the ending. Capitals don't count. `my picture` can have 64 letters. In the
+folder needs the ending. Capitals don't count. `my picture` can have 64 letters, and an
+`@` in a file's name is written `\@`. In the
 script of a family the path starts from `families`, for every thing in it.
 
 The hero's script has the same four. A thing is drawn once it has a picture, a column

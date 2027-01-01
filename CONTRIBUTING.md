@@ -99,7 +99,7 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **What a window draws is worked out in the host,** before the game starts:
   `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the
   addon or the picture that each script and level names. `host/src/picture-path.ts` says
-  which file some words are, and Studio's map asks it too. Go only reads the files
+  which file some words are, and Studio's map asks it too (`studio/src/map-pictures.ts`). Go only reads the files
   (`internal/files/looks.go`), and gives the page each picture whole, as an address
   that begins `data:`. The page never gets a file's place on the disk.
 - **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's

@@ -444,7 +444,7 @@ export function WindowEditor({
       </form>
       <SideHandle
         label="Make the boxes wider or narrower"
-        least={170}
+        least={200}
         most={600}
         side={side}
       />

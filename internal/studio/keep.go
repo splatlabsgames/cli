@@ -26,6 +26,8 @@ type Settings struct {
 	// SideWidth is how wide the boxes beside a map or a window's picture are,
 	// in dots of the page.
 	SideWidth int `json:"sideWidth"`
+	// FilesWidth is how wide the list of files is, in dots of the page.
+	FilesWidth int `json:"filesWidth"`
 }
 
 const (
@@ -33,9 +35,13 @@ const (
 	mostShare  = 0.85
 	usualShare = 0.3
 
-	leastSide = 170
+	leastSide = 200
 	mostSide  = 600
 	usualSide = 300
+
+	leastFiles = 200
+	mostFiles  = 500
+	usualFiles = 300
 )
 
 // right puts what can't be in place of what it should be.
@@ -49,6 +55,9 @@ func (s *Settings) right() {
 	}
 	if s.SideWidth < leastSide || s.SideWidth > mostSide {
 		s.SideWidth = usualSide
+	}
+	if s.FilesWidth < leastFiles || s.FilesWidth > mostFiles {
+		s.FilesWidth = usualFiles
 	}
 }
 

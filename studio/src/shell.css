@@ -7,6 +7,9 @@
    * dragged is in that room, and is as wide as it.
    */
   --splat-studio-gap: 12px;
+  /* The grey box round a window's or a level's switch and boxes. */
+  --splat-studio-part: var(--splat-row-edge);
+  --splat-studio-part-edge: var(--splat-row-edge-hover);
   display: grid;
   height: 100%;
   grid-template-rows: auto minmax(0, 1fr);
@@ -50,18 +53,28 @@
 }
 
 .splat-studio-main {
+  /* How wide the files are. The page says, once they are dragged. */
+  --splat-studio-files: 300px;
   display: grid;
   min-height: 0;
+  /* The files, the bar that makes them wider, and the rest. */
+  grid-template-columns:
+    clamp(200px, var(--splat-studio-files), 50%)
+    var(--splat-studio-gap) minmax(0, 1fr);
+  padding: var(--splat-studio-gap);
+}
+
+/* The files are put away: the button that shows them, and the rest. */
+.splat-studio-main[data-files-shut] {
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--splat-studio-gap);
-  padding: var(--splat-studio-gap);
 }
 
 /* ---- The files ---- */
 
 .splat-studio-files {
   display: flex;
-  width: 300px;
+  min-width: 0;
   min-height: 0;
   flex-direction: column;
 }
@@ -618,17 +631,31 @@
 
 /*
  * Design and Code: one switch of two halves, so they aren't taken for the
- * tabs over them. It is as wide as the boxes under it, and as high as a
- * button: in Design, what is beside the boxes begins as high as it does.
+ * tabs over them. It is in a grey box as wide as the boxes under it. In
+ * Design the grey box goes on down round those boxes, so a window's or a
+ * level's switch and boxes are one part of the page, and what is beside them
+ * begins as high as they do.
  */
 .splat-studio-as {
   position: relative;
   z-index: 1;
   display: flex;
-  width: clamp(170px, var(--splat-studio-side), 50%);
-  height: 40px;
+  box-sizing: border-box;
+  width: clamp(200px, var(--splat-studio-side), 50%);
+  /* A button, and the room and the edge round it. */
+  height: calc(44px + 2 * var(--splat-studio-gap));
   flex: none;
   align-self: flex-start;
+  padding: var(--splat-studio-gap);
+  background: var(--splat-studio-part);
+  border: 2px solid var(--splat-studio-part-edge);
+  border-radius: 14px;
+}
+
+/* The grey box is drawn by what is under the switch, all the way down. */
+.splat-studio-as:has(+ .splat-studio-design) {
+  background: none;
+  border-color: transparent;
 }
 
 /* A switch of two halves: here, and Game and Files over the files. */
@@ -657,11 +684,11 @@
 
 /* So the boxes are under them, and the rest is pulled up beside them. */
 .splat-studio-as + .splat-studio-design {
-  margin-top: calc(-40px - var(--splat-studio-gap));
+  margin-top: calc(-44px - 3 * var(--splat-studio-gap));
 }
 
 .splat-studio-as + .splat-studio-design > .splat-studio-form {
-  margin-top: calc(36px + var(--splat-studio-gap));
+  margin-top: calc(38px + 2 * var(--splat-studio-gap));
 }
 
 /* An addon, as it is shown. The viewer's own styles are its package's. */
@@ -680,13 +707,30 @@
 }
 
 .splat-studio-design {
+  position: relative;
+  z-index: 0;
   display: grid;
   min-height: 0;
   flex: 1;
   /* The boxes, the bar that makes them wider, and the rest. */
   grid-template-columns:
-    clamp(170px, var(--splat-studio-side), 50%)
+    clamp(200px, var(--splat-studio-side), 50%)
     var(--splat-studio-gap) minmax(0, 1fr);
+}
+
+/* The grey box round the boxes. It is as wide as they are. */
+.splat-studio-design::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: clamp(200px, var(--splat-studio-side), 50%);
+  background: var(--splat-studio-part);
+  border: 2px solid var(--splat-studio-part-edge);
+  border-radius: 14px;
+  content: "";
 }
 
 .splat-studio-form {
@@ -694,8 +738,11 @@
   min-height: 0;
   flex-direction: column;
   gap: var(--splat-studio-gap);
-  /* Room for the ring round a box. */
-  margin: -4px;
+  /*
+   * As far from the grey box's edge as the boxes are from each other. 4 of
+   * it is the form's own, for the ring round a box.
+   */
+  margin: calc(var(--splat-studio-gap) - 2px);
   padding: 4px;
   overflow: auto;
 }
@@ -876,12 +923,15 @@
 
 .splat-studio-map-told {
   min-width: 0;
-  min-height: 1.4em;
+  /* Three lines, whatever is said: the map would move under the pointer. */
+  height: 4.2em;
   flex: 1;
   margin: 0;
+  overflow: auto;
   color: var(--splat-ink-quiet);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .splat-studio-map-hint {
@@ -900,7 +950,8 @@
 
 .splat-studio-addons {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  /* So that a name like gnome.png is on one line. */
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 6px;
 }
 
@@ -967,6 +1018,7 @@
   overflow-wrap: anywhere;
 }
 
+.splat-studio-images > button[aria-pressed="true"],
 .splat-studio-images > button:hover {
   background: var(--splat-accent-soft);
   border-color: var(--splat-accent);
@@ -975,13 +1027,6 @@
 .splat-studio-images > button:focus-visible {
   outline: 3px solid var(--splat-focus);
   outline-offset: 1px;
-}
-
-.splat-studio-images img {
-  display: block;
-  max-width: 100%;
-  height: 56px;
-  object-fit: contain;
 }
 
 .splat-studio-aside {

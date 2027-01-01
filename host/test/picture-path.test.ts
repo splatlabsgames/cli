@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { scriptWindowPictures } from "@splatlabsgames/splat-script";
+
 import {
   folderOf,
   gameFiles,
@@ -11,6 +13,8 @@ import {
   pathFrom,
   pictureFile,
 } from "../src/picture-path";
+import { languageFor } from "../src/reading";
+import { ownerOf } from "../src/vocabulary";
 
 /** What some words in a script of levels/den are, in a game of these files. */
 const inDen = (words: string, ...files: string[]) =>
@@ -111,6 +115,21 @@ test("capitals don't count, and every other letter does", () => {
   const both = ["levels/den/elf.png", "levels/den/Elf.png"];
   assert.equal(inDen("elf.png", ...both), "levels/den/elf.png");
   assert.equal(inDen("Elf.png", ...both), "levels/den/Elf.png");
+});
+
+test("a plain @ that was read from a script is an @", () => {
+  const splat = languageFor([], true);
+  const [words] = scriptWindowPictures(
+    splat.parse('my picture = "icon\\@2x.png"', { owner: ownerOf("hero") }),
+  );
+  const files = gameFiles(["icon@2x.png"]);
+  assert.equal(pictureFile(words!, "", files), "icon@2x.png");
+  // A level.json has it as it is.
+  assert.equal(pictureFile("icon@2x.png", "", files), "icon@2x.png");
+  assert.match(
+    message(pictureFile(words!, "", gameFiles([]))),
+    /"icon@2x\.png"/,
+  );
 });
 
 test("a path that leads out of the game is told of", () => {

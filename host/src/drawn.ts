@@ -13,6 +13,7 @@ import {
   scriptIdKey,
   scriptWindowPictures,
   scriptWindowPlaced,
+  scriptWords,
   type ParsedScript,
   type ScriptWindowDirection,
 } from "@splatlabsgames/splat-script";
@@ -86,7 +87,7 @@ function lineOf(source: string, name: string) {
   const lines = source.split(/\r?\n/);
   for (const [at, line] of lines.entries()) {
     const found = /^\s*my\s+picture\s*=\s*"([^"]*)"/i.exec(line);
-    if (found && found[1]!.trim() === name)
+    if (found && found[1]!.trim().replaceAll("\\@", "@") === scriptWords(name))
       return { line: at + 1, start: 0, end: line.length };
   }
   return { line: 0, start: 0, end: 0 };

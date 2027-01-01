@@ -409,6 +409,7 @@ func (s *Studio) set(given struct {
 	FilesShut     *bool
 	TerminalShare *float64
 	SideWidth     *int
+	FilesWidth    *int
 }) (any, error) {
 	s.lock.Lock()
 	defer s.lock.Unlock()
@@ -423,6 +424,9 @@ func (s *Studio) set(given struct {
 	}
 	if given.SideWidth != nil {
 		s.settings.SideWidth = *given.SideWidth
+	}
+	if given.FilesWidth != nil {
+		s.settings.FilesWidth = *given.FilesWidth
 	}
 	s.settings.right()
 	if err := s.kept.keepSettings(s.settings); err != nil {

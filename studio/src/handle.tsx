@@ -96,7 +96,8 @@ export type Side = {
 /**
  * The bar between two things side by side. It is dragged, or moved with the
  * arrow keys, to make the one on its left wider or narrower. It is as wide as
- * the room between any two boxes, and it is that room.
+ * the room between any two boxes, and it is that room. The one on its left
+ * begins where what they are both in does.
  */
 export function SideHandle({
   label,
@@ -116,13 +117,14 @@ export function SideHandle({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const bar = event.currentTarget;
     if (!bar.hasPointerCapture(event.pointerId)) return;
-    const room = bar.parentElement!.getBoundingClientRect();
+    const room = bar.parentElement!;
+    const { paddingLeft, paddingRight } = getComputedStyle(room);
+    const left = room.getBoundingClientRect().left + parseFloat(paddingLeft);
+    const inside =
+      room.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
     // No wider than it is drawn, or the way back would begin with nothing.
     move(
-      Math.min(
-        event.clientX - room.left - bar.offsetWidth / 2,
-        room.width * SIDE_MOST,
-      ),
+      Math.min(event.clientX - left - bar.offsetWidth / 2, inside * SIDE_MOST),
     );
   };
   const onKeyDown = (event: KeyboardEvent) => {

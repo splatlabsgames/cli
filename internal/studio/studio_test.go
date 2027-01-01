@@ -646,7 +646,7 @@ func TestGamesAndSettings(t *testing.T) {
 	d.do("session.keep", keep, nil)
 	keep["game"], keep["unsaved"] = "Another", object{}
 	d.do("session.keep", keep, nil)
-	d.do("settings.set", object{"view": "file", "terminalShare": 7, "sideWidth": 260}, nil)
+	d.do("settings.set", object{"view": "file", "terminalShare": 7, "sideWidth": 260, "filesWidth": 9}, nil)
 
 	d.picked = filepath.Join(t.TempDir(), "Mine")
 	os.MkdirAll(filepath.Join(d.picked, "levels"), 0o755)
@@ -670,7 +670,7 @@ func TestGamesAndSettings(t *testing.T) {
 	next := again(t, d.places)
 	var start booted
 	next.do("boot", nil, &start)
-	if start.Settings.View != "file" || start.Settings.TerminalShare != usualShare || start.Settings.SideWidth != 260 || start.Game == nil || start.Game.Name != "Cheese Cellar" ||
+	if start.Settings.View != "file" || start.Settings.TerminalShare != usualShare || start.Settings.SideWidth != 260 || start.Settings.FilesWidth != usualFiles || start.Game == nil || start.Game.Name != "Cheese Cellar" ||
 		start.Game.Recovery == nil || start.Game.Recovery.Unsaved["hero.splatscript"] != "<mine>" || start.Name != Name {
 		t.Errorf("it starts as %+v", start)
 	}
