@@ -122,6 +122,17 @@ export const inOrder = (problems: readonly Problem[]) => [
 const counted = (count: number, what: string) =>
   count ? [`${count} ${what}${count === 1 ? "" : "s"}`] : [];
 
+export const NO_ERRORS = "No errors found";
+
+/** What can be beside that. */
+export const FRIENDLY = [
+  ..."😀😄😊😎🤩🥳🤗😺🐶🐱🐸🐵🦊🐼🐧🦄🐙🦖🐝🦋🌈🌟🎉🚀🍕🍦🎈🏆👍🙌",
+];
+
+/** One of those. `at` is from 0, and under 1. */
+export const friendly = (at = Math.random()) =>
+  FRIENDLY[Math.floor(at * FRIENDLY.length)]!;
+
 /** How it is with the game, in a few words. */
 export function outcome({ problems, error }: Checked) {
   if (error) return { text: "Can't be checked", isGood: false };
@@ -131,7 +142,7 @@ export function outcome({ problems, error }: Checked) {
       [
         ...counted(errors, "error"),
         ...counted(problems.length - errors, "warning"),
-      ].join(", ") || "No problems",
+      ].join(", ") || NO_ERRORS,
     isGood: !errors,
   };
 }

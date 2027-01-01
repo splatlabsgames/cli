@@ -569,7 +569,10 @@ checking the game by itself, behind the scenes.
   an import, or when the window is used again). One goes on at a time. `build.ts` sees to
   that.
 - The last problems stay while the next check goes on. The bar says "Checking…" then, and
-  always how many there are: "2 errors, 1 warning", or "No problems". Errors come first.
+  always how many there are: "2 errors, 1 warning", or nothing. Errors come first.
+- **Decided:** with no errors the panel shows a green check mark, "No errors found" and a
+  random friendly emoji. Proposed: it is another emoji each time the last error is gone,
+  and not after each check. Warnings are still listed, under that line.
 - The check is in Studio's own process, as the check of an imported addon is. It only reads
   scripts, with the engine's limits on memory and time. A game still runs in a child.
 - The Terminal doesn't change: Run still lists the errors that stop it there.

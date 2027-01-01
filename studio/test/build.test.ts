@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import type { Checked, Problem } from "../src/backend";
-import { Builder, inOrder, outcome, PAUSE, type Build } from "../src/build";
+import {
+  Builder,
+  FRIENDLY,
+  friendly,
+  inOrder,
+  outcome,
+  PAUSE,
+  type Build,
+} from "../src/build";
 
 const problem = (severity: string, message = ""): Problem => ({
   file: "game.splatscript",
@@ -149,11 +157,24 @@ test("the errors are first, and counted", () => {
   const [error, warning] = [problem("error"), problem("warning")];
   assert.deepEqual(inOrder([warning, error]), [error, warning]);
   const says = (...problems: Problem[]) => outcome({ problems });
-  assert.deepEqual(says(), { text: "No problems", isGood: true });
+  assert.deepEqual(says(), { text: "No errors found", isGood: true });
   assert.deepEqual(says(warning), { text: "1 warning", isGood: true });
   assert.deepEqual(says(error, error, warning), {
     text: "2 errors, 1 warning",
     isGood: false,
   });
   assert.equal(outcome({ problems: [], error: "No." }).isGood, false);
+});
+
+test("each emoji is a whole one, and can be picked", () => {
+  const segments = new Intl.Segmenter();
+  for (const [at, emoji] of FRIENDLY.entries()) {
+    assert.match(emoji, /^\p{Emoji_Presentation}$/u);
+    assert.equal(friendly((at + 0.5) / FRIENDLY.length), emoji);
+  }
+  assert.equal(
+    [...segments.segment(FRIENDLY.join(""))].length,
+    FRIENDLY.length,
+  );
+  assert.ok(FRIENDLY.includes(friendly()));
 });

@@ -389,8 +389,27 @@
   white-space: nowrap;
 }
 
-.splat-studio-build .splat-studio-bad + .splat-studio-bad {
+.splat-studio-build .splat-studio-log > * + .splat-studio-bad {
   margin-top: 0.5em;
+}
+
+.splat-studio-no-errors {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--splat-good-ink);
+  font-family: var(--splat-font);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.splat-studio-no-errors > svg {
+  color: var(--splat-good);
+}
+
+.splat-studio-no-errors > :not(span:nth-child(2)) {
+  flex: none;
+  font-size: 20px;
 }
 
 .splat-studio-log {
