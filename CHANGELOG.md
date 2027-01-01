@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.12.0 (2027-01-01)
+
 - A game's window draws its level. A thing says what it looks like and where it is
   with four new settings, which the hero has too: `my picture`, `my column`, `my row`,
   and `my direction`.
