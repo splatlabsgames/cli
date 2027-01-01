@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"archive/zip"
 	"bytes"
 	"os"
 	"path/filepath"
@@ -83,5 +84,56 @@ func TestExport(t *testing.T) {
 	}
 	if reply := d.ask("export.choose", object{"path": "game.splatscript"}); reply.OK || !strings.Contains(reply.Why, "Only addons") {
 		t.Errorf("a script gave %+v", reply)
+	}
+}
+
+// The whole game goes out as one file, which a site can play.
+func TestExportGame(t *testing.T) {
+	d := starts(t)
+	d.refuses("export.game", object{"name": "Hall"}, "No game is open.")
+	d.game("Hall", hall)
+	game, out := filepath.Join(d.places.Games, "Hall"), filepath.Join(t.TempDir(), "Out")
+	os.Mkdir(out, 0o755)
+	for name, data := range map[string]string{"notes.docx": "x", ".save/count.json": "3"} {
+		os.MkdirAll(filepath.Dir(filepath.Join(game, name)), 0o755)
+		if err := os.WriteFile(filepath.Join(game, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exports := func() (got exportedGame) {
+		t.Helper()
+		d.do("export.game", object{"name": "Hall"}, &got)
+		return got
+	}
+	if got := exports(); !got.Cancelled || got.LeftOut != "" || d.offered != "Hall.game" {
+		t.Errorf("with no place it gave %+v, and offered %q", got, d.offered)
+	}
+	// An ending that is left out is added, and what a game can't use is named.
+	d.saved = filepath.Join(out, "My Hall")
+	if got := exports(); got.Name != "My Hall.game" || got.Folder != "Out" || got.LeftOut != "Left out: notes.docx." || got.Problems != nil {
+		t.Errorf("it gave %+v", got)
+	}
+	packed, err := zip.OpenReader(filepath.Join(out, "My Hall.game"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer packed.Close()
+	names := []string{}
+	for _, each := range packed.File {
+		names = append(names, each.Name)
+	}
+	if said := strings.Join(names, " "); names[0] != ".splat.json" || !strings.Contains(said, "game.splatscript") || strings.Contains(said, "notes.docx") || strings.Contains(said, ".save") {
+		t.Errorf("it holds %q", names)
+	}
+	d.refuses("export.game", object{"name": "Other"}, "No game is open.")
+
+	// A game with an error makes no file, and no place is asked for.
+	if err := os.WriteFile(filepath.Join(game, "game.splatscript"), []byte("when the game starts\n  dance\nend\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.offered = ""
+	got := exports()
+	if len(got.Problems) == 0 || got.Problems[0].File != "game.splatscript" || got.Problems[0].Severity != "error" || got.Name != "" || d.offered != "" {
+		t.Errorf("with an error it gave %+v, and offered %q", got, d.offered)
 	}
 }

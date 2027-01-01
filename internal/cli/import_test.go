@@ -11,8 +11,8 @@ import (
 
 const examples = "../../node_modules/@splatlabsgames/addon-format/examples/"
 
-// export makes an addon's file out of an example of the format.
-func export(t *testing.T, from, to string) {
+// packAddon makes an addon's file out of an example of the format.
+func packAddon(t *testing.T, from, to string) {
 	t.Helper()
 	out, err := os.Create(to)
 	if err != nil {
@@ -38,11 +38,11 @@ func TestImport(t *testing.T) {
 		"pond/levels/one/level.splatscript": "when any {Heroes} enters\n  say \"One\"\nend\n",
 		"empty.addon":                       "",
 	})
-	export(t, from+"/baker", "baker.addon")
-	export(t, from+"/pointer", "pointer.addon")
+	packAddon(t, from+"/baker", "baker.addon")
+	packAddon(t, from+"/pointer", "pointer.addon")
 	os.Mkdir("bad", 0o755)
 	os.WriteFile("bad/addon.json", []byte(`{"addon": 1, "kind": "picture"}`), 0o644)
-	export(t, "bad", "bad.addon")
+	packAddon(t, "bad", "bad.addon")
 
 	for _, test := range []struct {
 		folder, args string
@@ -56,7 +56,7 @@ func TestImport(t *testing.T) {
 		{folder: "pond", args: "import ../baker.addon --json", code: 2, has: "--json is only for"},
 		{folder: "pond", args: "import ../baker.addon --check", code: 2, has: "--check is only for format."},
 		{folder: "pond", args: "import ../baker.addon --disable files", code: 2, has: "--disable is only for"},
-		{folder: "pond", args: "run --replace", code: 2, has: "--replace is only for import."},
+		{folder: "pond", args: "run --replace", code: 2, has: "--replace is only for import and export."},
 		{folder: "pond", args: "import nope.addon", code: 2, has: "no file called nope.addon"},
 		{folder: "pond", args: "import game.splatscript", code: 2, has: "has to end with .addon"},
 		{folder: "pond", args: "import ../empty.addon", code: 1, has: "can't be opened"},
@@ -103,7 +103,7 @@ func TestCopiedAddon(t *testing.T) {
 		"shown/hero.splatscript":    "my picture = \"addons/broken.addon\"\n",
 		"shown/addons/broken.addon": "not a zip",
 	})
-	export(t, from+"/baker", "pond/addons/baker.addon")
+	packAddon(t, from+"/baker", "pond/addons/baker.addon")
 	t.Run("not shown", func(t *testing.T) {
 		t.Chdir("pond")
 		for _, args := range []string{"check", "run"} {

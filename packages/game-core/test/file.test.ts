@@ -152,6 +152,22 @@ test("a game's words, pictures and levels are all found", () => {
   );
 });
 
+test("the folders around one with nothing in it are found too", () => {
+  const read = game(
+    readGameFile(
+      zipOf({
+        "game.splatscript": GAME,
+        "rooms/old/attic/": new Uint8Array(),
+      }),
+    ),
+  );
+  assert.deepEqual(read.folder.folders, [
+    "rooms",
+    "rooms/old",
+    "rooms/old/attic",
+  ]);
+});
+
 test("what the tools keep, and what a Mac adds, is left out", () => {
   const read = game(
     readGameFile(

@@ -5,6 +5,16 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- New: `splat export my-game` makes one file of a game, `my-game.game`, to play it
+  online with `@splatscript/web-player`. The game is checked first, and a game with an
+  error gives no file. What a game can't use stays behind and is named, and so does
+  what was written while playing (`.save`). `-o` says where the file goes, and
+  `--replace` writes over one that is there without asking. The README has the rest.
+- Splat Studio has an **Export** button in its header, after Import, which does the
+  same with the system's dialog for saving. A game's errors show in the Terminal.
+- `@splatscript/game-core`: `readGameFile` finds the folders around a folder with
+  nothing in it, when no file is in them either.
+
 ## 0.12.1 (2027-01-01)
 
 - New: `@splatscript/web-player`, an npm package that plays a game on a web page,

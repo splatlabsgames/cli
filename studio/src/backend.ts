@@ -94,6 +94,20 @@ export type Exported =
       folder: string;
     };
 
+/**
+ * What became of a game that was to be one file. With problems, the game has
+ * an error, and no file was made.
+ */
+export type ExportedGame =
+  | { cancelled: true }
+  | { problems: Problem[] }
+  | {
+      name: string;
+      folder: string;
+      /** A sentence that names what isn't in it, as a game can't use it. */
+      leftOut?: string;
+    };
+
 export type Boot = {
   name: string;
   version: string;
@@ -307,6 +321,11 @@ export const backend = {
    * The folder of an addon is packed into one file. (Not in turn either.)
    */
   exportFile: (path: string) => call<Exported>("export.choose", { path }),
+  /**
+   * Makes one file of the game as it is on the disk, for a site that plays it
+   * online, and asks where it is to go. (Not in turn either.)
+   */
+  exportGame: (name: string) => call<ExportedGame>("export.game", { name }),
   /** Imports a file that was dropped on a folder: "" is the game's own. */
   dropImport: async (game: string, folder: string, file: File) => {
     const { name, size } = file;

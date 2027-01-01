@@ -50,6 +50,12 @@ the same way everywhere:
   lists, in [`tests/rules`](tests/rules).
 - `src/file.ts` and `src/zip.ts` read and write a game as one `.game` file. The file
   may come from anyone: keep the reader as strict as it is.
+  `splat export` writes the same file in Go (`internal/files/gamefile.go`,
+  `internal/export`), by the same rules: change the two together.
+  `pnpm test:export` holds them to each other. It builds the command, exports every
+  game in [`tests/game`](tests/game), and reads each file with `readGameFile`. It
+  needs Go, so it isn't part of `pnpm test:host`: `pnpm check` runs it after the Go
+  tests.
 - `src/session.ts` is the loop of `internal/run/run.go`, for a driver that has its
   own clock. The games in [`tests`](tests) are played through it too.
 

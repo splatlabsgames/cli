@@ -12,6 +12,7 @@ import (
 	"github.com/splatlabsgames/cli/internal/addon"
 	"github.com/splatlabsgames/cli/internal/check"
 	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/cli/internal/export"
 	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/format"
 	"github.com/splatlabsgames/cli/internal/run"
@@ -41,11 +42,12 @@ const help = `splat runs games written in Splat Script.
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
   splat import hero.addon         Puts an addon from Splat Labs in the game
+  splat export my-game            Makes one file of the game, to play it online
   splat help                      Shows this
   splat version                   Shows which version this is
 
-Without a name, run and check use the game in the folder you are in, and
-test and format do every script in that folder and the folders in it.
+Without a name, run, check and export use the game in the folder you are in,
+and test and format do every script in that folder and the folders in it.
 import always uses the game you are in, and puts the file in its addons.
 
 Options for run, check and test:
@@ -68,6 +70,9 @@ Options for format:
   --check                 Changes nothing: says which scripts aren't formatted
 Options for import:
   --replace               Puts it in the place of the one with the same name
+Options for export:
+  -o file.game            Where the file goes. Without it: beside the folder
+  --replace               Writes over a file that is there, and doesn't ask
 
 Learn the language at https://splatscript.com
 `
@@ -92,12 +97,15 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		out.Out("splat " + Version + "\n")
 		return fine
 	}
-	if asked.command != "import" && asked.replace {
-		return wrong("--replace is only for import.")
+	if asked.command != "import" && asked.command != "export" && asked.replace {
+		return wrong("--replace is only for import and export.")
+	}
+	if asked.command != "export" && asked.out != nil {
+		return wrong("-o is only for export.")
 	}
 	switch asked.command {
 	case "run", "check", "test", "words":
-	case "import":
+	case "import", "export":
 		switch {
 		case asked.onlyRun != "":
 			return wrong("%s is only for run.", asked.onlyRun)
@@ -111,6 +119,17 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			return wrong("--disable is only for run, check and test.")
 		case asked.check:
 			return wrong("--check is only for format.")
+		case asked.command == "export" && len(asked.paths) > 1:
+			return wrong("Only one game can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
+		case asked.command == "export":
+			path, to := ".", ""
+			if len(asked.paths) == 1 {
+				path = asked.paths[0]
+			}
+			if asked.out != nil {
+				to = *asked.out
+			}
+			return export.Path(out, path, to, Version, asked.replace)
 		case len(asked.paths) == 0:
 			return wrong("import needs the name of an addon's file, like hero%s.", files.AddonEnding)
 		case len(asked.paths) > 1:
@@ -220,8 +239,11 @@ type request struct {
 	noWindow bool
 	// check is format's: say what it would change, and change nothing.
 	check bool
-	// replace is import's: put the addon in the place of the old one.
-	replace       bool
+	// replace is import's and export's: put the file in the place of the old
+	// one.
+	replace bool
+	// out is export's: where the game's file goes.
+	out           *string
 	level         string
 	help, version bool
 	// line is where the one test to run begins. 0 is every test.
@@ -270,6 +292,15 @@ func parse(args []string) (request, error) {
 			asked.check = true
 		case "--replace":
 			asked.replace = true
+		case "-o":
+			file, err := next("the name of a file")
+			if err != nil {
+				return asked, err
+			}
+			if file == "" {
+				return asked, fmt.Errorf("-o needs the name of a file after it.")
+			}
+			asked.out = &file
 		case "--new":
 			asked.begin, asked.onlyRun = true, name
 		case "--debug":

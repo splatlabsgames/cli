@@ -78,6 +78,32 @@ export function placeOf({ line, file }: Check, tested: string) {
   return other ? ` (line ${line} of ${other})` : ` (line ${line})`;
 }
 
+/**
+ * A game that wasn't made into a file, for its errors: what is wrong with it,
+ * as a game that can't start shows it.
+ */
+export function notExported(
+  before: Terminal,
+  title: string,
+  problems: readonly Problem[],
+): Terminal {
+  let { nextId } = before;
+  const entries: Entry[] = [
+    { id: nextId++, is: "says", text: `Exporting ${title}…` },
+    ...problems.map((problem): Entry => ({
+      id: nextId++,
+      is: "problem",
+      problem,
+    })),
+    {
+      id: nextId++,
+      is: "error",
+      message: `${title} has an error, so no file was made of it.`,
+    },
+  ];
+  return { ...before, entries, nextId, left: 0, gone: 0, first: null };
+}
+
 type New = Entry extends infer Each
   ? Each extends { id: number }
     ? Omit<Each, "id">

@@ -143,6 +143,7 @@ func init() {
 		"import.take":    with((*Studio).takeImport),
 		"import.settle":  inGame((*Studio).settleImport),
 		"export.choose":  with((*Studio).export),
+		"export.game":    with((*Studio).exportGame),
 		"check.game":     with((*Studio).checkGame),
 		"settings.set":   with((*Studio).set),
 		"run.stop":       with(func(s *Studio, _ nothing) (any, error) { s.stage.stop(); return nil, nil }),

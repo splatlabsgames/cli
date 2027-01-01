@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/splatlabsgames/cli/internal/check"
+	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
 	"github.com/splatlabsgames/cli/internal/scripts"
 )
@@ -61,7 +62,12 @@ func problemsOf(name, folder string, unsaved map[string]string) (told []scripts.
 	if err != nil {
 		return nil, err
 	}
-	told = []scripts.ToldProblem{}
+	return toldOf(name, problems), nil
+}
+
+// toldOf is a game's problems as the page gets them. name is the game's.
+func toldOf(name string, problems []engine.Problem) []scripts.ToldProblem {
+	told := []scripts.ToldProblem{}
 	for _, problem := range problems {
 		file := problem.Script + files.Ending
 		if problem.Path != nil {
@@ -71,5 +77,5 @@ func problemsOf(name, folder string, unsaved map[string]string) (told []scripts.
 		}
 		told = append(told, scripts.Told(file, problem))
 	}
-	return told, nil
+	return told
 }

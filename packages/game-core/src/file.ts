@@ -243,7 +243,13 @@ function opened(
     new Wrong(`${name} can't be used: ${why}.`);
   /** Every file and folder, in the order a disk's are walked in. */
   const isFolder = new Map<string, boolean>();
-  for (const name of empty) isFolder.set(name, true);
+  // (The folders around one with nothing in it may have no file either.)
+  for (const name of empty) {
+    const parts = name.split("/");
+    parts.forEach((_, at) =>
+      isFolder.set(parts.slice(0, at + 1).join("/"), true),
+    );
+  }
   for (const name of files.keys()) {
     const parts = name.split("/");
     parts.slice(0, -1).forEach((_, at) => {

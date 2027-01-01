@@ -5,7 +5,8 @@ a text game, or one with a window. It plays the game's file, which ends with
 `.game`, with [`@splatscript/game-core`](https://www.npmjs.com/package/@splatscript/game-core),
 so a game goes the same way as it does with the
 [`splat` command](https://www.npmjs.com/package/splatscript) and in Splat
-Studio.
+Studio. `splat export my-game` makes that file, and so does Splat Studio's
+Export button.
 
 - A game's scripts aren't JavaScript. The core reads them, and their language
   has no words for a page or a network.

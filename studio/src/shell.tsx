@@ -16,6 +16,7 @@ import {
   faAlignLeft,
   faCheck,
   faCircleInfo,
+  faFileExport,
   faFileImport,
   faFloppyDisk,
   faFolderOpen,
@@ -83,7 +84,7 @@ import { familyOf, HERO_PLACED, placeOf } from "./placed";
 import type { LinkTo } from "./problem-row";
 import { keepLooks, namingPictures, type Kept } from "./renamed";
 import type { Setting } from "./settings";
-import { after, cleared, QUIET, type Terminal } from "./terminal";
+import { after, cleared, notExported, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
 import { WindowEditor } from "./window-editor";
 import { WINDOW_SETTINGS } from "./window-settings";
@@ -958,7 +959,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     }
   };
 
-  /* ---- Run, Stop, Test and Format ---- */
+  /* ---- Run, Stop, Test, Format and Export ---- */
 
   const go = async (does: () => Promise<void>) => {
     setIsStarting(true);
@@ -986,6 +987,35 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     if (gameRef.current && !isBusy()) void go(backend.format);
   };
   const stop = () => void backend.stop();
+  /** Makes one file of the game, for a site that plays it online. */
+  const exportGame = async () => {
+    const game = gameRef.current?.name;
+    if (game === undefined || exporting.current || isBusy()) return;
+    exporting.current = true;
+    setNotice("");
+    setSaid("");
+    try {
+      // It is made of what is on the disk.
+      if (!(await saveAll())) return;
+      const got = await backend.exportGame(game);
+      if (gameRef.current?.name !== game) return;
+      if ("problems" in got)
+        changeTerminal((now) => notExported(now, game, got.problems));
+      else if ("name" in got) {
+        set({ filesShut: false });
+        setSaid(
+          [
+            `Saved ${got.name}. Import it in your Lab on splatlabs.games to play it online.`,
+            ...(got.leftOut ? [got.leftOut] : []),
+          ].join(" "),
+        );
+      }
+    } catch (error) {
+      setNotice(wordsOf(error));
+    } finally {
+      exporting.current = false;
+    }
+  };
   const testItem = (path: string) => ({
     name: "Test",
     off: isGoing ? "Press Stop first." : undefined,
@@ -1129,6 +1159,19 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             onClick={importFile}
           >
             Import
+          </FrameButton>
+          <FrameButton
+            icon={faFileExport}
+            disabled={!game || isGoing}
+            title={
+              noGame ??
+              (isGoing
+                ? "Press Stop first."
+                : "Export the game as one file, to play it online")
+            }
+            onClick={() => void exportGame()}
+          >
+            Export
           </FrameButton>
           <FrameButton
             icon={faPlay}

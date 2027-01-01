@@ -3,7 +3,14 @@ import { test } from "node:test";
 
 import type { StudioEvent } from "../src/backend";
 import { BLOCK, MOST } from "../../packages/web-player/src/long";
-import { after, placeOf, QUIET, summary, type Terminal } from "../src/terminal";
+import {
+  after,
+  notExported,
+  placeOf,
+  QUIET,
+  summary,
+  type Terminal,
+} from "../src/terminal";
 
 const run = (
   what: "run" | "test" | "format",
@@ -59,6 +66,28 @@ test("a run says how it began and ended", () => {
   at = after(at, [run("run", { title: "Cellar" })], null);
   at = after(at, [{ is: "end", code: 0, stopped: true }], null);
   assert.deepEqual(shown(at), ["Playing Cellar…", "Stopped."]);
+});
+
+test("a game that isn't exported for its errors shows them", () => {
+  let at = after(QUIET, [run("run", { title: "Cellar" }), note("hm")], "x");
+  at = after(at, [run("run", { state: "over", code: 0 })], null);
+  const problem = {
+    file: "game.splatscript",
+    line: 2,
+    column: 3,
+    severity: "error",
+    message: "There is no step called dance.",
+  };
+  const told = notExported(at, "Cellar", [problem]);
+  assert.deepEqual(shown(told), [
+    "Exporting Cellar…",
+    "There is no step called dance.",
+    "Cellar has an error, so no file was made of it.",
+  ]);
+  // Nothing of the last run is left, and each row has a number of its own.
+  assert.equal(new Set(told.entries.map(({ id }) => id)).size, 3);
+  assert.ok(told.entries.every(({ id }) => id >= at.nextId));
+  assert.equal(told.run!.state, "over");
 });
 
 test("the open script's results are first, with what it logged", () => {

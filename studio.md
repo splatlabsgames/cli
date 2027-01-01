@@ -99,7 +99,7 @@ wins.
 
 ```
 ┌ Cheese Cellar - Splat Studio ───────────────────────── native title bar ─ □ x ┐
-│ [Open] [Save] [Import] [▶ Run] [■ Stop] [✓ Test] [Format] [About] (blue header)│
+│ [Open] [Save] [Import] [Export] [▶ Run] [■ Stop] [✓ Test] [Format] [About]     │
 ├──────────────┬────────────────────────────────────────────────────────────────┤
 │ Files      ‹ │ [ game ] [ rat king • ]                              (tabs)    │
 │ (Game|Files) │  1  my name = "the rat king"                                   │
@@ -121,8 +121,8 @@ wins.
 - **No native menu bar** on Windows and Linux. A Mac always has one: it gets the
   smallest that works (see "Mac menu"). Everything a kid needs is inside the window.
 - **The header inside the window** has no logo and no name. Its buttons are on the
-  left, in this order: **Open, Save, Import, Run, Stop, Test,
-  Format, About**.
+  left, in this order: **Open, Save, Import, Export, Run, Stop, Test,
+  Format, About**. The header is blue.
 - **The Files panel** on the left. It can be put away, as in the code-editor widget.
 - **The editor** with tabs above it. A tab with unsaved changes has a dot.
 - **The Terminal panel** under the editor, split from it by a bar that can be dragged
@@ -461,7 +461,32 @@ The rest is how it is **built** (`internal/files/export.go`, `internal/studio/ex
   put right in what is exported. The folder in the game stays as it is.
 - The file is a zip as Splat Labs makes it: one folder, `addon.json` first, nothing
   squeezed.
-- There is no `splat export`, and no Export on a tab.
+- There is no Export on a tab, and `splat export` is for a whole game (below), not for
+  an addon.
+
+### Export of the game
+
+**Decided:** the header has an **Export** button, after Import. It makes one file of the
+game that is open, whose name ends with `.game`, to play the game online. It is the twin
+of the Export above and takes its shape: the same dialog for saving, the same notice.
+
+The rest is how it is **built** (`internal/export`, `internal/files/gamefile.go`,
+`internal/studio/export.go`):
+
+- It is `splat export`, in the same process: the same check, the same file, byte for
+  byte. The README says what goes in the file and what stays behind.
+- What is typed and not saved is saved first.
+- The game is checked before the dialog opens. With an error, no dialog opens: the
+  Terminal shows `Exporting cheese-cellar…`, the problems as Run shows them, and
+  `cheese-cellar has an error, so no file was made of it.` So it is when a file in the
+  game can't be used, like a picture that isn't one.
+- The dialog has the game's name in it, with `.game`. It asks before a file is replaced,
+  and adds an ending that was left out.
+- Then the Files panel opens, if it was put away, and says over its buttons:
+  `Saved cheese-cellar.game. Import it in your Lab on splatlabs.games to play it online.`
+  and after it what stayed behind: `Left out: notes.docx.`
+- Export is off while no game is open, and while a game runs or is tested: its tip says
+  `Press Stop first.`
 
 ### An addon's view
 
@@ -883,35 +908,36 @@ Go → page: `studioEvents(batch)`, a function the page defines.
 
 Calls of the main window:
 
-| Call             | Payload                                 | Value                                                                                                              |
-| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `boot`           |                                         | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
-| `events.got`     |                                         | the page has shown the last batch                                                                                  |
-| `games.list`     |                                         | `[{name, hasWindow, changed}]`, newest change first                                                                |
-| `games.new`      | `{name}`                                | the game, opened                                                                                                   |
-| `games.open`     | `{name}`                                | the game, opened: `{name, entries, more, recovery?}`                                                               |
-| `games.add`      |                                         | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
-| `import.choose`  |                                         | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
-| `import.drop`    | `{game, folder, name, data}`            | the same, for a file dropped on `folder`, `""` for the game's own; `data` is base64                                |
-| `import.dropped` |                                         | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
-| `import.take`    | `{game, folder, at}`                    | as `import.drop`, for one of those, by its place in the list                                                       |
-| `import.settle`  | `{how}`: `replace`, `both`, `cancel`    | the same, for the addon or the picture that waits because its name was `taken`                                     |
-| `export.choose`  | `{path}`                                | where it went, `{name, folder}`, or `{cancelled:true}`. Go shows the dialog for saving.                            |
-| `files.list`     |                                         | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
-| `files.read`     | `{path}`                                | `{text, version}`; for an addon, its `addon.json`                                                                  |
-| `files.sound`    | `{path}`                                | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
-| `files.write`    | `{path, text, version?}`                | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
-| `files.create`   | `{path, text}`                          | `{version}`; fails if it is there                                                                                  |
-| `files.mkdir`    | `{path}`                                |                                                                                                                    |
-| `files.rename`   | `{from, to}`                            |                                                                                                                    |
-| `files.delete`   | `{path}`                                | (to the trash)                                                                                                     |
-| `session.keep`   | `{game, tabs, open, unsaved, versions}` |                                                                                                                    |
-| `check.game`     | `{game, unsaved}`                       | `{problems, error?}`: each as `splat run --json` has it, with its file as a path in the game                       |
-| `settings.set`   | any of the settings                     |                                                                                                                    |
-| `run.start`      |                                         |                                                                                                                    |
-| `test.start`     | `{path?}`                               |                                                                                                                    |
-| `run.stop`       |                                         |                                                                                                                    |
-| `run.showAnswer` |                                         | brings the answer window back                                                                                      |
+| Call             | Payload                                 | Value                                                                                                               |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `boot`           |                                         | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                    |
+| `events.got`     |                                         | the page has shown the last batch                                                                                   |
+| `games.list`     |                                         | `[{name, hasWindow, changed}]`, newest change first                                                                 |
+| `games.new`      | `{name}`                                | the game, opened                                                                                                    |
+| `games.open`     | `{name}`                                | the game, opened: `{name, entries, more, recovery?}`                                                                |
+| `games.add`      |                                         | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                                |
+| `import.choose`  |                                         | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                     |
+| `import.drop`    | `{game, folder, name, data}`            | the same, for a file dropped on `folder`, `""` for the game's own; `data` is base64                                 |
+| `import.dropped` |                                         | the names of the files just dropped, when the page doesn't get them (Linux)                                         |
+| `import.take`    | `{game, folder, at}`                    | as `import.drop`, for one of those, by its place in the list                                                        |
+| `import.settle`  | `{how}`: `replace`, `both`, `cancel`    | the same, for the addon or the picture that waits because its name was `taken`                                      |
+| `export.choose`  | `{path}`                                | where it went, `{name, folder}`, or `{cancelled:true}`. Go shows the dialog for saving.                             |
+| `export.game`    | `{name}`                                | where it went, `{name, folder, leftOut?}`, or `{cancelled:true}`, or `{problems}` and no file, when it has an error |
+| `files.list`     |                                         | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut  |
+| `files.read`     | `{path}`                                | `{text, version}`; for an addon, its `addon.json`                                                                   |
+| `files.sound`    | `{path}`                                | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                   |
+| `files.write`    | `{path, text, version?}`                | `{version}`, or `ok:false` with `"conflict":true`                                                                   |
+| `files.create`   | `{path, text}`                          | `{version}`; fails if it is there                                                                                   |
+| `files.mkdir`    | `{path}`                                |                                                                                                                     |
+| `files.rename`   | `{from, to}`                            |                                                                                                                     |
+| `files.delete`   | `{path}`                                | (to the trash)                                                                                                      |
+| `session.keep`   | `{game, tabs, open, unsaved, versions}` |                                                                                                                     |
+| `check.game`     | `{game, unsaved}`                       | `{problems, error?}`: each as `splat run --json` has it, with its file as a path in the game                        |
+| `settings.set`   | any of the settings                     |                                                                                                                     |
+| `run.start`      |                                         |                                                                                                                     |
+| `test.start`     | `{path?}`                               |                                                                                                                     |
+| `run.stop`       |                                         |                                                                                                                     |
+| `run.showAnswer` |                                         | brings the answer window back                                                                                       |
 
 Calls of the play window (text game) and the answer window: `play.boot` →
 `{mode:"text"|"answer", title, epoch, events}`; `events.got`; `play.answer {text}`;
@@ -1071,7 +1097,7 @@ draw correctly from `app://` under the policy above.
 
 Short, plain, and the same word for the same thing every time.
 
-- Buttons: Open, Save, Import, Run, Stop, Test, Format, About, New, Send, Clear, Play
+- Buttons: Open, Save, Import, Export, Run, Stop, Test, Format, About, New, Send, Clear, Play
   again.
 - Never "project", "directory", "workspace", "process", "stdin". Say "game",
   "folder", "file", "script".
@@ -1304,6 +1330,9 @@ Nobody has run Studio on either. Whoever does should check, and write down:
     header, on its buttons and on the editor: nothing happens. Do it with a picture too.
 13. Export a picture and an addon, also over a file that is there: the dialog asks first.
     Type a name without its ending: it is added.
+14. Export the game with the header's button. The notice is over the Files panel's
+    buttons, and names a file a game can't use, like `notes.docx`. Put a mistake in a
+    script and press it again: the Terminal shows the problem, and no dialog opens.
 
 ## Traps
 

@@ -53,6 +53,10 @@ to people.
 The same game always makes the same file. `openGame(files, about)` makes a
 game from files that are in memory already, with the same checks.
 
+The [`splat` command](https://www.npmjs.com/package/splatscript) makes the same
+file of a game's folder, with `splat export my-game`, and so does Splat Studio's
+Export button.
+
 ## Playing it
 
 A session plays one game. You give it the time, and what the player types. It

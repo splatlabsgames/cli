@@ -35,10 +35,11 @@ splat test maths.splatscript    Runs the tests in one script
 splat words                     Lists the words for a terminal and a game
 splat format my-game            Formats every script in a folder
 splat import hero.addon         Puts an addon from Splat Labs in the game
+splat export my-game            Makes one file of the game, to play it online
 ```
 
-Without a name, `run` and `check` use the game in the folder you are in, and
-`test` and `format` do every script in it. `import` always uses that game.
+Without a name, `run`, `check` and `export` use the game in the folder you are in,
+and `test` and `format` do every script in it. `import` always uses that game.
 
 ## A game
 
@@ -1054,6 +1055,54 @@ unless you add `--replace`, and then the old one is gone.
 is all it can do with one yet: its sounds and scripts are in the file for when it can
 do more. A script in an addon is no part of the game, and `run`, `check`, `test` and
 `format` don't read it.
+
+## One file of a game
+
+```bash
+splat export                        Makes one file of the game you are in
+splat export my-game                Makes my-game.game, beside the folder
+splat export my-game -o pond.game   Gives the file that name, or puts it there
+splat export my-game --replace      Writes over a file that is there, and doesn't ask
+```
+
+`export` makes one file of a game's folder, whose name ends with `.game`. It is what
+plays a game online: the web player,
+[`@splatscript/web-player`](packages/web-player/README.md), plays it on a web page.
+
+The game is checked first, as `check` does. When it has an error, `export` lists the
+problems, ends with code 1, and makes no file. A warning doesn't stop it.
+
+The file is named after the folder and goes beside it. `-o` gives another name or
+another folder, and `.game` is added to a name that doesn't end with it. When there is
+a file of that name already, `export` asks before it writes over it. Where nobody can
+answer, like a test that runs by itself, it ends with code 1 and writes nothing, unless
+`--replace` is there.
+
+**What goes in the file** is what a game can use: its scripts, its `.json` and `.txt`
+files, its PNG, JPEG and WebP pictures, its addons, and its folders, the ones with
+nothing in them too.
+
+- What starts with a dot stays behind, like `.save`. So a game's file never has what
+  somebody wrote while playing.
+- A file of another kind stays behind, like `notes.docx`, and so does a link, and a
+  file whose name not every system can have. `export` names them: `Left out: notes.docx.`
+- A file of a kind a game uses has to be one the game can use. When a picture isn't a
+  picture, a `.json` file isn't plain text, an addon is broken, or a file is too big,
+  `export` says which file and why, and makes no file of the game.
+
+A game can be 64 MB in all, with no more files than a game can have.
+
+The file is a zip. It starts with a `.splat.json` that says it is a game, with the
+folder's name and the command's version:
+
+```json
+{ "game": 1, "name": "my-game", "splat": "0.12.1" }
+```
+
+The rest is in the order a disk is walked in, and no file has a date. So the same game
+gives the same file, byte for byte, whenever and wherever it is exported.
+[`@splatscript/game-core`](packages/game-core/README.md) reads it, and believes nothing
+in it.
 
 ## What the command writes
 
