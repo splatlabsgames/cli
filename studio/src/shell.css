@@ -603,6 +603,21 @@
   gap: 6px;
 }
 
+/* An addon, as it is shown. The viewer's own styles are its package's. */
+.splat-studio-addon {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge);
+  border-radius: 12px;
+}
+
+.splat-studio-addon > .splat-addon {
+  max-width: 720px;
+  border-radius: 12px;
+}
+
 .splat-studio-design {
   display: grid;
   min-height: 0;

@@ -65,6 +65,16 @@ export function levelOfMap(
   };
 }
 
+/** The file that says what an addon is, in the addon's folder. */
+export const ADDON = "addon.json";
+
+/** The folder of the addon whose file this is: addons/<name>. */
+export const addonOf = (path: string | null) =>
+  /^(addons\/[^/]+)\/addon\.json$/.exec(path ?? "")?.[1];
+
+/** The row of game view that shows a file: an addon's row, for its file. */
+export const rowOf = (path: string) => addonOf(path) ?? path;
+
 /** The parts of the game. */
 export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   const shown = new Set<string>();
@@ -140,7 +150,7 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
 /** The folders of the game's addons: those with an addon.json. */
 const addonsIn = (entries: readonly Entry[]) =>
   entries.flatMap(({ path }) => {
-    const [, folder] = /^(addons\/[^/]+)\/addon\.json$/.exec(path) ?? [];
+    const folder = addonOf(path);
     return folder ? [folder] : [];
   });
 
@@ -241,6 +251,7 @@ export function tabNames(paths: readonly string[]): string[] {
     const isTwice =
       name === "level" ||
       name === MAP ||
+      name === ADDON ||
       paths.some((each) => each !== path && short(each) === name);
     return isTwice && parts.length > 1 ? `${parts.at(-2)}/${name}` : name;
   });

@@ -296,6 +296,8 @@ Window                   window.splatscript        (only if the game has one)
     my-hero              addons/my-hero/            (see "Addons")
 ```
 
+- Clicking an addon shows it (see "An addon's view").
+
 - One **New** button. It asks what to make, then for a name, and puts the file in the
   right place:
   - **Level** → `levels/<name>/level.splatscript`
@@ -402,6 +404,33 @@ the file on the Files panel. The rest of this section is how it is built.
   the fix for CVE-2025-13947 (WebKitGTK 2.50.3). So Go reads them from GTK 4
   (`internal/window/drop_linux.go`), and the page asks for their names with
   `addons.dropped`. With GTK 3 there is no such way, and the page says to press Import.
+
+### An addon's view
+
+**Built.** Clicking an addon in game view shows it: its name and kind, its pictures
+playing on a canvas, a Play button for each sound, and its scripts as text. It is
+`AddonViewer` of [`@splatlabsgames/addons-viewer`](https://github.com/splatlabsgames/addons-viewer),
+in `studio/src/addon-view.tsx`. Nothing in it changes the addon.
+
+- What is open is the addon's `addon.json`, in a tab called `my-hero/addon.json`.
+  **Design** shows the viewer and **Code** its words, as for the window and a map. Game
+  view opens Design, and file view opens Code. Undo does nothing in Design.
+- In game view the addon's row is the picked one while its file is open.
+- A file that is wrong, or that only says where an addon is, shows the viewer's own
+  note of that.
+- **Pictures** come from `app://studio/game/<path>`, as the level editor's do. The
+  address ends in a mark made from the words of `addon.json`, which names each file
+  with what is in it. So an addon that replaced another shows its own pictures.
+- **Sounds** can't come from there: a web view doesn't play what a scheme's handler
+  gives, which has no headers and no ranges. So the page asks for each sound with
+  `files.sound` when the addon is shown, and plays it from a `data:` address. The
+  policy has `media-src data:` for that, and nothing else for sounds.
+- `Game.Sound` gives only `addons/<name>/<file>`, a `.wav` or an `.ogg` that begins as
+  one, at most 4 MB (the most a file of an addon can be), and no links.
+- **Scripts** are read with `files.read`. One that is open shows as it is typed.
+- Tried on Linux: every example addon of `addon-format`, a sound and music playing, and
+  a file with a mistake. A Mac before macOS 15.4 may not play an `.ogg`.
+- **Not done:** file view doesn't list an addon's `.wav` and `.ogg` files.
 
 ## Save, and unsaved work
 
@@ -721,7 +750,7 @@ unasked.
   `.css` `text/css; charset=utf-8`, `.woff2` `font/woff2`. Anything else is "not
   found" (return nil). Strip a `?…` or `#…` before looking the name up.
 - `app://studio/game/<path>` is a picture of the open game, and nothing else of it
-  (see "The window editor").
+  (see "The window editor"). A sound of an addon is given by a call, `files.sound`.
 - Each HTML page has, before anything else in its `<head>`:
 
   ```html
@@ -740,6 +769,8 @@ unasked.
   blocked styles.
 - `img-src data:` is needed by the library's header, whose star pattern is a data
   URL in its CSS.
+- The main page, `index.html`, also has `media-src data:` after `img-src`, for an
+  addon's sounds (see "An addon's view"). The play window's page doesn't.
 - What the policy blocked in the test, as it must: an inline `<script>` added by the
   page, an image from `http://127.0.0.1`, and a `fetch` to `http://127.0.0.1`.
 - **FontAwesome trap:** `@fortawesome/fontawesome-svg-core` adds its CSS with a
@@ -780,6 +811,7 @@ Calls of the main window:
 | `addons.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon that waits because its name was `taken`                                           |
 | `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`; `more`: the list was cut |
 | `files.read`     | `{path}`                                  | `{text, version}`                                                                                         |
+| `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                         |
 | `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                         |
 | `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                         |
 | `files.mkdir`    | `{path}`                                  |                                                                                                           |
@@ -905,6 +937,7 @@ draw correctly from `app://` under the policy above.
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
 | `addon-dialog.tsx`       | what to do with an addon whose name the game has                        | the real app    |
+| `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
 | `play.tsx`               | the play window and the answer window                                   | the real app    |
 
@@ -1300,9 +1333,9 @@ shows the level as the game's window draws it, beside a drawer of the game's add
   `studio/src/level-editor.tsx` is the map and its drawer. It draws with
   `window/src/draw.ts`, as the game's window does.
 
-**Not built:** deleting a thing from the map (the Files panel does), zooming or
-scrolling a very big level in comfort, and a view of an addon. That view is to come
-from `@splatlabsgames/addons-viewer`, which isn't published yet.
+**Not built:** deleting a thing from the map (the Files panel does), and zooming or
+scrolling a very big level in comfort. (An addon's own view is built: see "An addon's
+view".)
 
 ## Still open
 

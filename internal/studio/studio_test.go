@@ -2,6 +2,7 @@ package studio
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -768,7 +769,22 @@ func TestPages(t *testing.T) {
 	if body, kind, ok := page(site + "game/icons/a%20b.png?3"); !ok || kind != "image/png" || string(body) != png {
 		t.Errorf("the game's picture is %q, %.20q", kind, body)
 	}
-	for _, address := range []string{site + "game/", site + "game/game.splatscript", site + "game/../Other/a.png", site + "game/%2e%2e/Other/a.png", site + "game/..%2fOther%2fa.png", site + "game/icons/a%zzb.png", site + "game/" + filepath.ToSlash(filepath.Join(d.places.Games, "Other", "a.png")), "", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", site + "licenses.json", "app://other/main.js", "https://studio/main.js"} {
+	// A sound is given by a call, as words, and never at an address.
+	wav := "RIFF\x24\x00\x00\x00WAVEfmt "
+	for _, name := range []string{"Hall/addons/boing/boing.wav", "Other/addons/boing/boing.wav"} {
+		at := filepath.Join(d.places.Games, filepath.FromSlash(name))
+		os.MkdirAll(filepath.Dir(at), 0o755)
+		os.WriteFile(at, []byte(wav), 0o644)
+	}
+	var sound struct{ Kind, Data string }
+	d.do("files.sound", object{"path": "addons/boing/boing.wav"}, &sound)
+	if data, _ := base64.StdEncoding.DecodeString(sound.Data); sound.Kind != "audio/wav" || string(data) != wav {
+		t.Errorf("the sound is %q, %.40q", sound.Kind, sound.Data)
+	}
+	d.refuses("files.sound", object{"path": "addons/../boing.wav"}, "can't be used here")
+	d.refuses("files.sound", object{"path": "../Other/addons/boing/boing.wav"}, "isn't a sound")
+	d.refuses("files.sound", object{"path": "icons/a b.png"}, "isn't a sound")
+	for _, address := range []string{site + "game/addons/boing/boing.wav", site + "game/", site + "game/game.splatscript", site + "game/../Other/a.png", site + "game/%2e%2e/Other/a.png", site + "game/..%2fOther%2fa.png", site + "game/icons/a%zzb.png", site + "game/" + filepath.ToSlash(filepath.Join(d.places.Games, "Other", "a.png")), "", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", site + "licenses.json", "app://other/main.js", "https://studio/main.js"} {
 		if body, _, ok := page(address); ok {
 			t.Errorf("%q gave %.40q", address, body)
 		}

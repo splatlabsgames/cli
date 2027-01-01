@@ -41,6 +41,10 @@ what was decided and why.
 - A game's window and a level's map have a view each, beside the words of their
   files: `window-editor.tsx` and `level-editor.tsx`. Both only read and rewrite the
   files, and both draw with `window/src/draw.ts`, as the game's own window does.
+- An addon has a view too, `addon-view.tsx`, which is
+  [`@splatlabsgames/addons-viewer`](https://github.com/splatlabsgames/addons-viewer).
+  Its pictures come from `app://studio/game/`, and its sounds from Go as `data:`
+  addresses, because a web view doesn't play a sound from Go's own addresses.
 - `internal/studio` is the rest: where the games are kept, what the page may ask for,
   and the game that is played. `internal/window/app.go` has its windows.
 - It plays and tests a game by starting itself with `--splat-child`, which is the

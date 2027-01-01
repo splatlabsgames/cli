@@ -1,6 +1,7 @@
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "@splatlabsgames/ui/styles.css";
+import "@splatlabsgames/addons-viewer/styles.css";
 import { createRoot } from "react-dom/client";
 
 import { backend, type StudioEvent } from "./backend";

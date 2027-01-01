@@ -32,8 +32,11 @@ importers:
         specifier: 1.2.5
         version: 1.2.5
       "@splatlabsgames/addon-format":
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.1
+        version: 0.1.1
+      "@splatlabsgames/addons-viewer":
+        specifier: 0.1.1
+        version: 0.1.1(@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       "@splatlabsgames/codemirror-lang-splat-script":
         specifier: 0.1.0
         version: 0.1.0(@splatlabsgames/splat-script@0.16.1)
@@ -769,12 +772,30 @@ packages:
         integrity: sha512-n8iosDOt6Ig1UhJ2AYqoIhHWh/isz0xpicHTzpKBeotdVsTEcxsSA/i3EVM7gQAj0rU27OLAxCjzlj15IWY7bg==,
       }
 
-  "@splatlabsgames/addon-format@0.1.0":
+  "@splatlabsgames/addon-format@0.1.1":
     resolution:
       {
-        integrity: sha512-MAbHyDJ/+QrqAytoL4m2BMU11mMLCUoQAUk1kkuIemsajCecGDrqKawGmwiY/yyCLa1hx/f6on+Aq6vmPSgPrw==,
+        integrity: sha512-est0kWxUbW+bX7VZup4DoKr8iBedUJ0fSPleCynb/r77vwZrxNIWrfbsYN1DDGgIh7Mw25aY503Q45ex3Z0Neg==,
       }
     engines: { node: ">=20" }
+
+  "@splatlabsgames/addons-viewer@0.1.1":
+    resolution:
+      {
+        integrity: sha512-qK7Qh6i9Ppflo3f1JXjOenIiyh6EOb6CHERNBaZFnYlGpWJfPLiSdhA3zPAZg0jiDFkVq7VeFgfExD0oOtewtg==,
+      }
+    engines: { node: ">=20" }
+    peerDependencies:
+      "@splatlabsgames/ui": ">=0.1.4"
+      react: ">=19"
+      react-dom: ">=19"
+    peerDependenciesMeta:
+      "@splatlabsgames/ui":
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
 
   "@splatlabsgames/codemirror-lang-splat-script@0.1.0":
     resolution:
@@ -2152,7 +2173,15 @@ snapshots:
 
   "@rolldown/pluginutils@1.0.0-rc.17": {}
 
-  "@splatlabsgames/addon-format@0.1.0": {}
+  "@splatlabsgames/addon-format@0.1.1": {}
+
+  "@splatlabsgames/addons-viewer@0.1.1(@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)":
+    dependencies:
+      "@splatlabsgames/addon-format": 0.1.1
+    optionalDependencies:
+      "@splatlabsgames/ui": 0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
 
   "@splatlabsgames/codemirror-lang-splat-script@0.1.0(@splatlabsgames/splat-script@0.16.1)":
     dependencies:

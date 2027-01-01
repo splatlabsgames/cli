@@ -414,3 +414,44 @@ func TestStudioPicture(t *testing.T) {
 		t.Error("a link is shown")
 	}
 }
+
+func TestStudioSound(t *testing.T) {
+	wav := "RIFF\x24\x00\x00\x00WAVEfmt "
+	ogg := "OggS\x00\x02 and the rest"
+	_, game := editing(t, map[string]string{
+		"addons/boing/a b.wav":    wav,
+		"addons/tune/tune.ogg":    ogg,
+		"addons/tune/words.ogg":   "<svg onload=alert(1)>",
+		"addons/tune/other.wav":   ogg,
+		"addons/tune/big.wav":     wav + strings.Repeat("a", mostShown),
+		"addons/tune/tune.mp3":    ogg,
+		"addons/tune/in/tune.ogg": ogg,
+		"addons/.secret/tune.ogg": ogg,
+		"sounds/tune.ogg":         ogg,
+		"tune.ogg":                ogg,
+	})
+	outside := filepath.Join(t.TempDir(), "out.ogg")
+	if err := os.WriteFile(outside, []byte(ogg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, kind := range map[string]string{"addons/boing/a b.wav": "audio/wav", "addons/tune/tune.ogg": "audio/ogg"} {
+		if data, got, err := game.Sound(name); err != nil || got != kind || len(data) == 0 {
+			t.Errorf("%s is %q: %v", name, got, err)
+		}
+	}
+	for _, name := range []string{
+		"addons/tune/words.ogg", "addons/tune/other.wav", "addons/tune/big.wav", "addons/tune/tune.mp3",
+		"addons/tune/in/tune.ogg", "addons/.secret/tune.ogg", "sounds/tune.ogg", "tune.ogg",
+		"addons/tune/nothing.ogg", "addons/../out.ogg", "addons/tune/../../tune.ogg", outside, "addons/tune",
+		"ADDONS/tune/tune.ogg", "addons/tune/addon.json", "game.splatscript", "",
+	} {
+		if data, kind, err := game.Sound(name); err == nil {
+			t.Errorf("%q is played as %s: %.20q", name, kind, data)
+		}
+	}
+	// (Last: a computer that makes no links skips the rest.)
+	linkTo(t, outside, filepath.Join(game.Path(), "addons", "tune", "link.ogg"))
+	if _, _, err := game.Sound("addons/tune/link.ogg"); err == nil {
+		t.Error("a link is played")
+	}
+}

@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -146,6 +147,14 @@ func init() {
 		"files.read": inGame(func(s *Studio, game *files.Game, given onePath) (any, error) {
 			text, version, err := game.Read(given.Path)
 			return map[string]string{"text": text, "version": version}, err
+		}),
+		"files.sound": inGame(func(s *Studio, game *files.Game, given onePath) (any, error) {
+			data, kind, err := game.Sound(given.Path)
+			if err != nil {
+				return nil, err
+			}
+			// (A page can't play what comes from Go's own addresses.)
+			return map[string]string{"kind": kind, "data": base64.StdEncoding.EncodeToString(data)}, nil
 		}),
 		"files.write": inGame(func(s *Studio, game *files.Game, given struct{ Path, Text, Version string }) (any, error) {
 			return versioned(game.Write(given.Path, given.Text, given.Version))

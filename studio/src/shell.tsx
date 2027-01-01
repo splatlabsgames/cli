@@ -30,6 +30,7 @@ import type { Picture } from "../../host/src/messages";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { AddonDialog } from "./addon-dialog";
+import { AddonView } from "./addon-view";
 import {
   backend,
   Refused,
@@ -45,6 +46,7 @@ import {
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
+  addonOf,
   around,
   ENDING,
   fileRows,
@@ -53,6 +55,7 @@ import {
   levelsOf,
   openAtFirst,
   planOf,
+  rowOf,
   tabNames,
   windowPath,
 } from "./game-tree";
@@ -128,8 +131,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [place, setPlace] = useState<Place | null>(null);
   /**
-   * How the window's script and a level's map are shown: as a form or a
-   * map, or as the words of the file.
+   * How the window's script, a level's map and an addon are shown: as a
+   * form, a map or the addon itself, or as the words of the file.
    */
   const [shownAs, setShownAs] = useState<"design" | "code">("design");
   const editor = useRef<EditorHandle>(null);
@@ -163,6 +166,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     () => levelOfMap(plan, game?.entries ?? [], work.open),
     [plan, game, work.open],
   );
+  const addon = addonOf(work.open);
   /** What can show the open file, other than its words. */
   const design =
     openFile === undefined
@@ -171,7 +175,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         ? "window"
         : mapLevel
           ? "map"
-          : null;
+          : addon !== undefined
+            ? "addon"
+            : null;
   const isDesign = design !== null && shownAs === "design";
   /** The files that Save saves: the open one, and those its map changes. */
   const ownPaths = useMemo(
@@ -371,7 +377,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const { name, entries } = gameRef.current!;
       const over = [
         ...around(fileRows(name, entries), path),
-        ...around(gameRows(planOf(entries), entries), path),
+        ...around(gameRows(planOf(entries), entries), rowOf(path)),
       ];
       setTurned((now) =>
         over.every((id) => now.has(id)) ? now : new Set([...now, ...over]),
@@ -402,7 +408,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       // A line is in the words, which a form or a map doesn't show.
       const entries = gameRef.current?.entries ?? [];
       const plan = planOf(entries);
-      if (path === windowPath(plan) || levelOfMap(plan, entries, path))
+      if (
+        path === windowPath(plan) ||
+        levelOfMap(plan, entries, path) ||
+        addonOf(path) !== undefined
+      )
         setShownAs("code");
       void open(path, { line });
     },
@@ -575,7 +585,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     const entries = gameRef.current?.entries ?? [];
     const plan = planOf(entries);
     const isMap = levelOfMap(plan, entries, path) !== undefined;
-    if (isMap || path === windowPath(plan))
+    if (isMap || path === windowPath(plan) || addonOf(path) !== undefined)
       setShownAs(view === "game" ? "design" : "code");
     const isThere =
       entries.some((each) => each.path === path) ||
@@ -757,9 +767,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const isSave = isCommand && !event.altKey && key === "s";
       const isLoad = isCommand && key === "r";
       // The form has no undo of its own: the file's is in the code box. A
-      // map changes more files than one, and keeps what it did itself.
+      // map changes more files than one, and keeps what it did itself. An
+      // addon is only shown, so there is nothing to undo.
       if (
         isDesign &&
+        design !== "addon" &&
         !isBoxed &&
         !document.querySelector("dialog[open]") &&
         isCommand &&
@@ -1055,6 +1067,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     game={game.name}
                     pictures={icons}
                     onChange={(text) => editor.current?.type(text)}
+                  />
+                ) : null}
+                {openFile && isDesign && addon !== undefined ? (
+                  <AddonView
+                    key={`${game.name}/${addon}`}
+                    folder={addon}
+                    json={openFile.text}
+                    textOf={(path) => work.files.get(path)?.text}
                   />
                 ) : null}
                 {openFile ? (

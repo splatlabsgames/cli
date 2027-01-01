@@ -575,8 +575,30 @@ func (g *Game) Write(name, words, was string) (string, error) {
 	return version([]byte(words)), nil
 }
 
-// mostShown is the biggest a picture can be for Studio to show it.
+// mostShown is the biggest a picture or a sound can be for Studio to show it.
+// It is the most that a file of an addon can be.
 const mostShown = 4 << 20
+
+// shown gives what is in a file that a page shows or plays. what and done are
+// the words for it in an error: a picture that can't be shown.
+func (g *Game) shown(name, what, done string) ([]byte, error) {
+	file, there, err := g.at(name)
+	if err != nil {
+		return nil, err
+	}
+	if !there {
+		return nil, Mistake("That file isn't there any more.")
+	}
+	info, err := g.root.Lstat(file)
+	var data []byte
+	if err == nil {
+		data, err = whole(info, mostShown, func() (*os.File, error) { return g.root.Open(file) })
+	}
+	if err != nil {
+		return nil, fmt.Errorf("That %s can't be %s: %w.", what, done, reason(err))
+	}
+	return data, nil
+}
 
 // Picture gives a picture of the game, for a page to show: a PNG or a WebP,
 // by how the file begins and not only by its name. kind is what a page is
@@ -585,27 +607,36 @@ func (g *Game) Picture(name string) (data []byte, kind string, err error) {
 	if kindOf(name) != KindPicture {
 		return nil, "", Mistake("That isn't a picture.")
 	}
-	file, there, err := g.at(name)
+	data, err = g.shown(name, "picture", "shown")
 	if err != nil {
 		return nil, "", err
 	}
-	if !there {
-		return nil, "", Mistake("That file isn't there any more.")
+	if kind = pictureKind(data); kind == "" {
+		return nil, "", Mistake("That picture can't be shown: it isn't a PNG or a WebP.")
 	}
-	info, err := g.root.Lstat(file)
-	if err == nil {
-		data, err = whole(info, mostShown, func() (*os.File, error) { return g.root.Open(file) })
+	return data, kind, nil
+}
+
+// Sound gives a sound of one of the game's addons, for a page to play: a WAV
+// or an Ogg, by how the file begins and not only by its name. Only an addon
+// has sounds, so only addons/<name>/<file> is given.
+func (g *Game) Sound(name string) (data []byte, kind string, err error) {
+	parts := strings.Split(name, "/")
+	ending := path.Ext(name)
+	if len(parts) != 3 || parts[0] != addons || (ending != ".wav" && ending != ".ogg") {
+		return nil, "", Mistake("That isn't a sound of an addon.")
 	}
+	data, err = g.shown(name, "sound", "played")
 	if err != nil {
-		return nil, "", fmt.Errorf("That picture can't be shown: %w.", reason(err))
+		return nil, "", err
 	}
 	switch {
-	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
-		return data, "image/png", nil
-	case len(data) > 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP":
-		return data, "image/webp", nil
+	case ending == ".wav" && len(data) > 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WAVE":
+		return data, "audio/wav", nil
+	case ending == ".ogg" && bytes.HasPrefix(data, []byte("OggS")):
+		return data, "audio/ogg", nil
 	}
-	return nil, "", Mistake("That picture can't be shown: it isn't a PNG or a WebP.")
+	return nil, "", Mistake("That sound can't be played: it isn't a WAV or an Ogg.")
 }
 
 func fits(words string) error {

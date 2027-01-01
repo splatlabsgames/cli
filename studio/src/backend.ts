@@ -295,6 +295,14 @@ export const backend = {
   list: () => call<{ entries: Entry[]; more: boolean }>("files.list"),
   read: (path: string) =>
     call<{ text: string; version: string }>("files.read", { path }),
+  /** A sound of one of the game's addons, as an address that holds it. */
+  sound: async (path: string) => {
+    const { kind, data } = await call<{ kind: string; data: string }>(
+      "files.sound",
+      { path },
+    );
+    return `data:${kind};base64,${data}`;
+  },
   /** Without a version it writes over whatever is there. */
   write: (path: string, text: string, version?: string) =>
     inTurn(() =>

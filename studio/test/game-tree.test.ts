@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { Entry } from "../src/backend";
 import {
+  addonOf,
   around,
   fileRows,
   gameRows,
@@ -10,6 +11,7 @@ import {
   levelsOf,
   openAtFirst,
   planOf,
+  rowOf,
   showing,
   tabNames,
   windowPath,
@@ -98,6 +100,26 @@ test("game view has the addons, and none of their scripts", () => {
   const { kind, items } = rows[1]!.items![1]!;
   assert.deepEqual([kind, items], ["addon", undefined]);
   assert.ok(openAtFirst(planOf(some), some).has("?addons"));
+});
+
+test("an addon is shown from the file that says what it is", () => {
+  assert.equal(addonOf("addons/baker/addon.json"), "addons/baker");
+  for (const path of [
+    null,
+    "addons/addon.json",
+    "addons/baker/in/addon.json",
+    "addons/baker/baker.splatscript",
+    "levels/baker/addon.json",
+    "addon.json",
+  ])
+    assert.equal(addonOf(path), undefined, String(path));
+  // Its row in game view is its folder's.
+  assert.equal(rowOf("addons/baker/addon.json"), "addons/baker");
+  assert.equal(rowOf("levels/yard/level.json"), "levels/yard/level.json");
+  assert.deepEqual(tabNames(["addons/baker/addon.json", "hero.splatscript"]), [
+    "baker/addon.json",
+    "hero",
+  ]);
 });
 
 test("file view has the folders first, in the game's own", () => {
