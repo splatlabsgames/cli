@@ -21,6 +21,7 @@ import { Button, Tree, type TreeItem } from "@splatlabsgames/ui";
 import type { Plan } from "../../host/src/folder";
 import type { Entry, Settings } from "./backend";
 import {
+  canExport,
   fileRows,
   gameRows,
   isPath,
@@ -117,6 +118,7 @@ export function FilesPanel({
   onNew,
   onMenu,
   onDropped,
+  onExport,
   testItem,
 }: {
   game: string;
@@ -145,6 +147,8 @@ export function FilesPanel({
   onMenu: (menu: MenuAt) => void;
   /** Files were dropped here. There are none where the page doesn't get them. */
   onDropped: (files: File[]) => void;
+  /** An addon or a picture is to go somewhere else too. */
+  onExport: (path: string) => void;
   /** What tests a script, for its menu. */
   testItem: (path: string) => MenuItem;
 }) {
@@ -253,9 +257,18 @@ export function FilesPanel({
       ...event.currentTarget.querySelectorAll('[role="treeitem"]'),
     ].indexOf(row);
     // The tree draws its rows in this order.
-    const { id, name, kind } = showing(rows, open)[at]!;
+    const shown = showing(rows, open)[at]!;
+    const { id, name, kind } = shown;
     const menu: MenuItem[] = [];
     if (kind === "script") menu.push(testItem(id));
+    if (canExport(shown, entries))
+      menu.push({
+        name: "Export",
+        onPick: () => {
+          setRefused("");
+          onExport(id);
+        },
+      });
     if (isFiles && isPath(id))
       menu.push(
         { name: "Rename", onPick: () => startRename(id) },

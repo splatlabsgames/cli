@@ -82,6 +82,16 @@ export type Imported =
       warnings?: string[];
     };
 
+/** Where something of the game was exported to. */
+export type Exported =
+  | { cancelled: true }
+  | {
+      /** What the file is called there. */
+      name: string;
+      /** The name of the folder that it is in. */
+      folder: string;
+    };
+
 export type Boot = {
   name: string;
   version: string;
@@ -284,6 +294,11 @@ export const backend = {
    * looks for it.)
    */
   chooseImport: () => call<Imported>("import.choose"),
+  /**
+   * Asks where an addon or a picture of the game is to go, and writes it there.
+   * The folder of an addon is packed into one file. (Not in turn either.)
+   */
+  exportFile: (path: string) => call<Exported>("export.choose", { path }),
   /** Imports a file that was dropped on the page. */
   dropImport: async (game: string, file: File) => {
     const { name, size } = file;

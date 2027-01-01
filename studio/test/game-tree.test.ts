@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { Entry } from "../src/backend";
 import {
   around,
+  canExport,
   fileRows,
   gameRows,
   isAddon,
@@ -297,4 +298,43 @@ test("a level has a map, in a game with a window", () => {
     undefined,
   );
   assert.equal(words(gameRows(planOf(plain), plain)).includes("  Map"), false);
+});
+
+test("addons, pictures and the folders of addons can be exported", () => {
+  const all = entries(
+    "addons",
+    "addons/elf",
+    "addons/elf/addon.json",
+    "addons/elf/walk.png",
+    "addons/hero.addon",
+    "addons/notes",
+    "addons/notes/addon.json.txt",
+    "game.splatscript",
+    "levels",
+    "levels/den",
+    "levels/den/level.splatscript",
+    "tree.png",
+    "window.splatscript",
+  );
+  const plan = planOf(all);
+  const every = (rows: readonly Row[]): Row[] =>
+    rows.flatMap((row) => [row, ...every(row.items ?? [])]);
+  const exported = (rows: readonly Row[]) =>
+    every(rows)
+      .filter((row) => canExport(row, all))
+      .map(({ id }) => id);
+  assert.deepEqual(exported(fileRows("Cellar", all)), [
+    "addons/elf",
+    "addons/elf/walk.png",
+    "addons/hero.addon",
+    "tree.png",
+  ]);
+  assert.deepEqual(exported(gameRows(plan, all)).sort(), [
+    "addons/elf/walk.png",
+    "addons/hero.addon",
+    "tree.png",
+  ]);
+  // The game's own folder isn't an addon, whatever is in it.
+  const top = entries("addon.json", "game.splatscript");
+  assert.equal(canExport(fileRows("Cellar", top)[0]!, top), false);
 });

@@ -161,12 +161,20 @@ type desk struct {
 	places Places
 	// picked is what the person picks, of both kinds.
 	picked string
+	// saved is where they say that a file is to go, and offered the name that
+	// the dialog had for it.
+	saved, offered string
 }
 
 // A desk is also a mock of the system's own file dialogs.
 func (d *desk) ChooseFolder(string) (string, bool) { return d.picked, d.picked != "" }
 
 func (d *desk) ChooseFile(_, _ string, _ ...string) (string, bool) { return d.picked, d.picked != "" }
+
+func (d *desk) SaveFile(_, name, _, _ string) (string, bool) {
+	d.offered = name
+	return d.saved, d.saved != ""
+}
 
 // starts is a Studio with folders of its own, never the person's.
 func starts(t *testing.T) *desk {

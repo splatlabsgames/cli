@@ -70,6 +70,20 @@ export function levelOfMap(
 /** Whether a file is an addon, by its name. */
 export const isAddon = (path: string | null) => /\.addon$/i.test(path ?? "");
 
+/**
+ * Whether a row can be exported: an addon, a picture, or a folder with an
+ * addon's files in it, which is packed.
+ */
+export const canExport = (
+  { id, kind }: Row,
+  entries: readonly Entry[],
+): boolean =>
+  kind === "addon" ||
+  kind === "picture" ||
+  (kind === "folder" &&
+    isPath(id) &&
+    entries.some(({ path }) => path === `${id}/addon.json`));
+
 /** The parts of the game. */
 export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   const shown = new Set<string>();

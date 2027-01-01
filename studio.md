@@ -375,7 +375,9 @@ tab, shows a menu with **Test**. It tests only that script.
 - The menu also opens with the keyboard's Menu key and Shift+F10. Both normally fire
   the page's `contextmenu` event: check that they do in each web view, and listen for
   the keys yourself where they don't.
-- In file view the menu on a row also has Rename and Delete. Nowhere else has a menu.
+- In file view the menu on a row also has Rename and Delete. An addon, a picture and
+  the folder of an addon have **Export**, in both views: see "Export". Nowhere else has
+  a menu.
 - The page cancels the web view's own menu everywhere
   (`contextmenu` → `preventDefault()`), except inside the editor's text, where the
   system's Cut/Copy/Paste menu is useful.
@@ -432,6 +434,28 @@ into an addon.
   Two of the same name have their folder in front. A picture can't be opened yet.
 - `splat import` takes no picture: on the command line a file is copied into the game.
 - They are put on a level in the level editor's **Images** part.
+
+### Export
+
+**Decided:** a right-click on a picture, an `.addon` file or the folder of an addon has
+**Export**. A picture and an `.addon` are only copied. A folder is packed into an
+`.addon` file.
+
+The rest is how it is **built** (`internal/files/export.go`, `internal/studio/export.go`):
+
+- It opens the system's dialog for saving, with the file's name in it. That dialog asks
+  before a file is replaced. An ending that was left out is added, and then nothing is
+  replaced.
+- The folder of an addon is any folder with an `addon.json` right in it. They only show in
+  file view, and a game doesn't draw them, so this is also how an older game's addon
+  folder becomes a file that can be imported.
+- What is typed in the folder and not saved is saved first. The addon is checked as one
+  that is imported, before the dialog opens. Only the files that it names go in.
+- When its `addon.json` lists sizes and hashes, those of files that were changed since are
+  put right in what is exported. The folder in the game stays as it is.
+- The file is a zip as Splat Labs makes it: one folder, `addon.json` first, nothing
+  squeezed.
+- There is no `splat export`, and no Export on a tab.
 
 ### An addon's view
 
@@ -839,6 +863,7 @@ Calls of the main window:
 | `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
 | `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                                     |
 | `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                                     |
+| `export.choose`  | `{path}`                                  | where it went, `{name, folder}`, or `{cancelled:true}`. Go shows the dialog for saving.                            |
 | `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
 | `files.read`     | `{path}`                                  | `{text, version}`; for an addon, its `addon.json`                                                                  |
 | `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
@@ -1236,6 +1261,8 @@ Nobody has run Studio on either. Whoever does should check, and write down:
 12. Import an addon with the button, and drop one on the Files panel. The panel is
     outlined while the file is over it. Drop one on the editor: nothing happens. Do
     both with a picture too.
+13. Export a picture and an addon, also over a file that is there: the dialog asks first.
+    Type a name without its ending: it is added.
 
 ## Traps
 

@@ -161,6 +161,19 @@ func (a *App) ChooseFile(title, kind string, endings ...string) (path string, ok
 	return path, err == nil && path != ""
 }
 
+// SaveFile has the person say where a file is to go, and what it is called
+// there. name is what it is called to begin with. kind and ending say what it
+// is, as for ChooseFile. Not each system adds the ending when they leave it
+// out. The system asks before it gives the path of a file that is there.
+func (a *App) SaveFile(title, name, kind, ending string) (path string, ok bool) {
+	path, err := a.main.view.SaveFile(glaze.FileDialogOptions{
+		Title:    title,
+		Filename: name,
+		Filters:  []glaze.FileFilter{{Name: kind, Extensions: []string{strings.TrimPrefix(ending, ".")}}},
+	})
+	return path, err == nil && path != ""
+}
+
 // make makes the window, on its own thread.
 func (v *View) make() error {
 	if v.gone {

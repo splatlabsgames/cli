@@ -42,6 +42,8 @@ type Studio struct {
 type Chooser interface {
 	ChooseFolder(title string) (path string, ok bool)
 	ChooseFile(title, kind string, endings ...string) (path string, ok bool)
+	// SaveFile asks where a file is to go. name is the one to offer.
+	SaveFile(title, name, kind, ending string) (path string, ok bool)
 }
 
 // New gets it ready.
@@ -137,6 +139,7 @@ func init() {
 		"import.dropped": with(func(s *Studio, _ nothing) (any, error) { return s.droppedFiles(), nil }),
 		"import.take":    with((*Studio).takeImport),
 		"import.settle":  inGame((*Studio).settleImport),
+		"export.choose":  with((*Studio).export),
 		"settings.set":   with((*Studio).set),
 		"run.stop":       with(func(s *Studio, _ nothing) (any, error) { s.stage.stop(); return nil, nil }),
 		"run.showAnswer": with(func(s *Studio, _ nothing) (any, error) { return nil, s.stage.showAnswer() }),

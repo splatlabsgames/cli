@@ -123,8 +123,10 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   /** Something went wrong. */
   const [notice, setNotice] = useState("");
-  /** What became of the files that were imported, for the Files panel. */
+  /** What became of the files that were imported or exported, for the Files panel. */
   const [said, setSaid] = useState("");
+  /** The person is asked where something is to go. */
+  const exporting = useRef(false);
   const [isImporting, importingRef, changeImporting] = useLatest(false);
   /** The game has one of that name, and the kid says what to do. */
   /** How many times something was imported: a picture may be another now. */
@@ -790,6 +792,26 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     setNotice("That can't be dropped here. Press Import, and pick the file.");
   };
 
+  /** Exports an addon or a picture, as it is on the screen. */
+  const exportRow = async (path: string) => {
+    const game = gameRef.current?.name;
+    if (game === undefined || exporting.current) return;
+    exporting.current = true;
+    setNotice("");
+    try {
+      // What is typed in an addon's folder goes with it.
+      for (const file of desk.unsavedIn(workRef.current))
+        if (file.startsWith(`${path}/`) && !(await save(file))) return;
+      const got = await backend.exportFile(path);
+      if ("name" in got && gameRef.current?.name === game)
+        setSaid(`Exported ${got.name} to ${got.folder}.`);
+    } catch (error) {
+      setNotice(wordsOf(error));
+    } finally {
+      exporting.current = false;
+    }
+  };
+
   /* ---- Run, Stop, Test and Format ---- */
 
   const go = async (does: () => Promise<void>) => {
@@ -1036,6 +1058,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
               setSaid("");
             }}
             onDropped={(files) => void importDropped(files)}
+            onExport={(path) => void exportRow(path)}
             onOpen={(path) => void openRow(path)}
             onNew={() => setDialog("new")}
             onMenu={setMenu}
