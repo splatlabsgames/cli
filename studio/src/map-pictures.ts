@@ -1,7 +1,7 @@
 /**
  * The pictures of the hero and the things on a level's map: which file each
  * one shows, why it shows none, and what its script says to show another. The
- * file is found as `splat` finds it (host/src/picture-path.ts). There is
+ * file is found as `splat` finds it (packages/game-core/src/picture-path.ts). There is
  * nothing of a page in here.
  */
 import { SCRIPT_WINDOW_PICTURE_LETTERS } from "@splatlabsgames/splat-script";
@@ -13,7 +13,7 @@ import {
   pathFrom,
   pictureFile,
   type GameFiles,
-} from "../../host/src/picture-path";
+} from "../../packages/game-core/src/picture-path";
 import { ENDING } from "./game-tree";
 import type { Place } from "./placed";
 

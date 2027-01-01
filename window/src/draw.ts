@@ -2,7 +2,11 @@
  * What a game's window shows, drawn on a canvas. The window itself draws with
  * this (main.ts), and so does Splat Studio, to show the same.
  */
-import type { Frame, Mode, Picture } from "../../host/src/messages";
+import type {
+  Frame,
+  Mode,
+  Picture,
+} from "../../packages/game-core/src/messages";
 
 // A background is a color as CSS writes it: a name, or a code like
 // "#ff0000". The command has checked it, and this is checked again here.

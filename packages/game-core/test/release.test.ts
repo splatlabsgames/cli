@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-// @ts-expect-error: a plain script, with no types.
-import { datedChangelog, nextVersion } from "../../scripts/release.mjs";
+import {
+  datedChangelog,
+  nextVersion,
+  versioned,
+  // @ts-expect-error: a plain script, with no types.
+} from "../../../scripts/release.mjs";
 
 test("a version goes up by the part that is asked for", () => {
   assert.equal(nextVersion("0.1.2", "patch"), "0.1.3");
@@ -28,5 +32,21 @@ test("a changelog's unreleased notes go under the new version", () => {
   assert.throws(
     () => datedChangelog(changelog, "0.2.0", "2027-01-02"),
     /no notes/,
+  );
+});
+
+test("the core has the command's version, so the two are released together", async () => {
+  const fs = await import("node:fs");
+  const read = (file: string) =>
+    JSON.parse(
+      fs.readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8"),
+    ) as { version: string };
+  assert.equal(
+    read("packages/game-core/package.json").version,
+    read("package.json").version,
+  );
+  assert.equal(
+    versioned('{\n  "version": "0.1.2",\n  "x": "0.1.2"\n}', "0.1.2", "0.2.0"),
+    '{\n  "version": "0.2.0",\n  "x": "0.1.2"\n}',
   );
 });

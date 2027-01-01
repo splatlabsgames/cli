@@ -51,8 +51,8 @@ It lives in this repo, beside the `splat` command, and is a second program:
 - **Read first:** `CONTRIBUTING.md`, `screen.md` ("What is built"), `README.md`
   (games, testing), `internal/window/window.go`, `internal/run/run.go`,
   `internal/screen/screen.go`, `internal/test/report.go`, `internal/files/*.go`,
-  `internal/cli/cli.go`, `host/src/folder.ts`, `host/src/messages.ts`, and the part
-  of `host/src/game.ts` around `showMenu`, `take` and `goOn`.
+  `internal/cli/cli.go`, `packages/game-core/src/folder.ts`, `packages/game-core/src/messages.ts`, and the part
+  of `packages/game-core/src/game.ts` around `showMenu`, `take` and `goOn`.
 
 ### Fixed technical choices
 
@@ -333,11 +333,11 @@ writes `I lead to the {…}` or `play the {…}` themselves. In a game with a wi
 thing has `my column` and `my row` under its name: the first empty cell of its level.
 
 **How the tree is made (Tried).** Don't write the rules for what a file means a
-second time. `host/src/folder.ts` has them in `planFolder`, which "goes by their
+second time. `packages/game-core/src/folder.ts` has them in `planFolder`, which "goes by their
 names alone, so anything that can list a folder can use it". The page imports it:
 
 ```ts
-import { planFolder } from "../../host/src/folder";
+import { planFolder } from "../../packages/game-core/src/folder";
 const plan = planFolder({ scripts, folders });
 // scripts: [{ name: "levels/cellar/rat-king", source: "" }, …]  (no ending, "/" between)
 // folders: ["levels", "levels/cellar", …]
@@ -645,7 +645,7 @@ as soon as it is known, and nothing else on stdout or stderr.
 
 - `start`: once, when the scripts could be read. `game`: a game's folder, not one
   script. `window`: the game has a window, which this command has opened.
-- `line`: `kind` is `out`, `note` or `cry`, as in `host/src/messages.ts`. `parts` is
+- `line`: `kind` is `out`, `note` or `cry`, as in `packages/game-core/src/messages.ts`. `parts` is
   there only when some of the line has a color. Colors are the names scripts use:
   `red`, `yellow`, `green`, `blue`, `purple`, `cyan`, `gray`, `rainbow`. `text` has
   been through `screen.Clean`.
@@ -678,9 +678,9 @@ How a `--json` run differs from a plain one:
 
 What changes, and where:
 
-- `host/src/messages.ts` and `internal/engine/messages.go` (together, as always):
+- `packages/game-core/src/messages.ts` and `internal/engine/messages.go` (together, as always):
   `Going.ask` becomes `{ prompt: string; lines: Line[]; wrong?: string }`.
-- `host/src/game.ts`: `showMenu` remembers the lines it pushed; a question has
+- `packages/game-core/src/game.ts`: `showMenu` remembers the lines it pushed; a question has
   `hand.question.lines`; `take` remembers the `why` it pushed. `goOn` puts them in
   `ask`. The lines are still pushed to `lines` exactly as today, so a terminal shows
   what it always did. `KEPT` doesn't change: nothing kept changes shape.
@@ -1114,11 +1114,11 @@ Short, plain, and the same word for the same thing every time.
   the two stay alike.
 - **`.gitignore`:** `internal/studio/web/`. **`.prettierignore`:** nothing new should
   be needed (it follows `.gitignore`; check).
-- **`eslint.config.mjs`:** the rule that forbids Node in `host/src` stays as it is.
+- **`eslint.config.mjs`:** the rule that forbids Node in `packages/game-core/src` stays as it is.
   Add `studio/src`: no `node:*` imports, and only `backend.ts` may name
   `studioCall` or `studioEvents`.
 - **`studio/tsconfig.json`:** `jsx: "react-jsx"`, DOM libs, and it must include
-  `host/src/folder.ts` and what that imports.
+  `packages/game-core/src/folder.ts` and what that imports.
 - **`scripts/build-studio-release.mjs`:** the six targets of `scripts/systems.mjs`,
   into `dist/studio/`, each with `CGO_ENABLED=0`, `-trimpath`, and
   `-ldflags "-s -w"` (Windows: `-ldflags "-s -w -H windowsgui"`). Print each file's
@@ -1249,7 +1249,7 @@ is Splat Script for CodeMirror 6, in its own repo and on npm. It asks the langua
 own `roles` what each word is, and brings the indents too.
 
 `studio/src/language.ts` gives it the words that `splat` plays the game with
-(`languageFor` in `host/src/reading.ts`), with the window's words when the game has a
+(`languageFor` in `packages/game-core/src/reading.ts`), with the window's words when the game has a
 `window.splatscript`. The colors are the code-editor widget's, in `page.css`. `.json`
 and `.txt` files have none. It adds 278 KB to the page.
 
@@ -1409,7 +1409,7 @@ values beside a small copy of the window, like Visual Basic's form designer.
   cells. The game's own window uses it (`window/src/main.ts`, built into
   `internal/window/page.html` by `pnpm build:window`), and so does the form's small
   copy. What is left out of the script shows as `splat` would open it (`USUAL_MODE`
-  and `opensAt` in `host/src/reading.ts`).
+  and `opensAt` in `packages/game-core/src/reading.ts`).
 - **The icon** is picked from the game's PNG files. The page shows a picture of the
   open game from `app://studio/game/<path>`: `page.go` asks `Game.Picture` in
   `internal/files/studio.go`, which gives only a PNG, JPEG or WebP file of the game (told
@@ -1425,8 +1425,8 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   addon or picture each character is, by its path from there, two layers of rows, `ground` and `on top`, and the cell
   the `hero` starts in. A thing's place is in its own script (`my picture`,
   `my column`, `my row`, `my direction`). The map only reads and rewrites those, and
-  `splat` reads the same files to draw the level (`host/src/level.ts`,
-  `host/src/drawn.ts`).
+  `splat` reads the same files to draw the level (`packages/game-core/src/level.ts`,
+  `packages/game-core/src/drawn.ts`).
 - **Design** and **Code**, as for the window: the map, or the words of `level.json`.
   File view opens the words. In Design, for the window too, the switch is over
   the form only, and the map or the window's picture begins as high as they do
@@ -1443,7 +1443,7 @@ shows the level as the game's window draws it, beside boxes of what can be put o
   **Things** box, where dragging a picture onto the map made a thing, with a list, "Not on
   the map". Both are gone.)
   - **A thing whose script doesn't say where it is is in the first empty cell**
-    (**Decided**), in the game too. `host/src/places.ts` has the rule for both, so they
+    (**Decided**), in the game too. `packages/game-core/src/places.ts` has the rule for both, so they
     show the same. Nothing is written in the script until the thing is dragged. So it can
     be in another cell when something else takes its cell, or leaves one before it.
   - **Things are always there to press** (**Decided**), whichever box was last pressed in:
@@ -1606,7 +1606,7 @@ The hero's script works the same way from the game's folder, where it is:
 
 The details are **Proposed**:
 
-- One function works out the file, in the host (`host/src/picture-path.ts`), for `splat`
+- One function works out the file, in the host (`packages/game-core/src/picture-path.ts`), for `splat`
   and Studio both. It gets the words, the folder they are written in, and the paths of the
   game's addons and pictures.
 - A file counts when it ends with `.addon`, `.png`, `.jpg`, `.jpeg` or `.webp`.
@@ -1669,17 +1669,17 @@ it is in a zip.
 
 What changes in the code:
 
-| Where                                            | Change                                                                                                                                                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `internal/files/looks.go`                        | `Looks` walks the whole game. Addons and pictures are listed by path. `drawing` allows any listed picture, and a file in any `.addon`. It still decides what a picture is by its first bytes            |
-| `internal/files/addon.go`                        | Keeps the file's bytes as they came. `putAddon` writes one file. New: read one file out of an addon that is in the game                                                                                 |
-| `internal/files/image.go`                        | `PutImage` takes the folder to put it in                                                                                                                                                                |
-| `internal/files/format.go`, `host/src/folder.ts` | The rule that leaves out scripts in `addons/` goes, with `isInAddons`: an addon's scripts are in its file                                                                                               |
-| `host/src/messages.ts`, `internal/engine`        | `Folder.addons` by path, and `Folder.images` with paths. New: `Folder.broken`, why each unreadable addon can't be used, by path                                                                         |
-| `host/src/drawn.ts`, `host/src/game.ts`          | The same words can mean two files in two folders. So `looks` is kept by file, and each script has its own list of which file each of its paths is. `pictureOf` gets the thing as well as the name       |
-| `host/src/level.ts`                              | `isImageFile` allows a path                                                                                                                                                                             |
-| `window/src/draw.ts`                             | A cell or a thing can show a plain picture (`Mode.images`), sized by `ownSize`                                                                                                                          |
-| `internal/files/studio.go`                       | `List` gives a new kind, `addon`. `Picture`, `Sound` and `Read` take a path into an addon. `Write`, `Rename` and `Delete` refuse one. Such a path may have 9 parts: 8 for the addon, and the file in it |
+| Where                                                               | Change                                                                                                                                                                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `internal/files/looks.go`                                           | `Looks` walks the whole game. Addons and pictures are listed by path. `drawing` allows any listed picture, and a file in any `.addon`. It still decides what a picture is by its first bytes            |
+| `internal/files/addon.go`                                           | Keeps the file's bytes as they came. `putAddon` writes one file. New: read one file out of an addon that is in the game                                                                                 |
+| `internal/files/image.go`                                           | `PutImage` takes the folder to put it in                                                                                                                                                                |
+| `internal/files/format.go`, `packages/game-core/src/folder.ts`      | The rule that leaves out scripts in `addons/` goes, with `isInAddons`: an addon's scripts are in its file                                                                                               |
+| `packages/game-core/src/messages.ts`, `internal/engine`             | `Folder.addons` by path, and `Folder.images` with paths. New: `Folder.broken`, why each unreadable addon can't be used, by path                                                                         |
+| `packages/game-core/src/drawn.ts`, `packages/game-core/src/game.ts` | The same words can mean two files in two folders. So `looks` is kept by file, and each script has its own list of which file each of its paths is. `pictureOf` gets the thing as well as the name       |
+| `packages/game-core/src/level.ts`                                   | `isImageFile` allows a path                                                                                                                                                                             |
+| `window/src/draw.ts`                                                | A cell or a thing can show a plain picture (`Mode.images`), sized by `ownSize`                                                                                                                          |
+| `internal/files/studio.go`                                          | `List` gives a new kind, `addon`. `Picture`, `Sound` and `Read` take a path into an addon. `Write`, `Rename` and `Delete` refuse one. Such a path may have 9 parts: 8 for the addon, and the file in it |
 
 #### Import
 
@@ -1793,7 +1793,7 @@ release has addon folders or an `images` list that only looks in `images/`.
    today, until step 2.
    - The test games `level-drawn`, `level-images`, `level-two` and `level-wrong` have
      addon folders. Pack each into a `.addon` with its files stored and not compressed, so
-     that `host/test/support/shared.ts` can read `addon.json` out of it without a zip
+     that `packages/game-core/test/support/shared.ts` can read `addon.json` out of it without a zip
      library. Add `*.addon binary` to `.gitattributes`.
    - **Tests:** an addon that was copied into `addons/` by hand is drawn.
      A broken one that nothing uses only gives a warning. A link, a path such as

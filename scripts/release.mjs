@@ -1,7 +1,8 @@
 /**
  * Gives the command its next version, in package.json, and puts the
- * changelog's "Unreleased" notes under it. The release workflow commits what
- * this changes.
+ * changelog's "Unreleased" notes under it. The core in packages/game-core
+ * gets the same version: the two are released together. The release workflow
+ * commits what this changes.
  *
  *   node scripts/release.mjs --bump minor --today 2026-12-29
  */
@@ -23,6 +24,10 @@ export function nextVersion(version, bump) {
   if (bump === "patch") return `${major}.${minor}.${patch + 1}`;
   throw new ReleaseProblem(`"${bump}" isn't patch, minor or major.`);
 }
+
+/** A package.json's text, with its version changed and nothing else. */
+export const versioned = (manifest, old, version) =>
+  manifest.replace(`"version": "${old}"`, `"version": "${version}"`);
 
 const UNRELEASED = /^## Unreleased[ \t]*\n([^]*?)(?=^## |$(?![^]))/m;
 
@@ -58,6 +63,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     },
   });
   const manifestFile = path.join(root, "package.json");
+  const coreFile = path.join(root, "packages/game-core/package.json");
   const changelogFile = path.join(root, "CHANGELOG.md");
   try {
     const manifest = fs.readFileSync(manifestFile, "utf8");
@@ -68,9 +74,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       version,
       values.today,
     );
+    fs.writeFileSync(manifestFile, versioned(manifest, old, version));
+    const core = fs.readFileSync(coreFile, "utf8");
     fs.writeFileSync(
-      manifestFile,
-      manifest.replace(`"version": "${old}"`, `"version": "${version}"`),
+      coreFile,
+      versioned(core, JSON.parse(core).version, version),
     );
     fs.writeFileSync(changelogFile, changelog);
     if (values.notes) fs.writeFileSync(values.notes, `${notes}\n`);

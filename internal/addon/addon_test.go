@@ -30,7 +30,7 @@ func example(t *testing.T, folder string) *files.Addon {
 	return given
 }
 
-// The same is tried in host/test/addon.test.ts, but not in the real engine.
+// The same is tried in packages/game-core/test/addon.test.ts, but not in the real engine.
 func TestExamples(t *testing.T) {
 	all, _ := filepath.Glob(examples + "/*")
 	if len(all) < 10 {

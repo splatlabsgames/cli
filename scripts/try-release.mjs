@@ -1,6 +1,7 @@
 /**
  * Installs the npm packages in dist/ for the system this runs on, as someone
  * would, and plays with them. Then the same with the download.
+ * (Installing the core gets what it needs from npm.)
  *
  *   pnpm release:build && pnpm release:try
  */
@@ -75,7 +76,7 @@ async function tryOut(what, program, before = []) {
 }
 
 try {
-  const packages = [system.name, "splatscript"].map((name) => {
+  const packages = [system.name, "splatscript", "game-core"].map((name) => {
     const [{ filename }] = JSON.parse(
       npm(
         ["pack", "--json", "--pack-destination", `"${place}"`].map((arg) =>
@@ -97,6 +98,50 @@ try {
         `The npm command ${name}`,
         path.join(place, "node_modules/.bin", name),
       );
+
+  // The core plays the same game with no program, from a game's file.
+  const core = script(
+    "core.mjs",
+    `import fs from "node:fs";
+import path from "node:path";
+import { createSession, readGameFile, writeGameFile } from "@splatscript/game-core";
+
+const folder = process.argv[2];
+const files = new Map();
+for (const name of fs.readdirSync(folder, { recursive: true })) {
+  const file = path.join(folder, name);
+  if (fs.statSync(file).isFile())
+    files.set(name.replaceAll("\\\\", "/"), new Uint8Array(fs.readFileSync(file)));
+}
+const read = readGameFile(writeGameFile(files, { name: "cheese-cellar", splat: "try" }));
+if (read.problems) throw new Error(read.problems.join(" "));
+const session = createSession(read.game);
+const answers = ["2", "look at the lamp", "yes"];
+const show = (events) => {
+  for (const event of events) {
+    if (event.is === "line") console.log(event.text);
+    // What a game is won or lost with comes with its end.
+    if (event.is === "end" && event.words) console.log(event.words);
+  }
+};
+show(session.start());
+for (let clock = 0; session.waits() !== "over" && clock < 600_000; clock += 10)
+  show(
+    session.waits() === "answer"
+      ? session.answer(answers.shift() ?? "q", clock)
+      : session.goOn(clock),
+  );
+`,
+  );
+  const played = execFileSync(process.execPath, [core, game], {
+    cwd: place,
+    encoding: "utf8",
+  });
+  assert.match(
+    played.replaceAll("\r\n", "\n"),
+    /In the dark, the rats find you\.\n$/,
+  );
+  console.log("The core works");
 
   const title = `splat-${version}-${system.name}`;
   execFileSync(

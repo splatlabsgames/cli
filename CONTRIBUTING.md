@@ -19,15 +19,42 @@ bin/splat run examples/stolen-colors
 
 The command has two halves:
 
-- [`host`](host) is TypeScript. It reads and runs a script with
+- [`packages/game-core`](packages/game-core) is TypeScript: the host. It reads and
+  runs a script with
   [`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script),
-  and does nothing else. It is built into one file.
+  and does nothing else. `pnpm build:host` builds it into one file, from
+  `src/main.ts`.
 - [`cmd`](cmd) and [`internal`](internal) are a Go program with that file inside
   it, and a small JavaScript engine to run it. They do everything a script can't:
   read the command, find the files, keep the time and write to the terminal.
 
-They send each other JSON messages, which are in `host/src/messages.ts` and
+They send each other JSON messages, which are in `packages/game-core/src/messages.ts` and
 `internal/engine/messages.go`. Change both together.
+
+### The core as a package
+
+`packages/game-core` is also the npm package
+[`@splatscript/game-core`](packages/game-core/README.md), for a page or another
+program that plays a game with no Go. What `src/index.ts` exports is the package. On
+top of the host it has what the Go program does for the command, so that a game goes
+the same way everywhere:
+
+- `src/clock.ts` works out how many ticks are due. The Go program sends the clock with
+  each turn (`clock`) and the host counts, so the pace is worked out in one place.
+- `src/events.ts` makes the `line`, `clear` and `ask` events that `splat run --json`
+  writes. The Go program asks for them when it starts a game (`events`), and writes
+  what comes.
+- `src/files.ts` and `src/saved.ts` are the rules of `internal/files` for a game that
+  is in memory: which names a file can have, and what a script can read and write.
+  `src/clean.ts` is `internal/screen`'s `Clean`. The two sides are held to the same
+  lists, in [`tests/rules`](tests/rules).
+- `src/file.ts` and `src/zip.ts` read and write a game as one `.game` file. The file
+  may come from anyone: keep the reader as strict as it is.
+- `src/session.ts` is the loop of `internal/run/run.go`, for a driver that has its
+  own clock. The games in [`tests`](tests) are played through it too.
+
+The file that the Go program carries must stay free of all that reads a zip:
+`src/main.ts` imports none of it. Nothing in `src` may use Node or a browser.
 
 ### Splat Studio
 
@@ -81,7 +108,7 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   `addons/hammer.addon/swing.png`. Addons and pictures can be in any folder of a game. An
   imported picture is put there by `internal/files/image.go`: in `images`, or in the folder it was
   dropped on. What a file is, is told by how its bytes begin, and never by its name.
-- **What an addon is isn't here either.** `host/src/addon.ts` asks
+- **What an addon is isn't here either.** `packages/game-core/src/addon.ts` asks
   [`addon-format`](https://github.com/splatlabsgames/addon-format), which Splat Labs
   writes addons with. `internal/addon` joins the two halves, for `splat import` and for
   Splat Studio, and checks the addons in a game for `splat check`. The zip may come
@@ -89,19 +116,19 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **`splat` never has Studio in it.** `internal/studio` may import `internal/cli`, and
   nothing that `cmd/splat` uses may import `internal/studio`. `TestNotInTheCommand` looks.
 - **The formatter isn't here either.** It is the language's `format`, which Splat
-  Labs uses too. `host/src/format.ts` only makes a file of what it gives.
-- **What a game's files mean is worked out in `host/src/folder.ts`,** from their
+  Labs uses too. `packages/game-core/src/format.ts` only makes a file of what it gives.
+- **What a game's files mean is worked out in `packages/game-core/src/folder.ts`,** from their
   names. Go only finds and reads them.
 - **A change to what a kept game looks like** needs a higher `KEPT` in
-  `host/src/game.ts`. Then a game kept before it isn't gone on with.
+  `packages/game-core/src/game.ts`. Then a game kept before it isn't gone on with.
 - **One package knows that a game's window is a web view:** `internal/window`. Its
   page only draws. It is sent what to show as JSON, runs no words of a script, and
   asks nothing of a network. The page is made from [`window`](window) by
   `pnpm build:window`: `window/src/draw.ts` has the drawing, which Splat Studio's
   window form uses too. `screen.md` has the plan for the rest.
 - **What a window draws is worked out in the host,** before the game starts:
-  `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the
-  addon or the picture that each script and level names. `host/src/picture-path.ts` says
+  `packages/game-core/src/level.ts` reads a `level.json`, and `packages/game-core/src/drawn.ts` finds the
+  addon or the picture that each script and level names. `packages/game-core/src/picture-path.ts` says
   which file some words are, and Studio's map asks it too (`studio/src/map-pictures.ts`). When
   Studio renames a file, `studio/src/renamed.ts` writes the paths that led to it anew. Go only reads the files
   (`internal/files/looks.go`), and gives the page each picture whole, as an address
@@ -139,8 +166,8 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   `~/.local/share/applications/<class>.desktop` when a game has an icon, and removes it
   when it has none. It is the one file `splat` writes outside a game's folder.
 - **The window's words aren't here.** They are the language's, behind its `window`
-  feature. `host/src/vocabulary.ts` says whose script the window's is, and
-  `host/src/words.ts` does what a setting asks. What happens to a window is told to the
+  feature. `packages/game-core/src/vocabulary.ts` says whose script the window's is, and
+  `packages/game-core/src/words.ts` does what a setting asks. What happens to a window is told to the
   host in a turn (`opened`, `window`, `closing`), which starts the rules.
 - **While the terminal waits for an answer, a game with a window is still gone on
   with**, and the host gives that time to the window's script alone. So `play` in
@@ -155,17 +182,17 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   part of the specification. This command has no word of its own for testing, and gets
   none: a new one goes in the language first, and comes here with its next version.
 - **`splat test` is a game that starts one rule at a time.** `internal/test` asks the
-  host to `test` and not to `start`, and `host/src/game.ts` then tells the script that
+  host to `test` and not to `start`, and `packages/game-core/src/game.ts` then tells the script that
   it is `testing` where it would have started it, once for each test: its rules for
   `when testing` with one name. Around them it starts the script's four other rules for
   testing the same way, in the order the specification gives, each when the one before
-  is over. `host/src/testing.ts` finds the tests, and makes the list from the `test if`
+  is over. `packages/game-core/src/testing.ts` finds the tests, and makes the list from the `test if`
   lines that ran while each was going. The language says who ran a
   line and not which line it was, so lines are told apart by their words. The files a
   script's tests write are kept in `internal/test`, and never reach `.save`.
 - **A game is tested in one request.** `Tests` in `internal/files` finds what a path
   names: a script by itself, or the game that reads it. `test` in
-  `host/src/game.ts` then plays a new game for each script that has a test, with
+  `packages/game-core/src/game.ts` then plays a new game for each script that has a test, with
   everyone on the stage and nobody started, and answers with `tested` as each is over.
   A test that was stopped ends its game without a `tested`, once its `after test` and
   the script's `after testing` have had their go. The answer has `again`, and the
@@ -200,14 +227,21 @@ systems, installs and plays with each one on its own system, and only then:
 1. commits and tags the version,
 2. publishes `@splatscript/<system>` for each system, and `splatscript`, which has
    npm install the one that fits,
-3. puts the downloads on GitHub.
+3. puts the downloads on GitHub,
+4. publishes `@splatscript/game-core`, with the same version.
 
 A dry run stops before the first of these. When a run fails halfway, "Re-run failed jobs"
 goes on from there.
 
 `pnpm release:build` makes the same packages and downloads in `dist`, and
 `pnpm release:try` tries the ones for your system. To publish by hand, run
-`pnpm publish` in each folder of `dist/npm`, with `splatscript` last.
+`pnpm publish` in each folder of `dist/npm`, with `splatscript` after the ones
+for the systems.
+
+npm lets the workflow publish only a package that is there already, and that
+names the workflow as its trusted publisher. So a new package, as
+`@splatscript/game-core` once was, is published by hand the first time, from its
+folder in `dist/npm`. Then the workflow is named in its settings on npmjs.com.
 
 A new version of the engine or of what is in it may need new texts in
 [`licenses`](licenses), for what Go's packages don't come with a license of. All other

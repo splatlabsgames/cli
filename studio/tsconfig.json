@@ -1,5 +1,5 @@
 {
-  "extends": "../host/tsconfig.json",
+  "extends": "../packages/game-core/tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx"

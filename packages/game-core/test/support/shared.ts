@@ -24,7 +24,7 @@ import { isPlainPicture } from "../../src/picture-path";
 
 export const SHARED = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../../tests",
+  "../../../../tests",
 );
 export const TICKS_PER_SECOND = 200;
 

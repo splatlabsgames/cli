@@ -71,12 +71,25 @@ export type StartRequest = {
    * one with that `when testing`. Absent: all of them.
    */
   line?: number;
+  /**
+   * For "start": every answer from here on has `events`, what it shows as
+   * the events that `splat run --json` writes, and its `lines` are empty.
+   */
+  events?: true;
 };
 
 export type GoOnRequest = {
   do: "go-on";
   /** How many ticks have come since the last call. */
   ticks: number;
+  /**
+   * Or the time on a clock that only goes forward, in milliseconds from
+   * anywhere. With it, `ticks` isn't read: the ticks that are due are worked
+   * out in here (clock.ts), the same for whoever plays the game. No time
+   * passes while the player is asked something. Not with `closing`, and not
+   * after "test".
+   */
+  clock?: number;
   /** The time on the player's clock, as if it were UTC, in milliseconds. */
   now: number;
   /** What came of the files asked for in the last answer. */
@@ -324,6 +337,73 @@ export type Ask = {
   wrong?: string;
 };
 
+/**
+ * What `splat run --json` writes, one on a line, and what a page that plays a
+ * game is told. `is` says which it is. Something new may be added to these,
+ * and nothing taken away. internal/run/report.go has the same types.
+ */
+
+/** A line's words, and in parts when any of it has a color. */
+export type Text = { text: string; parts?: Part[] };
+/** The first: the scripts can be played. */
+export type StartEvent = {
+  is: "start";
+  /** It is a game's folder, and not one script. */
+  game: boolean;
+  /** It has a window. */
+  window: boolean;
+};
+export type LineEvent = { is: "line"; kind: "out" | "note" | "cry" } & Text;
+/** All that was shown is taken away. */
+export type ClearEvent = { is: "clear" };
+/**
+ * The player is asked for a line. `lines` are what is asked, which was
+ * written before it too, and `wrong` is why the last answer wouldn't do.
+ */
+export type AskEvent = {
+  is: "ask";
+  prompt: string;
+  lines: Text[];
+  wrong?: string;
+};
+/**
+ * Something wrong in a script, or in a game's folder. Lines and columns
+ * count from 1.
+ */
+export type ProblemEvent = {
+  is: "problem";
+  file: string;
+  line?: number;
+  column?: number;
+  endColumn?: number;
+  severity: string;
+  code?: string;
+  message: string;
+  suggestion?: string;
+};
+/** Why it can't go on. */
+export type ErrorEvent = { is: "error"; message: string };
+/**
+ * What the window shows from now on. Only a page is told this: the command
+ * draws its own window.
+ */
+export type FrameEvent = { is: "frame"; frame: Frame };
+/** The last. */
+export type EndEvent = {
+  is: "end";
+  code: number;
+  /** What the game or script ended with. */
+  words?: string;
+  /** The game was won, lost or played out. */
+  ended?: true;
+  /** It was still going, and the player or another program stopped it. */
+  stopped?: true;
+};
+/** The events that are made in here, of what an answer shows (Going.events). */
+export type ShownEvent = LineEvent | ClearEvent | AskEvent;
+export type GameEvent =
+  StartEvent | ShownEvent | ProblemEvent | ErrorEvent | FrameEvent | EndEvent;
+
 /** Libraries to find first. Then the same request is sent again with them. */
 export type Need = { is: "need"; libraries: string[] };
 export type Checked = { is: "checked"; problems: Problem[] };
@@ -340,6 +420,11 @@ export type Refused = {
 export type Going = {
   is: "going";
   lines: Line[];
+  /**
+   * When the start asked for `events`: what this answer shows, in order.
+   * A question is in it once, though `ask` is there until it is answered.
+   */
+  events?: ShownEvent[];
   /** Ticks it got through: fewer than asked when they took too long. */
   ticks: number;
   /**

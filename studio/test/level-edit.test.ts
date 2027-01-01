@@ -9,9 +9,9 @@ import {
   readLevel,
   type Cell,
   type LevelImage,
-} from "../../host/src/level";
-import { languageFor } from "../../host/src/reading";
-import { ownerOf } from "../../host/src/vocabulary";
+} from "../../packages/game-core/src/level";
+import { languageFor } from "../../packages/game-core/src/reading";
+import { ownerOf } from "../../packages/game-core/src/vocabulary";
 import {
   cellAt,
   cornerOf,

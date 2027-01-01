@@ -1,6 +1,8 @@
 package run
 
 import (
+	"encoding/json"
+
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/screen"
 	"github.com/splatlabsgames/cli/internal/scripts"
@@ -10,6 +12,11 @@ import (
 // a game in a window of its own. One object to a line, as each is known. Is
 // says which it is. Something new may be added to these, and nothing taken
 // away. A problem is in the scripts package, as test has the same.
+//
+// What a script says and asks ("line", "clear", "ask") is written by the game
+// host (packages/game-core/src/events.ts), so that a page which plays a game
+// without this program is told the same. The types of all of them are in
+// packages/game-core/src/messages.ts too.
 
 // jsonStart is the first line, once the scripts can be played.
 type jsonStart struct {
@@ -20,34 +27,12 @@ type jsonStart struct {
 	Window bool `json:"window"`
 }
 
+// jsonLine is a remark of this program's. The lines of a script are the
+// host's, and may have "parts" too, when any of one has a color.
 type jsonLine struct {
 	Is   string `json:"is"`   // "line"
-	Kind string `json:"kind"` // "out", "note" or "cry"
-	jsonText
-}
-
-// jsonText is a line's words, and in parts when any of it has a color.
-type jsonText struct {
-	Text  string     `json:"text"`
-	Parts []jsonPart `json:"parts,omitempty"`
-}
-
-type jsonPart struct {
-	Text  string `json:"text"`
-	Color string `json:"color,omitempty"`
-}
-
-type jsonClear struct {
-	Is string `json:"is"` // "clear"
-}
-
-// jsonAsk is a wait for a line on stdin. Lines are what is asked, which was
-// written before it too, and Wrong is why the last answer wouldn't do.
-type jsonAsk struct {
-	Is     string     `json:"is"` // "ask"
-	Prompt string     `json:"prompt"`
-	Lines  []jsonText `json:"lines"`
-	Wrong  string     `json:"wrong,omitempty"`
+	Kind string `json:"kind"` // "note"
+	Text string `json:"text"`
 }
 
 // jsonError is why the command can't go on.
@@ -83,28 +68,14 @@ type teller struct {
 func (t *teller) tell(what any) { scripts.Tell(t.out, what) }
 
 func (t *teller) note(line string) {
-	t.tell(jsonLine{Is: "line", Kind: "note", jsonText: jsonText{Text: screen.Clean(line)}})
+	t.tell(jsonLine{Is: "line", Kind: "note", Text: screen.Clean(line)})
 }
 
-func (t *teller) show(lines []engine.Line) {
-	for _, line := range lines {
-		switch line.Kind {
-		case "clear":
-			t.tell(jsonClear{Is: "clear"})
-		case "cursor":
-			// There is no terminal for it to move in.
-		default:
-			t.tell(jsonLine{Is: "line", Kind: line.Kind, jsonText: textOf(line)})
-		}
+// shown writes the events the host made of what an answer shows.
+func (t *teller) shown(events []json.RawMessage) {
+	for _, event := range events {
+		t.tell(event)
 	}
-}
-
-func (t *teller) ask(ask engine.Ask) {
-	lines := []jsonText{}
-	for _, line := range ask.Lines {
-		lines = append(lines, textOf(line))
-	}
-	t.tell(jsonAsk{Is: "ask", Prompt: screen.Clean(ask.Prompt), Lines: lines, Wrong: screen.Clean(ask.Wrong)})
 }
 
 func (t *teller) end(code int) {
@@ -116,12 +87,4 @@ func (t *teller) end(code int) {
 		}
 	}
 	t.tell(end)
-}
-
-func textOf(line engine.Line) jsonText {
-	text := jsonText{Text: screen.Clean(line.Text)}
-	for _, part := range line.Parts {
-		text.Parts = append(text.Parts, jsonPart{Text: screen.Clean(part.Text), Color: part.Color})
-	}
-	return text
 }

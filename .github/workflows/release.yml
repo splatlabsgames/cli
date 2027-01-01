@@ -138,7 +138,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Release $VERSION" -- package.json CHANGELOG.md
+          git commit -m "Release $VERSION" -- package.json packages/game-core/package.json CHANGELOG.md
           git tag "v$VERSION"
           if ! git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"; then
             echo "::error::Nothing was released. If main changed during this run, run it again."
@@ -191,3 +191,12 @@ jobs:
               draft: false,
             });
             core.summary.addLink(tag, release.html_url).write();
+      # Last, so that the command is out whatever comes of this one.
+      - name: Publish the core to npm
+        run: |
+          spec=$(node -p "const p = require('./dist/npm/game-core/package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
+            echo "$spec is already on npm."
+            exit 0
+          fi
+          cd dist/npm/game-core && pnpm publish --no-git-checks

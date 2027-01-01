@@ -109,6 +109,7 @@ func (e *Engine) GoOn(turn Turn) (Answer, error) {
 	return e.ask(goOnRequest{
 		Do:      "go-on",
 		Ticks:   turn.Ticks,
+		Clock:   turn.Clock,
 		Now:     turn.Now.UnixMilli() + int64(east)*1000,
 		Files:   files,
 		Answer:  turn.Typed,
@@ -165,6 +166,7 @@ type startRequest struct {
 type goOnRequest struct {
 	Do      string       `json:"do"`
 	Ticks   int          `json:"ticks"`
+	Clock   *float64     `json:"clock,omitempty"`
 	Now     int64        `json:"now"`
 	Files   []FileAnswer `json:"files"`
 	Answer  *string      `json:"answer,omitempty"`

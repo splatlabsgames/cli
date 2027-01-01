@@ -14,8 +14,8 @@ import (
 // This is what a game's window draws from: each level's level.json, each
 // addon's addon.json, the pictures in the addons, and the game's own pictures.
 // Addons and pictures can be in any of its folders. What the two kinds of JSON
-// mean isn't known here, but in the game host (host/src/level.ts and
-// host/src/drawn.ts).
+// mean isn't known here, but in the game host (packages/game-core/src/level.ts and
+// packages/game-core/src/drawn.ts).
 
 const (
 	// levelMap is the file that says what a level looks like.

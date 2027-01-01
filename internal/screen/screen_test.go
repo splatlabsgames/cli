@@ -1,8 +1,10 @@
 package screen
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"strings"
 	"testing"
 
@@ -22,6 +24,29 @@ func TestClean(t *testing.T) {
 	} {
 		if got := Clean(text); got != want {
 			t.Errorf("%q gave %q, not %q", text, got, want)
+		}
+	}
+}
+
+// The words in tests/rules/clean.json, which the game core is held to as well
+// (packages/game-core/src/clean.ts): it cleans what a page is told.
+func TestSharedClean(t *testing.T) {
+	data, err := os.ReadFile("../../tests/rules/clean.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shared struct {
+		Texts []struct{ Text, Clean string }
+	}
+	if err := json.Unmarshal(data, &shared); err != nil {
+		t.Fatal(err)
+	}
+	if len(shared.Texts) < 8 {
+		t.Fatalf("there are only %d texts", len(shared.Texts))
+	}
+	for _, each := range shared.Texts {
+		if got := Clean(each.Text); got != each.Clean {
+			t.Errorf("%q gave %q, not %q", each.Text, got, each.Clean)
 		}
 	}
 }

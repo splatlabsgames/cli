@@ -1,6 +1,7 @@
 node_modules/
 /bin/
 /dist/
+packages/*/dist/
 internal/engine/js/
 internal/studio/web/
 internal/window/page.html

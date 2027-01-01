@@ -1,12 +1,12 @@
 # Shared tests
 
 What a script does in a terminal. The Go program in [`internal`](../internal) runs these
-with the engine it carries, and [`host`](../host) runs them in Node. Another way to run Splat Script can be held to them too.
+with the engine it carries, and [`packages/game-core`](../packages/game-core) runs them in Node, where the games are also played from a game's file, as a page plays them. Another way to run Splat Script can be held to them too.
 
 A folder with a `test.json` in it is a test. Its script is `main.splatscript`,
 and any others are libraries it can import. A folder without a `main.splatscript` is
 a whole game. Other `.json` and `.txt` files are for it to read. The files in an
-`.addon` are stored as they are, and not made smaller (`zip -0`), so that `host` needs
+`.addon` are stored as they are, and not made smaller (`zip -0`), so that the host needs
 nothing that reads zips. `test.json` has:
 
 - `about`: what it is a test of.
@@ -75,3 +75,8 @@ The ones in `spec` are the examples of the
 Don't change them here: `pnpm spec:tests` writes them, from the pages that come
 with the [language](https://github.com/splatlabsgames/splat-script) in
 `package.json`.
+
+The ones in `rules` are not scripts. They are lists that the Go program and
+`packages/game-core` must both agree with: `names.json` has which names a game's
+file can have, and which a script can read and write, and `clean.json` has what is
+taken out of words before they are shown.

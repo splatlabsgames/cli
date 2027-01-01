@@ -5,9 +5,13 @@
  */
 import { scriptIdKey } from "@splatlabsgames/splat-script";
 
+import { due, type Timing } from "./clock";
+import { shownBy } from "./events";
 import { formatFile } from "./format";
 import { type Game, playFolder, playScript, readKept, test } from "./game";
 import type {
+  Going,
+  GoOnRequest,
   Need,
   Problem,
   Request,
@@ -22,6 +26,36 @@ export type Host = { ask(request: Request): Response };
 
 export function createHost(): Host {
   let game: Game | undefined;
+  /** What the last start asked for: how long a tick is, and events. */
+  let tickMs = 0;
+  let events = false;
+  /** Where the clock's ticks are counted from. Undefined: from the next. */
+  let timing: Timing | undefined;
+  /** The question at hand was an event already. */
+  let asked = false;
+
+  /** Goes on with the game: by the clock when the request has one. */
+  function goOn(game: Game, request: GoOnRequest): Going {
+    if (request.answer !== undefined) {
+      // No time passed for the scripts while they waited.
+      timing = undefined;
+      asked = false;
+    }
+    let going: Going;
+    // (What is tested has no clock: it is run by its ticks.)
+    if (request.clock === undefined || request.closing || tickMs <= 0) {
+      going = game.goOn(request);
+    } else {
+      const now = due(timing, request.clock, tickMs);
+      going = game.goOn({ ...request, ticks: now.ticks });
+      timing = { ...now.timing, ran: now.timing.ran + going.ticks };
+    }
+    if (!events) return going;
+    const shown = shownBy(going, asked);
+    asked = going.ask !== undefined;
+    return { ...going, lines: [], events: shown };
+  }
+
   return {
     ask(request) {
       switch (request.do) {
@@ -41,10 +75,15 @@ export function createHost(): Host {
           const started = startGame(read, request);
           if (!started) return { is: "changed" };
           game = started;
+          tickMs = 1000 / request.ticksPerSecond;
+          events = request.events === true;
+          timing = undefined;
+          asked = false;
           return {
             is: "going",
             lines: [],
             ticks: 0,
+            ...(events ? { events: [] } : {}),
             ...(read.window ? { window: read.window } : {}),
             ...(usesCursor(request) ? { cursor: true } : {}),
           };
@@ -74,6 +113,9 @@ export function createHost(): Host {
             ...(read.window ? { window: read.window } : {}),
             ...(read.drawn ? { drawn: read.drawn } : {}),
           };
+          tickMs = 0;
+          events = false;
+          timing = undefined;
           game = test(
             read.splat,
             read.plan ?? read.script!,
@@ -84,7 +126,7 @@ export function createHost(): Host {
         }
         case "go-on":
           return game
-            ? game.goOn(request)
+            ? goOn(game, request)
             : { is: "failed", why: "No script has started." };
         case "keep":
           return game

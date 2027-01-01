@@ -1,0 +1,49 @@
+{
+  "about": "What is taken out of words before they are shown. The Go program and the core must agree on each.",
+  "texts": [
+    {
+      "text": "Hello, w\u00f6rld! \ud83d\udc1f",
+      "clean": "Hello, w\u00f6rld! \ud83d\udc1f"
+    },
+    {
+      "text": "two\nlines",
+      "clean": "two\nlines"
+    },
+    {
+      "text": "a\tb",
+      "clean": "a b"
+    },
+    {
+      "text": "\u001b[31mred\u001b[0m",
+      "clean": "[31mred[0m"
+    },
+    {
+      "text": "\u001b]0;title\u0007",
+      "clean": "]0;title"
+    },
+    {
+      "text": "\u009b31m",
+      "clean": "31m"
+    },
+    {
+      "text": "over\rwritten\b\u007f",
+      "clean": "overwritten"
+    },
+    {
+      "text": "abc\u202edef\u2066ghi\u2069.",
+      "clean": "abcdefghi."
+    },
+    {
+      "text": "one\u2028two\u2029three",
+      "clean": "onetwothree"
+    },
+    {
+      "text": "\u0000\u001f\u0080\u009f",
+      "clean": ""
+    },
+    {
+      "text": "caf\u00e9 \u00a0\u200b|",
+      "clean": "caf\u00e9 \u00a0\u200b|"
+    }
+  ]
+}

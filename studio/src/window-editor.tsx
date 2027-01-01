@@ -19,7 +19,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { PickList, Says, TextBox } from "@splatlabsgames/ui";
 
-import { opensAt, USUAL_MODE } from "../../host/src/reading";
+import { opensAt, USUAL_MODE } from "../../packages/game-core/src/reading";
 import { drawWindow } from "../../window/src/draw";
 import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";

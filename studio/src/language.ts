@@ -4,7 +4,7 @@ import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { splatscript } from "@splatlabsgames/codemirror-lang-splat-script";
 
-import { languageFor } from "../../host/src/reading";
+import { languageFor } from "../../packages/game-core/src/reading";
 import { ENDING } from "./game-tree";
 
 /** Each kind of word has a class, and page.css gives it a color. */

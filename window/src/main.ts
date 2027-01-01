@@ -3,7 +3,7 @@
  * only ever data: no words of a script are run in here. It asks for nothing
  * from a network, and the line at the top of the page sees to that.
  */
-import type { Frame, Mode } from "../../host/src/messages";
+import type { Frame, Mode } from "../../packages/game-core/src/messages";
 import { drawWindow, type Seen } from "./draw";
 
 declare global {

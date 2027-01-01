@@ -15,15 +15,15 @@
     "check:go": "pnpm build:host && pnpm build:window && pnpm build:studio && go vet ./... && go test ./...",
     "format": "prettier --write . && gofmt -w cmd internal",
     "format:check": "prettier --check .",
-    "lint": "eslint host studio window",
+    "lint": "eslint packages studio window",
     "release:build": "node scripts/build-release.mjs",
     "release:try": "node scripts/try-release.mjs",
-    "spec:tests": "node --import tsx host/scripts/write-spec-tests.ts",
+    "spec:tests": "node --import tsx packages/game-core/scripts/write-spec-tests.ts",
     "studio": "pnpm build && bin/splat-studio",
     "studio:release": "pnpm build:host && pnpm build:window && pnpm build:studio && node scripts/build-studio-release.mjs",
-    "test:host": "node --import tsx --test host/test/*.test.ts",
+    "test:host": "node --import tsx --test packages/game-core/test/*.test.ts",
     "test:studio": "node --import tsx --test studio/test/*.test.ts",
-    "typecheck": "tsc -p host && tsc -p host/tsconfig.test.json && tsc -p window && tsc -p studio && tsc -p studio/tsconfig.test.json"
+    "typecheck": "tsc -p packages/game-core && tsc -p packages/game-core/tsconfig.test.json && tsc -p window && tsc -p studio && tsc -p studio/tsconfig.test.json"
   },
   "engines": {
     "node": ">=22.12"

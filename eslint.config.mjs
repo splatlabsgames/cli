@@ -1,10 +1,12 @@
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
+  // What a package is built into.
+  { ignores: ["packages/*/dist/**"] },
   tseslint.configs.recommended,
   {
     // It runs in a bare JavaScript engine: nothing of Node's or a browser's.
-    files: ["host/src/**/*.ts"],
+    files: ["packages/game-core/src/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

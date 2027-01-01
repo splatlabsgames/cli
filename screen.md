@@ -144,12 +144,12 @@ What came out otherwise than planned:
   language's words. `my picture` is the path of an addon (a `.addon` file, which
   only the command looks in) or of a picture of the game's own, from the folder
   of the script. Without it, a thing shows the file beside its script that has
-  the script's name. `host/src/picture-path.ts` has the whole rule. Without a
+  the script's name. `packages/game-core/src/picture-path.ts` has the whole rule. Without a
   column and a row, a thing is in the first empty cell of its level
-  (`host/src/places.ts`, **Decided** 2027-01-01). A
+  (`packages/game-core/src/places.ts`, **Decided** 2027-01-01). A
   level's `level.json` says which of them is in each cell of its ground and on top
   of it, and where the hero starts. The host reads all of it before the game
-  starts (`host/src/level.ts`, `host/src/drawn.ts`): the mode lists every
+  starts (`packages/game-core/src/level.ts`, `packages/game-core/src/drawn.ts`): the mode lists every
   picture, and each frame has the level's rows and the things in the order
   they are drawn. The command reads the picture files and gives them to the
   page whole, so the page's policy lets a picture come from nowhere else.
@@ -272,7 +272,7 @@ is a grid of pictures. Kids put things at a column and a row, and never think in
 the dots of a screen.
 
 It fits the folder: a game's files get their meaning from their names
-(`host/src/folder.ts`), each with its `my … = …` lines and `when` blocks. The
+(`packages/game-core/src/folder.ts`), each with its `my … = …` lines and `when` blocks. The
 window is one more that scripts can name.
 
 **Proposed:**
@@ -527,7 +527,7 @@ keeps a manifest of what it has, to update addons later and not do work twice.
 **Proposed:**
 
 - **The host finds the names.** It already answers `Need` with the libraries a
-  script wants before it starts (`host/src/messages.ts`). Addons go in the same
+  script wants before it starts (`packages/game-core/src/messages.ts`). Addons go in the same
   answer, and Go does the downloading.
 - **Names are written out.** The words for addons take `{text}`, which is words
   in quotes, and never `{value}`. Then every name is known before the game

@@ -24,7 +24,7 @@ test("the words are all there as data, but for the hooks", () => {
 test("a tool with only the data misreads nothing but coins and the bag", () => {
   const data = createSplatScript(words, { features: SCRIPT_FEATURES });
   const whole = createSplatScript(WINDOWED, { features: SCRIPT_FEATURES });
-  const folder = new URL("../../examples/", import.meta.url);
+  const folder = new URL("../../../examples/", import.meta.url);
   const scripts = fs
     .readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter((name) => name.endsWith(".splatscript"));

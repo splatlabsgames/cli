@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { gameFiles } from "../../host/src/picture-path";
+import { gameFiles } from "../../packages/game-core/src/picture-path";
 import {
   itsPicture,
   noPicture,

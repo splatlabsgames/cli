@@ -2,8 +2,11 @@
  * The rows of the Files panel, in its two views. What a script is for comes
  * from the same code that reads a game's folder to play it.
  */
-import { planFolder, type Plan } from "../../host/src/folder";
-import { isPlainPicture, nameOf } from "../../host/src/picture-path";
+import { planFolder, type Plan } from "../../packages/game-core/src/folder";
+import {
+  isPlainPicture,
+  nameOf,
+} from "../../packages/game-core/src/picture-path";
 import type { Entry, Kind } from "./backend";
 
 export const ENDING = ".splatscript";

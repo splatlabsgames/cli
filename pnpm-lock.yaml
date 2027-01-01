@@ -83,6 +83,25 @@ importers:
         specifier: ^8
         version: 8.79.0(eslint@9.39.5)(typescript@5.9.3)
 
+  packages/game-core:
+    dependencies:
+      "@splatlabsgames/addon-format":
+        specifier: 0.1.1
+        version: 0.1.1
+      "@splatlabsgames/splat-script":
+        specifier: 0.16.1
+        version: 0.16.1
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.4
+    devDependencies:
+      tsdown:
+        specifier: 0.21.10
+        version: 0.21.10(typescript@5.9.3)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
 packages:
   "@babel/generator@8.0.0-rc.3":
     resolution:
@@ -1284,6 +1303,12 @@ packages:
       picomatch:
         optional: true
 
+  fflate@0.8.4:
+    resolution:
+      {
+        integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==,
+      }
+
   file-entry-cache@8.0.0:
     resolution:
       {
@@ -1849,8 +1874,8 @@ packages:
 snapshots:
   "@babel/generator@8.0.0-rc.3":
     dependencies:
-      "@babel/parser": 8.0.0-rc.3
-      "@babel/types": 8.0.0-rc.3
+      "@babel/parser": 8.1.9
+      "@babel/types": 8.1.8
       "@jridgewell/gen-mapping": 0.3.13
       "@jridgewell/trace-mapping": 0.3.31
       "@types/jsesc": 2.5.1
@@ -1864,7 +1889,7 @@ snapshots:
 
   "@babel/parser@8.0.0-rc.3":
     dependencies:
-      "@babel/types": 8.0.0-rc.3
+      "@babel/types": 8.1.8
 
   "@babel/parser@8.1.9":
     dependencies:
@@ -1873,7 +1898,7 @@ snapshots:
   "@babel/types@8.0.0-rc.3":
     dependencies:
       "@babel/helper-string-parser": 8.1.8
-      "@babel/helper-validator-identifier": 8.0.0-rc.3
+      "@babel/helper-validator-identifier": 8.1.8
 
   "@babel/types@8.1.8":
     dependencies:
@@ -2512,6 +2537,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.8.4: {}
 
   file-entry-cache@8.0.0:
     dependencies:

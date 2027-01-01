@@ -23,7 +23,7 @@ import (
 // and it stays that one file in a game. This is how it gets there, and how
 // what is in it is read. The zip may come from anyone, so nothing in it is
 // believed: not its names, and not the sizes that it lists. What an addon.json
-// means isn't known here, but in the game host (host/src/addon.ts).
+// means isn't known here, but in the game host (packages/game-core/src/addon.ts).
 //
 // A file in an addon has a path, as if the addon were a folder:
 // "addons/hammer.addon/swing.png". Nothing is unpacked to the disk.

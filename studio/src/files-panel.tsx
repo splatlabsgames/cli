@@ -18,7 +18,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Tree, type TreeItem } from "@splatlabsgames/ui";
 
-import type { Plan } from "../../host/src/folder";
+import type { Plan } from "../../packages/game-core/src/folder";
 import type { Entry, Settings } from "./backend";
 import {
   canExport,

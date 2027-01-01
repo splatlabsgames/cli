@@ -4,8 +4,8 @@ import { test } from "node:test";
 
 import { scriptWords } from "@splatlabsgames/splat-script";
 
-import { membersOf, planFolder } from "../../host/src/folder";
-import { isError, readFolder } from "../../host/src/reading";
+import { membersOf, planFolder } from "../../packages/game-core/src/folder";
+import { isError, readFolder } from "../../packages/game-core/src/reading";
 import type { Entry } from "../src/backend";
 import { planOf } from "../src/game-tree";
 import { picturesIn, placeOf } from "../src/placed";

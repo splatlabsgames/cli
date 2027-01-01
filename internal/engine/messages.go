@@ -1,9 +1,12 @@
 package engine
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // The messages between this program and the game host inside it. The same
-// types are in host/src/messages.ts, with what each is for.
+// types are in packages/game-core/src/messages.ts, with what each is for.
 
 // Features are the parts of the language that can be turned off.
 var Features = []string{"import", "files", "exit"}
@@ -53,12 +56,19 @@ type Start struct {
 	// Line is where the one test to run begins, in the one script that is
 	// tested. 0 is all of its tests.
 	Line int `json:"line,omitempty"`
+	// Events asks for what each answer shows as Events, the ones that --json
+	// writes, and not as Lines.
+	Events bool `json:"events,omitempty"`
 }
 
 // Turn is what a script is given to go on.
 type Turn struct {
 	// Ticks that have come since the last one.
 	Ticks int
+	// Clock is the time on a clock that only goes forward, in milliseconds
+	// from anywhere. With it Ticks isn't read: the host works out how many
+	// are due, the same for whoever plays the game.
+	Clock *float64
 	// Now is the time to tell it.
 	Now time.Time
 	// Files are what came of those it asked for.
@@ -349,12 +359,15 @@ type Answer struct {
 	Problems []Problem `json:"problems"`
 	// Lines to show, Ticks got through, Files to find or keep, what the player
 	// is asked, that they want to stop, and how it ended, for Going.
-	Lines []Line    `json:"lines"`
-	Ticks int       `json:"ticks"`
-	Files []FileAsk `json:"files"`
-	Ask   *Ask      `json:"ask"`
-	Stop  bool      `json:"stop"`
-	Over  *Over     `json:"over"`
+	Lines []Line `json:"lines"`
+	Ticks int    `json:"ticks"`
+	// Events are what it shows, when the start asked for them: each is one
+	// line of --json, as the host wrote it.
+	Events []json.RawMessage `json:"events"`
+	Files  []FileAsk         `json:"files"`
+	Ask    *Ask              `json:"ask"`
+	Stop   bool              `json:"stop"`
+	Over   *Over             `json:"over"`
 	// Window is the mode of the game's window, in the answer to Start: nil for
 	// a game with none. Frame is what it shows from now on, when that changed.
 	Window *Mode  `json:"window"`

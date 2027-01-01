@@ -2,7 +2,7 @@
  * What a kid types, as the name of a file, and what a new script begins with.
  * Whether a name will do is Go's to say (internal/files/studio.go).
  */
-import type { Cell } from "../../host/src/level";
+import type { Cell } from "../../packages/game-core/src/level";
 import { ENDING } from "./game-tree";
 
 /** A name as the file of a script has it: "Rat King" is rat-king. */

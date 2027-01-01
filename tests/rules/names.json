@@ -1,0 +1,329 @@
+{
+  "about": "Which names a game's scripts may use for a file. The Go program and the core must agree on each.",
+  "names": [
+    {
+      "name": "dialog.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "notes.txt",
+      "allowed": true,
+      "readable": true,
+      "writable": false
+    },
+    {
+      "name": "town/shop/prices.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "town/a b.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "w\u00f6rter.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "main.splatscript",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "picture.png",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "dialog",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "dialog.JSON",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "notes.TXT",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "images/tree.png",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "addons/hammer.addon",
+      "allowed": true,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "/etc/a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town//a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town/",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "..\\outside.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "../outside.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town/../a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town\\a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "C:/a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a.json:stream",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a.json\u0000",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a\u0007.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a\u009b.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a\tb.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": ".splat/config.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": ".save/a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": ".git/a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town/.hidden.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": ".hidden.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a.json.",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town./a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": " a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a.json ",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town /a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "\u00a0a.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a.json\u3000",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "\ufeffa.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "con.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "CON",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "town/NUL.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "com1.txt",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "lpt\u00b9.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "com10.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "console.json",
+      "allowed": true,
+      "readable": true,
+      "writable": true
+    },
+    {
+      "name": "a*.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a?.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a\"b.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a<b>.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    },
+    {
+      "name": "a|b.json",
+      "allowed": false,
+      "readable": false,
+      "writable": false
+    }
+  ]
+}

@@ -6,9 +6,9 @@ import { defineConfig } from "tsdown";
  * function behind, `splatscript`.
  */
 export default defineConfig({
-  entry: { host: "host/src/main.ts" },
+  entry: { host: "packages/game-core/src/main.ts" },
   outDir: "internal/engine/js",
-  tsconfig: "host/tsconfig.json",
+  tsconfig: "packages/game-core/tsconfig.json",
   format: "iife",
   platform: "neutral",
   target: "es2022",

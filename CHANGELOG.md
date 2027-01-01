@@ -40,6 +40,15 @@ with `0.`, any release may change how it works.
   What is wrong with one that the game doesn't show is a warning.
 - `splat run --json` plays a game for another program to show, like an editor: what is said, what the player is asked, and how it ended, each as an object on a line. The answers are lines on stdin, and the end of stdin stops the game.
 
+- A new npm package, `@splatscript/game-core`, has the part of the command that reads
+  and runs a game, for a page or another program that plays one. It plays text games and
+  games with a window, and says what to show as the events that `splat run --json`
+  writes. Its README has how to use it.
+- A game can be one file, whose name ends with `.game`: a zip of its folder. The package
+  reads and writes one. The command doesn't yet.
+- `splat run --json` writes the same lines as before. They are now made in one place for
+  the command and the package, so the two can't differ.
+
 ## 0.11.0 (2027-01-01)
 
 - It runs Splat Script 0.16.0, which has new words about messages. `trigger "alarm"` is now

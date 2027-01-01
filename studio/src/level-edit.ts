@@ -1,7 +1,7 @@
 /**
  * Changes to a level's map: painting a cell, making the level bigger, moving
  * where the hero starts, and putting the game's own pictures on it. A map is
- * what host/src/level.ts reads from a level.json, and writes back. There is
+ * what packages/game-core/src/level.ts reads from a level.json, and writes back. There is
  * nothing of a page in here.
  */
 import {
@@ -14,8 +14,8 @@ import {
   type Cell,
   type LevelImage,
   type LevelMap,
-} from "../../host/src/level";
-import { nameOf } from "../../host/src/picture-path";
+} from "../../packages/game-core/src/level";
+import { nameOf } from "../../packages/game-core/src/picture-path";
 
 /** What is on the ground, or what is on top of that. */
 export type Layer = "ground" | "top";

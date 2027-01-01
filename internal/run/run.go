@@ -24,11 +24,11 @@ import (
 
 const (
 	aTick = time.Second / scripts.TicksPerSecond
-	// How often the script is given the time that has passed.
+	// How often the script is given the time that has passed. How many ticks
+	// that is, the host works out from the clock it is told
+	// (packages/game-core/src/clock.ts): a game goes at the same pace on a
+	// page, which has no Go.
 	between = 2 * aTick
-	// A computer that can't keep up falls this far behind at most. Then the
-	// script goes slower, and doesn't rush to catch up.
-	mostBehind = time.Second / 4
 	// How long the program stays for a window's rule for being closed. The
 	// rule has more of the game's time than this, which isn't waited out.
 	mostClosing = 3 * time.Second
@@ -118,6 +118,8 @@ func (p *player) open() int {
 	script.Start.Seed = options.Seed
 	script.Start.Debug = options.Debug
 	script.Start.Level = options.Level
+	// For another program, the host writes what is shown as it is told.
+	script.Start.Events = options.JSON
 	host, err := engine.New()
 	if err != nil {
 		return p.fail(err)
@@ -484,7 +486,7 @@ func (p *player) closing(over *engine.Over) {
 		if err != nil {
 			return
 		}
-		p.show(answer.Lines)
+		p.show(answer)
 		turn = engine.Turn{Files: p.script.Files(answer.Files)}
 		if !p.out.Flush() || answer.Closed {
 			return
@@ -559,11 +561,10 @@ func (p *player) answer() (line string, ok, came bool) {
 	return p.out.Answer(between, p.done)
 }
 
-// prompt asks the player for an answer, which answer gives.
+// prompt asks the player for an answer, which answer gives. Another program
+// has the question already: it is among what the host showed.
 func (p *player) prompt(ask engine.Ask) {
-	if p.told != nil {
-		p.told.ask(ask)
-	} else {
+	if p.told == nil {
 		p.out.Prompt(ask.Prompt)
 	}
 }
@@ -576,7 +577,7 @@ func (p *player) prompt(ask engine.Ask) {
 // game's window is still there to be moved and looked at, so with one the
 // game is gone on with all the while: that time is the window's script's.
 func (p *player) play() (*engine.Over, error) {
-	started, ran := time.Now(), 0
+	began := time.Now()
 	var turn engine.Turn
 	// asking: the player is asked something, and the window goes on. Without
 	// a window that is only for another program, which may stop it meanwhile.
@@ -590,77 +591,66 @@ func (p *player) play() (*engine.Over, error) {
 				return nil, nil
 			}
 			if came {
+				// (No time passed for the scripts while they waited: the host
+				// counts on from the answer.)
 				asking, turn.Typed = false, &line
-				// No time passed for the scripts while they waited.
-				started, ran = time.Now(), 0
 			} else if p.window == nil {
 				continue
 			}
 		}
 		now := time.Now()
-		if behind := now.Sub(started) - time.Duration(ran)*aTick; behind > mostBehind {
-			started = started.Add(behind - mostBehind)
-		}
-		// The first tick is at once.
-		due := int(now.Sub(started)/aTick) + 1 - ran
-		if due > 0 {
-			turn.Ticks, turn.Now = due, now
-			if p.window != nil {
-				// Where the player has the window now, for scripts to read.
-				turn.Window = p.window.Where()
-				if !p.opened && p.window.IsOpen() {
-					p.opened, turn.Opened = true, true
-				}
-			}
-			// Only when it may have moved: a terminal takes a moment to say.
-			if p.cursor && p.told == nil && p.out.Moved() {
-				turn.Cursor = p.out.Cursor()
-			}
-			answer, err := p.host.GoOn(turn)
-			if err != nil {
-				return nil, err
-			}
-			ran += answer.Ticks
-			p.show(answer.Lines)
-			if p.window != nil {
-				if answer.Frame != nil {
-					p.frame(*answer.Frame)
-				}
-				if answer.Place != nil {
-					p.window.Put(*answer.Place)
-				}
-			}
-			// Also when it is over: it may have just written one.
-			p.files = p.script.Files(answer.Files)
-			turn = engine.Turn{Files: p.files}
-			for _, name := range p.script.NewOlder(answer.Files) {
-				p.note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
-			}
-			if !p.out.Flush() || answer.Over != nil || answer.Stop {
-				return answer.Over, nil
-			}
-			switch {
-			case answer.Ask == nil || asking:
-			case p.window != nil || p.told != nil:
-				p.prompt(*answer.Ask)
-				asking = true
-				continue
-			default:
-				line, ok := p.out.Ask(answer.Ask.Prompt, p.done)
-				if !ok {
-					return nil, nil
-				}
-				turn.Typed = &line
-				// No time passed for the script while it waited.
-				started, ran = time.Now(), 0
-				continue
-			}
-			if len(turn.Files) > 0 {
-				continue
+		clock := float64(now.Sub(began)) / float64(time.Millisecond)
+		turn.Now, turn.Clock = now, &clock
+		if p.window != nil {
+			// Where the player has the window now, for scripts to read.
+			turn.Window = p.window.Where()
+			if !p.opened && p.window.IsOpen() {
+				p.opened, turn.Opened = true, true
 			}
 		}
+		// Only when it may have moved: a terminal takes a moment to say.
+		if p.cursor && p.told == nil && p.out.Moved() {
+			turn.Cursor = p.out.Cursor()
+		}
+		answer, err := p.host.GoOn(turn)
+		if err != nil {
+			return nil, err
+		}
+		p.show(answer)
+		if p.window != nil {
+			if answer.Frame != nil {
+				p.frame(*answer.Frame)
+			}
+			if answer.Place != nil {
+				p.window.Put(*answer.Place)
+			}
+		}
+		// Also when it is over: it may have just written one.
+		p.files = p.script.Files(answer.Files)
+		turn = engine.Turn{Files: p.files}
+		for _, name := range p.script.NewOlder(answer.Files) {
+			p.note(fmt.Sprintf("%q was changed after the game wrote its own copy in %s. It uses the copy.", name, files.Saved))
+		}
+		if !p.out.Flush() || answer.Over != nil || answer.Stop {
+			return answer.Over, nil
+		}
+		switch {
+		case answer.Ask == nil || asking:
+		case p.window != nil || p.told != nil:
+			p.prompt(*answer.Ask)
+			asking = true
+			continue
+		default:
+			line, ok := p.out.Ask(answer.Ask.Prompt, p.done)
+			if !ok {
+				return nil, nil
+			}
+			turn.Typed = &line
+			continue
+		}
+		// What it asked for is there already: it doesn't wait for the clock.
 		// (Waiting for an answer is the wait.)
-		if asking {
+		if len(turn.Files) > 0 || asking {
 			continue
 		}
 		select {
@@ -671,11 +661,14 @@ func (p *player) play() (*engine.Over, error) {
 	return nil, nil
 }
 
-func (p *player) show(lines []engine.Line) {
+// show writes what an answer shows. For another program the host has made
+// events of it, which are written as they are.
+func (p *player) show(answer engine.Answer) {
 	if p.told != nil {
-		p.told.show(lines)
+		p.told.shown(answer.Events)
 		return
 	}
+	lines := answer.Lines
 	for _, line := range lines {
 		switch line.Kind {
 		case "out":

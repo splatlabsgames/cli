@@ -59,7 +59,7 @@ the specification:
 
 What is left for this command is to run them: to find the scripts, start the
 rules in their order, and show how the `test if` lines went. It adds nothing to
-`host/src/vocabulary.ts` for testing, and the `testing` word that is there now
+`packages/game-core/src/vocabulary.ts` for testing, and the `testing` word that is there now
 comes out.
 
 That a line "needs no change in the language" is no reason to choose it. Where
@@ -723,18 +723,18 @@ So, in splat-script:
 - **A new `internal/test`:** finds the scripts, as `internal/scripts` does for
   `run`, and asks the host to run them. It keeps no clock and reads no keys.
   It writes the list and picks the code to end with.
-- **`host/src/messages.ts` and `internal/engine/messages.go`:** a request to
+- **`packages/game-core/src/messages.ts` and `internal/engine/messages.go`:** a request to
   test, which names the script whose tests to run, and an answer with each test
   and its checks. Change both together.
-- **`host/src/vocabulary.ts`:** nothing. The five rules are the language's, and
+- **`packages/game-core/src/vocabulary.ts`:** nothing. The five rules are the language's, and
   the `testing` word that is there now is taken out.
-- **`host/src/game.ts`:** a way to begin without the starts, to start one rule
+- **`packages/game-core/src/game.ts`:** a way to begin without the starts, to start one rule
   and go on until nothing is going on, and to listen to `test if` lines. The
   language's player has the listener already (`createScriptTests`). The
   language's `scriptTestLines` lists the lines of a script, for the ones that
   were not checked.
 - **The spy:** its lines are read by the language, and its record is the
-  language's. What is left for `host/src/game.ts` is whatever the language's
+  language's. What is left for `packages/game-core/src/game.ts` is whatever the language's
   player can't do by itself to start one rule and wait for it. How much that
   is, is to find out.
 - **`internal/files`:** nothing new to open. Files a test writes go nowhere.
