@@ -5,6 +5,14 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- `splat import hero.addon` puts an addon that Splat Labs exported in the game you are
+  in, in a folder of its own in `addons`. It is checked first, and when something is
+  wrong with it, nothing is written. `--replace` puts it in the place of the one with
+  the same name. Scripts can't use addons yet.
+- What is in the `addons` folder of a game isn't the game's own any more: `run`, `check`
+  and `test` don't read the scripts in it, and `format` leaves them alone when it does
+  the whole game. A game that imports scripts of its own from a folder called `addons`
+  has to call that folder something else.
 - `splat run --json` plays a game for another program to show, like an editor: what is said, what the player is asked, and how it ended, each as an object on a line. The answers are lines on stdin, and the end of stdin stops the game.
 
 ## 0.11.0 (2027-01-01)

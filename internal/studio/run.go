@@ -23,7 +23,7 @@ func Run() int {
 	d := &desktop{}
 	app := window.NewApp(ID, os.Getenv(debugEnv) == "1", pages(func(path string) ([]byte, string, bool) { return d.studio.Picture(path) }))
 	d.app = app
-	d.studio = New(places, d, app.ChooseFolder)
+	d.studio = New(places, d, app)
 	err = app.Start(window.Page{
 		Title:     Name,
 		Width:     1100,
@@ -32,6 +32,8 @@ func Run() int {
 		LeastHigh: 480,
 		Address:   site + "index.html",
 		Calls:     map[string]any{"studioCall": answers(d.studio.Call)},
+		// (Addons, on the Files panel.)
+		TakesFiles: true,
 	}, func(main *window.View) { d.main = main })
 	// No game goes on without its Studio.
 	d.studio.Close()
@@ -69,6 +71,8 @@ type desktop struct {
 }
 
 func (d *desktop) Title(title string) { d.main.Name(title) }
+
+func (d *desktop) Dropped() []string { return d.main.Dropped() }
 
 func (d *desktop) Send(batch Batch) { d.main.Tell("studioEvents", batch) }
 

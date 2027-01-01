@@ -37,6 +37,7 @@
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@fortawesome/react-fontawesome": "3.5.0",
     "@lezer/highlight": "1.2.5",
+    "@splatlabsgames/addon-format": "0.1.0",
     "@splatlabsgames/codemirror-lang-splat-script": "0.1.0",
     "@splatlabsgames/splat-script": "0.16.0",
     "@splatlabsgames/ui": "0.1.4",

@@ -36,6 +36,8 @@ type screens struct {
 	windows    []string
 	epoch      int
 	title      string
+	// dropped are files of which the page only knows that there are some.
+	dropped []string
 }
 
 type told struct {
@@ -67,6 +69,8 @@ func (s *screens) Send(batch Batch) {
 	s.main = append(s.main, read(batch.Events)...)
 	go s.studio.Call("events.got", nil)
 }
+
+func (s *screens) Dropped() []string { return s.dropped }
 
 func (s *screens) Title(title string) {
 	s.lock.Lock()
@@ -153,8 +157,14 @@ type desk struct {
 	*screens
 	t      *testing.T
 	places Places
+	// picked is what the person picks, of both kinds.
 	picked string
 }
+
+// A desk is also a mock of the system's own file dialogs.
+func (d *desk) ChooseFolder(string) (string, bool) { return d.picked, d.picked != "" }
+
+func (d *desk) ChooseFile(_, _, _ string) (string, bool) { return d.picked, d.picked != "" }
 
 // starts is a Studio with folders of its own, never the person's.
 func starts(t *testing.T) *desk {
@@ -169,7 +179,7 @@ func starts(t *testing.T) *desk {
 
 func again(t *testing.T, places Places) *desk {
 	d := &desk{screens: &screens{}, t: t, places: places}
-	d.Studio = New(places, d.screens, func(string) (string, bool) { return d.picked, d.picked != "" })
+	d.Studio = New(places, d.screens, d)
 	d.screens.studio = d.Studio
 	t.Cleanup(d.Studio.Close)
 	d.do("boot", nil, nil)

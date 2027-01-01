@@ -99,7 +99,7 @@ wins.
 
 ```
 ┌ Cheese Cellar - Splat Studio ───────────────────────── native title bar ─ □ x ┐
-│ [Open] [Save] [▶ Run] [■ Stop] [✓ Test] [Format] [About]        (blue header)  │
+│ [Open] [Save] [Import] [▶ Run] [■ Stop] [✓ Test] [Format] [About] (blue header)│
 ├──────────────┬────────────────────────────────────────────────────────────────┤
 │ Files      ‹ │ [ game ] [ rat king • ]                              (tabs)    │
 │ (Game|Files) │  1  my name = "the rat king"                                   │
@@ -121,7 +121,8 @@ wins.
 - **No native menu bar** on Windows and Linux. A Mac always has one: it gets the
   smallest that works (see "Mac menu"). Everything a kid needs is inside the window.
 - **The header inside the window** has no logo and no name. Its buttons are on the
-  left, in this order: **Open, Save, Run, Stop, Test, Format, About**.
+  left, in this order: **Open, Save, Import, Run, Stop, Test,
+  Format, About**.
 - **The Files panel** on the left. It can be put away, as in the code-editor widget.
 - **The editor** with tabs above it. A tab with unsaved changes has a dot.
 - **The Terminal panel** under the editor, split from it by a bar that can be dragged
@@ -275,7 +276,7 @@ game view. The choice is remembered between starts, for the whole app.
 
 ### Game view
 
-Shows the parts of the game, not folders. Only scripts are shown.
+Shows the parts of the game, not folders. Only scripts and addons are shown.
 
 ```
 Game                     game.splatscript
@@ -291,6 +292,8 @@ Window                   window.splatscript        (only if the game has one)
     goblins              families/goblins.splatscript
 ▾ Helpers
     maths                maths.splatscript          (any other script)
+▾ Addons
+    my-hero              addons/my-hero/            (see "Addons")
 ```
 
 - One **New** button. It asks what to make, then for a name, and puts the file in the
@@ -300,7 +303,7 @@ Window                   window.splatscript        (only if the game has one)
   - **Family** → `families/<name>.splatscript`
   - **Helper script** → `<name>.splatscript` at the root
   - **Hero**, **Window** → only offered when the game has none
-- Empty groups (Families, Helpers) are not shown.
+- Empty groups (Families, Helpers, Addons) are not shown.
 - **Proposed:** game view has no Rename and no Delete. Those are in file view.
 
 What each new script starts with (**Tried:** all pass `splat check` and
@@ -379,6 +382,26 @@ tab, shows a menu with **Test**. It tests only that script.
   (which it can compute from `items` and `open`). Tabs the same way with
   `[role="tab"]`. Moving `Menu`, `Dialog` and `onMenu` into the library is a good
   follow-up, and is Sean's call.
+
+## Addons
+
+**Decided:** an addon that Splat Labs exported, a `.addon` file, gets in the open game
+in two ways: the **Import** button, which opens the system's file dialog, and dropping
+the file on the Files panel. The rest of this section is how it is built.
+
+- It goes in `addons/<name>/`, by the same code as `splat import` (`internal/addon`).
+  A bad one isn't imported, and the bar over the editor says why.
+- The whole Files panel takes a drop, and is outlined while a file is over it. Several
+  files are imported one after another. A drop anywhere else does nothing.
+- When the game has an addon of that name, a box asks: **Replace it**, **Keep both**
+  (the new one is `my-hero-2`) or **Cancel**. One that is replaced goes to the trash.
+- Afterwards the Files panel opens if it was put away, the addon's row is picked, and a
+  line over the panel's buttons says where it went.
+- Import is off while no game is open.
+- **On Linux the web view doesn't give a page the files that are dropped on it**, since
+  the fix for CVE-2025-13947 (WebKitGTK 2.50.3). So Go reads them from GTK 4
+  (`internal/window/drop_linux.go`), and the page asks for their names with
+  `addons.dropped`. With GTK 3 there is no such way, and the page says to press Import.
 
 ## Save, and unsaved work
 
@@ -724,8 +747,8 @@ unasked.
   size. Before the first render: `config.autoAddCss = false`, and import
   `@fortawesome/fontawesome-svg-core/styles.css` into the bundle.
 - The page also: cancels `dragover` and `drop` on the window (a dropped file must
-  not make the web view leave the page); ignores F5/Ctrl+R/Cmd+R as "reload" (F5 is
-  Run); and must come back whole if it is reloaded anyway, because it asks Go for
+  not make the web view leave the page; only the Files panel takes one); ignores
+  F5/Ctrl+R/Cmd+R as "reload" (F5 is Run); and must come back whole if it is reloaded anyway, because it asks Go for
   everything at start (`boot`) and keeps no state of its own that Go doesn't have.
 
 ### The bridge between the page and Go
@@ -750,6 +773,11 @@ Calls of the main window:
 | `games.new`      | `{name}`                                  | the game, opened                                                                                          |
 | `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                      |
 | `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                      |
+| `addons.choose`  |                                           | `{folder, name, warnings?}`, `{taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.       |
+| `addons.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                            |
+| `addons.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                               |
+| `addons.take`    | `{game, at}`                              | as `addons.choose`, for one of those, by its place in the list                                            |
+| `addons.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon that waits because its name was `taken`                                           |
 | `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`; `more`: the list was cut |
 | `files.read`     | `{path}`                                  | `{text, version}`                                                                                         |
 | `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                         |
@@ -781,10 +809,12 @@ end, and `{is:"answer", text}` for each answer. The answer window gets only the 
 
 Rules for every call in `calls.go`:
 
-- No game open → every `files.*`, `session.*`, `run.*` and `test.*` call fails.
+- No game open → every `files.*`, `addons.*`, `session.*`, `run.*` and `test.*` call
+  fails, but `addons.dropped`.
 - A `path` is relative to the open game, with `/` between parts. It never names
   another game. Go never takes a folder path from the page: a game is named by its
-  name, and the folder for "Add a game" comes from Go's own dialog.
+  name, and the folder for "Add a game" comes from Go's own dialog. So does an addon's
+  file, and the page gets no more than the names of files that were dropped.
 - `version` is the SHA-256 of the file's bytes on disk, in hex. `files.write` with a
   `version` that isn't the disk's fails with `conflict`. Without one it overwrites.
 - Unknown call names and payloads that don't parse fail. Don't panic on any input.
@@ -874,6 +904,7 @@ draw correctly from `app://` under the policy above.
 | `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
+| `addon-dialog.tsx`       | what to do with an addon whose name the game has                        | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
 | `play.tsx`               | the play window and the answer window                                   | the real app    |
 
@@ -910,7 +941,8 @@ draw correctly from `app://` under the policy above.
 
 Short, plain, and the same word for the same thing every time.
 
-- Buttons: Open, Save, Run, Stop, Test, Format, About, New, Send, Clear, Play again.
+- Buttons: Open, Save, Import, Run, Stop, Test, Format, About, New, Send, Clear, Play
+  again.
 - Never "project", "directory", "workspace", "process", "stdin". Say "game",
   "folder", "file", "script".
 - First start: "Make a new game, or open one you have." with **New game** and
@@ -1135,6 +1167,8 @@ Nobody has run Studio on either. Whoever does should check, and write down:
     about the web view's folder (they use different folders: `%APPDATA%\splat-studio.exe-schemes`
     and `%APPDATA%\splat-studio.exe`).
 11. Windows: the web view asks for WebView2. Say what a computer without it shows.
+12. Import an addon with the button, and drop one on the Files panel. The panel is
+    outlined while the file is over it. Drop one on the editor: nothing happens.
 
 ## Traps
 

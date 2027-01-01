@@ -58,6 +58,11 @@ const WINDOW = "window";
 const LEVELS = "levels";
 const LEVEL = "level";
 const FAMILIES = "families";
+/**
+ * The addons of the game, each a folder. Their scripts are written for the
+ * game that the addon is for, so they are none of this game's.
+ */
+const ADDONS = "addons";
 
 /**
  * IDs that mean something already, in every script: the terminal's own, and
@@ -81,11 +86,14 @@ const idOf = (name: string) => cleanScriptId(name.replace(/[-_]/g, " "));
 const byName = (one: { id: string }, other: { id: string }) =>
   scriptIdKey(one.id) < scriptIdKey(other.id) ? -1 : 1;
 
+/** Whether a file is an addon's, by its path in the game's folder. */
+export const isInAddons = (path: string) => path.startsWith(`${ADDONS}/`);
+
 export function planFolder({ scripts: found, folders }: Folder): Plan {
   // Whoever lists the folder may do it in any order.
-  const scripts = [...found].sort((one, other) =>
-    one.name < other.name ? -1 : 1,
-  );
+  const scripts = found
+    .filter(({ name }) => !isInAddons(name))
+    .sort((one, other) => (one.name < other.name ? -1 : 1));
   const problems: Problem[] = [];
   const wrong = (
     path: string,

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/splatlabsgames/cli/internal/addon"
 	"github.com/splatlabsgames/cli/internal/cli"
 	"github.com/splatlabsgames/cli/internal/files"
 )
@@ -20,8 +21,7 @@ type Studio struct {
 	kept    keeper
 	screens Screens
 	stage   *stage
-	// choose asks the person for a folder.
-	choose func(title string) (path string, ok bool)
+	chooser Chooser
 
 	// lock is for what follows. A game that is stopped or told things has a
 	// lock of its own.
@@ -29,11 +29,24 @@ type Studio struct {
 	settings Settings
 	games    *files.Games
 	game     *files.Game
+	// held is an addon for the open game, which has one of that name. The
+	// person is asked what to do.
+	held *addon.Checked
+	// dropped are the files that were last dropped, where the page only gets
+	// their names.
+	dropped []string
 }
 
-// New gets it ready. choose may take as long as the person does.
-func New(places Places, screens Screens, choose func(title string) (string, bool)) *Studio {
-	s := &Studio{places: places, kept: keeper{places.Config}, screens: screens, stage: newStage(screens), choose: choose}
+// Chooser asks the person for something on their computer. It may take as long
+// as the person does. Not ok: they picked nothing.
+type Chooser interface {
+	ChooseFolder(title string) (path string, ok bool)
+	ChooseFile(title, kind, ending string) (path string, ok bool)
+}
+
+// New gets it ready.
+func New(places Places, screens Screens, chooser Chooser) *Studio {
+	s := &Studio{places: places, kept: keeper{places.Config}, screens: screens, stage: newStage(screens), chooser: chooser}
 	s.settings = s.kept.settings()
 	return s
 }
@@ -119,6 +132,11 @@ func init() {
 		"games.new":      with(func(s *Studio, given oneName) (any, error) { return s.newGame(given.Name) }),
 		"games.open":     with(func(s *Studio, given oneName) (any, error) { return s.open(given.Name) }),
 		"games.add":      with(func(s *Studio, _ nothing) (any, error) { return s.add() }),
+		"addons.choose":  with(func(s *Studio, _ nothing) (any, error) { return s.chooseAddon() }),
+		"addons.drop":    with((*Studio).dropAddon),
+		"addons.dropped": with(func(s *Studio, _ nothing) (any, error) { return s.droppedAddons(), nil }),
+		"addons.take":    with((*Studio).takeAddon),
+		"addons.settle":  inGame((*Studio).settleAddon),
 		"settings.set":   with((*Studio).set),
 		"run.stop":       with(func(s *Studio, _ nothing) (any, error) { s.stage.stop(); return nil, nil }),
 		"run.showAnswer": with(func(s *Studio, _ nothing) (any, error) { return nil, s.stage.showAnswer() }),
@@ -334,7 +352,7 @@ func (s *Studio) open(name string) (any, error) {
 	if s.game != nil {
 		s.game.Close()
 	}
-	s.game = next
+	s.game, s.held = next, nil
 	s.settings.LastGame = name
 	// (When this fails, it only isn't opened by itself the next time.)
 	s.kept.keepSettings(s.settings)
@@ -364,7 +382,7 @@ func (s *Studio) add() (any, error) {
 		return nil, err
 	}
 	// Nothing is locked while the person looks for it.
-	folder, ok := s.choose("Pick the folder of a game")
+	folder, ok := s.chooser.ChooseFolder("Pick the folder of a game")
 	if !ok {
 		return map[string]bool{"cancelled": true}, nil
 	}

@@ -34,10 +34,11 @@ splat test my-game              Runs the tests in every script of a folder
 splat test maths.splatscript    Runs the tests in one script
 splat words                     Lists the words for a terminal and a game
 splat format my-game            Formats every script in a folder
+splat import hero.addon         Puts an addon from Splat Labs in the game
 ```
 
 Without a name, `run` and `check` use the game in the folder you are in, and
-`test` and `format` do every script in it.
+`test` and `format` do every script in it. `import` always uses that game.
 
 ## A game
 
@@ -904,6 +905,26 @@ again, and one that was written with Windows line endings keeps them.
 
 `--check` ends with code 1 when a script isn't formatted, which suits a test that
 runs by itself.
+
+## Addons
+
+```bash
+splat import hero.addon             Puts the addon in the game you are in
+splat import hero.addon --replace   Puts it in the place of the one that is there
+```
+
+Splat Labs can export an addon, like a hero you drew, as a file that ends with
+`.addon`. `import` puts it in the game of the folder you are in, or of the nearest
+folder above that has one. The addon gets a folder of its own, like `addons/hero`,
+with its `addon.json` and its pictures, sounds and scripts.
+
+The addon is checked first. When something is wrong with it, `import` says what, ends
+with code 1, and writes nothing. So it does when the game has an addon of that name,
+unless you add `--replace`, and then the old one is gone.
+
+**Scripts can't use addons yet.** They are in the game for when they can. Until then,
+nothing in `addons` is part of the game: a character's script there has words that
+only Splat Labs knows, so `run`, `check`, `test` and `format` leave it out.
 
 ## What the command writes
 

@@ -77,6 +77,28 @@ test("game view has the parts of the game", () => {
   assert.equal(windowPath(planOf(entries("game.splatscript"))), undefined);
 });
 
+test("game view has the addons, and none of their scripts", () => {
+  const some = entries(
+    "addons",
+    "addons/baker",
+    "addons/baker/addon.json",
+    "addons/baker/baker.splatscript",
+    "addons/baker/stand.png",
+    "addons/empty",
+    "addons/loose.splatscript",
+    "addons/my-hero",
+    "addons/my-hero/addon.json",
+    "game.splatscript",
+  );
+  const rows = gameRows(planOf(some), some);
+  assert.deepEqual(words(rows), ["Game", "Addons", " baker", " my-hero"]);
+  assert.deepEqual(planOf(some).problems, []);
+  assert.deepEqual(around(rows, "addons/my-hero"), ["?addons"]);
+  const { kind, items } = rows[1]!.items![1]!;
+  assert.deepEqual([kind, items], ["addon", undefined]);
+  assert.ok(openAtFirst(planOf(some), some).has("?addons"));
+});
+
 test("file view has the folders first, in the game's own", () => {
   const rows = fileRows("My game", all);
   assert.deepEqual(words(rows), [

@@ -1,10 +1,18 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+} from "react";
 import {
   faChevronLeft,
   faFile,
   faFileLines,
   faFolderTree,
   faImage,
+  faPuzzlePiece,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button, Tree, type TreeItem } from "@splatlabsgames/ui";
@@ -44,6 +52,15 @@ const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const inside = (folder: string, name: string) =>
   folder ? `${folder}/${name}` : name;
 
+const ICONS = {
+  addon: faPuzzlePiece,
+  picture: faImage,
+  text: faFile,
+  script: faFileLines,
+  // (The tree draws a folder with things in it itself.)
+  folder: faFileLines,
+};
+
 const items = (
   rows: readonly Row[],
   unsaved: ReadonlySet<string>,
@@ -51,12 +68,7 @@ const items = (
   rows.map((row) => ({
     id: row.id,
     name: unsaved.has(row.id) ? `${row.name} •` : row.name,
-    icon:
-      row.kind === "picture"
-        ? faImage
-        : row.kind === "text"
-          ? faFile
-          : faFileLines,
+    icon: ICONS[row.kind],
     items: row.items && items(row.items, unsaved),
   }));
 
@@ -92,6 +104,7 @@ export function FilesPanel({
   picked,
   open,
   unsaved,
+  said,
   changes,
   onView,
   onShut,
@@ -100,6 +113,7 @@ export function FilesPanel({
   onOpen,
   onNew,
   onMenu,
+  onDropped,
   testItem,
 }: {
   game: string;
@@ -114,6 +128,8 @@ export function FilesPanel({
   /** The ids of the folders and groups that are open. */
   open: ReadonlySet<string>;
   unsaved: ReadonlySet<string>;
+  /** What was just done here, or "". */
+  said: string;
   changes: Changes;
   onView: (view: Settings["view"]) => void;
   onShut: (isShut: boolean) => void;
@@ -124,6 +140,8 @@ export function FilesPanel({
   /** Something new for the game is wanted, in game view. */
   onNew: () => void;
   onMenu: (menu: MenuAt) => void;
+  /** Files were dropped here. There are none where the page doesn't get them. */
+  onDropped: (files: File[]) => void;
   /** What tests a script, for its menu. */
   testItem: (path: string) => MenuItem;
 }) {
@@ -132,6 +150,8 @@ export function FilesPanel({
   /** The path whose Delete button was pressed once. */
   const [asking, setAsking] = useState<string | null>(null);
   const [refused, setRefused] = useState("");
+  /** How many parts of the panel a dragged file is in, one in another. */
+  const [over, setOver] = useState(0);
   const treeRef = useRef<HTMLDivElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
   const hideRef = useRef<HTMLButtonElement>(null);
@@ -244,6 +264,30 @@ export function FilesPanel({
     onMenu({ ...menuPlace(event, row), label: name, items: menu });
   };
 
+  // (On Linux the web view doesn't say that they are files.)
+  const isFile = ({ dataTransfer: { types } }: DragEvent) =>
+    types.includes("Files") || types.includes("text/uri-list");
+  const dropping = {
+    onDragEnter: (event: DragEvent) => {
+      if (isFile(event)) setOver((now) => now + 1);
+    },
+    onDragLeave: (event: DragEvent) => {
+      if (isFile(event)) setOver((now) => Math.max(0, now - 1));
+    },
+    onDragOver: (event: DragEvent) => {
+      if (!isFile(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    },
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      setOver(0);
+      if (!isFile(event)) return;
+      setRefused("");
+      onDropped([...event.dataTransfer.files]);
+    },
+  };
+
   const count = entry
     ? entries.filter(
         ({ path, kind }) =>
@@ -270,7 +314,12 @@ export function FilesPanel({
       </div>
     );
   return (
-    <section className="splat-drawer splat-studio-files" aria-label="Files">
+    <section
+      className="splat-drawer splat-studio-files"
+      aria-label="Files"
+      data-over={over > 0 ? "" : undefined}
+      {...dropping}
+    >
       <header className="splat-drawer-header">
         <button
           ref={hideRef}
@@ -342,6 +391,7 @@ export function FilesPanel({
                 : `This deletes "${nameOf(entry.path)}".`}
             </p>
           ) : null}
+          {said ? <p>{said}</p> : null}
           {refused ? <p className="splat-studio-bad">{refused}</p> : null}
           {problems.map(({ message }, at) => (
             <p key={at} className="splat-studio-bad">

@@ -2,7 +2,7 @@
  * The rows of the Files panel, in its two views. What a script is for comes
  * from the same code that reads a game's folder to play it.
  */
-import { planFolder, type Plan } from "../../host/src/folder";
+import { isInAddons, planFolder, type Plan } from "../../host/src/folder";
 import type { Entry, Kind } from "./backend";
 
 export const ENDING = ".splatscript";
@@ -11,7 +11,7 @@ export type Row = {
   /** A file's or folder's path. A group of game view has a "?" in front. */
   id: string;
   name: string;
-  kind: Kind;
+  kind: Kind | "addon";
   items?: Row[];
 };
 
@@ -20,6 +20,7 @@ export const TOP = "/";
 const LEVELS = "?levels";
 const FAMILIES = "?families";
 const HELPERS = "?helpers";
+const ADDONS = "?addons";
 const LOST = "?lost";
 
 /** Whether a row is a file or a folder that is there, and not a group. */
@@ -82,10 +83,20 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
       "Helpers",
       [...libraries.keys()].map((name) => script(name, name)),
     ),
+    ...group(
+      ADDONS,
+      "Addons",
+      addonsIn(entries).map((id): Row => ({
+        id,
+        name: id.slice(id.indexOf("/") + 1),
+        kind: "addon",
+      })),
+    ),
   ];
   // Without this, a script in a wrong place would only be gone.
   const lost = entries.filter(
-    ({ path, kind }) => kind === "script" && !shown.has(path),
+    ({ path, kind }) =>
+      kind === "script" && !shown.has(path) && !isInAddons(path),
   );
   return [
     ...rows,
@@ -96,6 +107,13 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
     ),
   ];
 }
+
+/** The folders of the game's addons: those with an addon.json. */
+const addonsIn = (entries: readonly Entry[]) =>
+  entries.flatMap(({ path }) => {
+    const [, folder] = /^(addons\/[^/]+)\/addon\.json$/.exec(path) ?? [];
+    return folder ? [folder] : [];
+  });
 
 /** A level's folder. Its name isn't its ID: that has no "-" in it. */
 function levelFolder(level: Plan["levels"][number], entries: readonly Entry[]) {
@@ -176,6 +194,7 @@ export function openAtFirst(plan: Plan, entries: readonly Entry[]) {
     LEVELS,
     FAMILIES,
     HELPERS,
+    ADDONS,
     LOST,
     "levels",
     "families",

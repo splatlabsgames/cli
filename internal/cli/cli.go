@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/splatlabsgames/cli/internal/addon"
 	"github.com/splatlabsgames/cli/internal/check"
 	"github.com/splatlabsgames/cli/internal/engine"
 	"github.com/splatlabsgames/cli/internal/files"
@@ -39,11 +40,13 @@ const help = `splat runs games written in Splat Script.
   splat words                     Lists the words for a terminal and a game
   splat format my-game            Formats every script in a folder
   splat format hello.splatscript  Formats one script
+  splat import hero.addon         Puts an addon from Splat Labs in the game
   splat help                      Shows this
   splat version                   Shows which version this is
 
 Without a name, run and check use the game in the folder you are in, and
 test and format do every script in that folder and the folders in it.
+import always uses the game you are in, and makes a folder in its addons.
 
 Options for run, check and test:
   --disable files,exit    Turns parts of the language off. A script that uses
@@ -63,6 +66,8 @@ Options for run:
   --no-window             Plays a game that has a window without opening it
 Options for format:
   --check                 Changes nothing: says which scripts aren't formatted
+Options for import:
+  --replace               Puts it in the place of the one with the same name
 
 Learn the language at https://splatscript.com
 `
@@ -87,8 +92,31 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		out.Out("splat " + Version + "\n")
 		return fine
 	}
+	if asked.command != "import" && asked.replace {
+		return wrong("--replace is only for import.")
+	}
 	switch asked.command {
 	case "run", "check", "test", "words":
+	case "import":
+		switch {
+		case asked.onlyRun != "":
+			return wrong("%s is only for run.", asked.onlyRun)
+		case asked.runOrTest != "":
+			return wrong("%s is only for run and test.", asked.runOrTest)
+		case asked.onlyTest != "":
+			return wrong("%s is only for test.", asked.onlyTest)
+		case asked.json:
+			return wrong("--json is only for run, test and words.")
+		case asked.disable != nil:
+			return wrong("--disable is only for run, check and test.")
+		case asked.check:
+			return wrong("--check is only for format.")
+		case len(asked.paths) == 0:
+			return wrong("import needs the name of an addon's file, like hero%s.", files.AddonEnding)
+		case len(asked.paths) > 1:
+			return wrong("Only one addon can be named, and here are %d. Put quotes around a name with spaces in it.", len(asked.paths))
+		}
+		return addon.Import(out, asked.paths[0], asked.replace)
 	case "format":
 		if asked.onlyRun != "" {
 			return wrong("%s is only for run.", asked.onlyRun)
@@ -191,7 +219,9 @@ type request struct {
 	// noWindow plays a game that has a window without opening it.
 	noWindow bool
 	// check is format's: say what it would change, and change nothing.
-	check         bool
+	check bool
+	// replace is import's: put the addon in the place of the old one.
+	replace       bool
 	level         string
 	help, version bool
 	// line is where the one test to run begins. 0 is every test.
@@ -238,6 +268,8 @@ func parse(args []string) (request, error) {
 			asked.version = true
 		case "--check":
 			asked.check = true
+		case "--replace":
+			asked.replace = true
 		case "--new":
 			asked.begin, asked.onlyRun = true, name
 		case "--debug":

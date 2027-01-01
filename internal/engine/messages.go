@@ -244,6 +244,13 @@ type Ask struct {
 	Wrong  string `json:"wrong"`
 }
 
+// Addon is an addon that was checked: its name, for people, and the files
+// beside its addon.json that it names.
+type Addon struct {
+	Name  string   `json:"name"`
+	Files []string `json:"files"`
+}
+
 // What an Answer is.
 const (
 	Need    = "need"
@@ -255,7 +262,9 @@ const (
 	// formatted is a script's file laid out the standard way.
 	formatted = "formatted"
 	// words are the ones this command adds to the language.
-	words  = "words"
+	words = "words"
+	// addon is an addon that was checked.
+	addon  = "addon"
 	failed = "failed"
 )
 
@@ -300,6 +309,8 @@ type Answer struct {
 	Text string `json:"text"`
 	// Source is a script's file as it should be written, for Format.
 	Source string `json:"source"`
+	// Addon is one that can be used, for Addon. Nil: the Problems say why not.
+	Addon *Addon `json:"addon"`
 	// Vocabulary is JSON, for Words.
 	Vocabulary string `json:"vocabulary"`
 	Why        string `json:"why"`

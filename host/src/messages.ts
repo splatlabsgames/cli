@@ -116,6 +116,21 @@ export type FormatRequest = { do: "format"; source: string };
 /** Asks for the words this command adds to the language, as data. */
 export type WordsRequest = { do: "words" };
 
+/**
+ * Asks what is wrong with an addon, and which files it names. It is the one
+ * request whose answer is a promise (main.ts).
+ */
+export type AddonRequest = {
+  do: "addon";
+  /** What is in its addon.json. */
+  text: string;
+  /**
+   * The files beside it, by name, in base64: all of a script, and of any
+   * other only the start, which says what it is and how big a picture is.
+   */
+  files: Readonly<Record<string, string>>;
+};
+
 export type Request =
   StartRequest | GoOnRequest | KeepRequest | FormatRequest | WordsRequest;
 
@@ -352,6 +367,13 @@ export type Formatted = { is: "formatted"; source: string };
  * not in it.
  */
 export type WordList = { is: "words"; vocabulary: string };
+/** An addon that was checked. A problem's `path` is where in addon.json. */
+export type AddonRead = {
+  is: "addon";
+  problems: Problem[];
+  /** Absent: it can't be used, and the problems say why. */
+  addon?: { name: string; files: string[] };
+};
 /** Something went wrong in here, not in the script. */
 export type Failed = { is: "failed"; why: string };
 
@@ -364,4 +386,5 @@ export type Response =
   | Changed
   | Formatted
   | WordList
+  | AddonRead
   | Failed;

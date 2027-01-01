@@ -21,6 +21,9 @@ const (
 // Screens are the windows, as far as a game needs them. None of these waits
 // for anything: they are called while the stage is locked.
 type Screens interface {
+	// Dropped gives the files that were just dropped on the main window, where
+	// its page isn't given them. It may wait a little.
+	Dropped() []string
 	// Title is what the top of the main window says.
 	Title(string)
 	// Send gives the main window's page some events, and SendPlay the play

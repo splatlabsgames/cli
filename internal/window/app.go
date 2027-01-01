@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/crgimenes/glaze"
@@ -40,6 +41,9 @@ type Page struct {
 	// function runs on a goroutine of its own, and may take its time. Its
 	// values come as JSON.
 	Calls map[string]any
+	// TakesFiles: files can be dropped on it. Where the web view doesn't give
+	// them to the page, Dropped has them.
+	TakesFiles bool
 	// Closed is for when the person closes it, and runs on the window's own
 	// thread. The window is gone by then.
 	Closed func()
@@ -53,6 +57,8 @@ type View struct {
 	// thread, and so is gone, which says that the web view is no more.
 	view glaze.WebView
 	gone bool
+	// dropped gives the files that were dropped, if it takes any.
+	dropped func() []string
 }
 
 // Scheme is what the addresses of an App's pages begin with.
@@ -141,6 +147,16 @@ func (a *App) ChooseFolder(title string) (path string, ok bool) {
 	return path, err == nil && path != ""
 }
 
+// ChooseFile is ChooseFolder, for a file whose name has this ending. kind says
+// what such a file is. The person may still pick another one.
+func (a *App) ChooseFile(title, kind, ending string) (path string, ok bool) {
+	path, err := a.main.view.OpenFile(glaze.FileDialogOptions{
+		Title:   title,
+		Filters: []glaze.FileFilter{{Name: kind, Extensions: []string{strings.TrimPrefix(ending, ".")}}},
+	})
+	return path, err == nil && path != ""
+}
+
 // make makes the window, on its own thread.
 func (v *View) make() error {
 	if v.gone {
@@ -160,6 +176,9 @@ func (v *View) make() error {
 	}
 	v.view = view
 	passMenuKeys(view)
+	if v.page.TakesFiles {
+		v.dropped = takeFiles(view)
+	}
 	view.SetTitle(v.page.Title)
 	if v.page.LeastWide > 0 {
 		view.SetSize(v.page.LeastWide, v.page.LeastHigh, glaze.HintMin)
@@ -253,6 +272,16 @@ func (v *View) Raise() { v.with(func(view glaze.WebView) { view.Raise() }) }
 
 // Name changes what the top of the window says, from any goroutine.
 func (v *View) Name(title string) { v.with(func(view glaze.WebView) { view.SetTitle(title) }) }
+
+// Dropped gives the files that were just dropped on the window, for when its
+// page only knows that there were some. It may wait a little, so it isn't for
+// the windows' own thread. Each drop is given once.
+func (v *View) Dropped() []string {
+	if v.dropped == nil {
+		return nil
+	}
+	return v.dropped()
+}
 
 // Tell calls a function of the page with a value, from any goroutine. The
 // value goes as JSON, which is data to the page whatever a script wrote. The

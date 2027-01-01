@@ -145,6 +145,18 @@ func (e *Engine) Words() (string, error) {
 	return answer.Vocabulary, err
 }
 
+// Addon checks an addon: the text of its addon.json, and the files beside it
+// by name, of which only the start is needed for all but scripts. The Path of
+// a problem is where in addon.json it is. The addon is nil when it can't be
+// used.
+func (e *Engine) Addon(text string, files map[string][]byte) (*Addon, []Problem, error) {
+	answer, err := e.ask(addonRequest{Do: "addon", Text: text, Files: files})
+	if err == nil && answer.Is != addon {
+		err = fmt.Errorf("the engine said something odd: %q", answer.Is)
+	}
+	return answer.Addon, answer.Problems, err
+}
+
 type startRequest struct {
 	Do string `json:"do"`
 	Start
@@ -170,6 +182,12 @@ type wordsRequest struct {
 	Do string `json:"do"`
 }
 
+type addonRequest struct {
+	Do    string            `json:"do"`
+	Text  string            `json:"text"`
+	Files map[string][]byte `json:"files"`
+}
+
 type formatRequest struct {
 	Do     string `json:"do"`
 	Source string `json:"source"`
@@ -186,6 +204,11 @@ func (e *Engine) ask(request any) (Answer, error) {
 	back, err := e.global.InvokeJS("splatscript", given)
 	if err != nil {
 		return answer, plain(err)
+	}
+	if back.IsPromise() {
+		if back, err = back.Await(); err != nil {
+			return answer, plain(err)
+		}
 	}
 	defer back.Free()
 	if err := json.Unmarshal([]byte(back.String()), &answer); err != nil {

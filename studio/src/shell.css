@@ -18,9 +18,15 @@
 }
 
 /* All the buttons fit in one row of the smallest window. */
-@media (max-width: 759px) {
+@media (max-width: 859px) {
+  .splat-studio > .splat-frame-header .splat-frame-tools {
+    gap: 6px;
+  }
+
   .splat-studio > .splat-frame-header .splat-button {
-    padding: 0 11px;
+    gap: 5px;
+    padding: 0 8px;
+    font-size: 14px;
   }
 }
 
@@ -52,6 +58,12 @@
   width: 300px;
   min-height: 0;
   flex-direction: column;
+}
+
+/* A file is held over it, and can be dropped. */
+.splat-studio-files[data-over] {
+  outline: 4px dashed var(--splat-focus);
+  outline-offset: -2px;
 }
 
 /* It shuts to the left, and its arrow says so. */

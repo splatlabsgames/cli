@@ -63,6 +63,10 @@ func openAll(path string) (*Folder, []string, error) {
 		if entries++; entries > mostEntries {
 			return fmt.Errorf("there are more than %d files in %s. Is it the folder you meant?", mostEntries, folder.shownFolder())
 		}
+		// An addon's scripts stay as they were made.
+		if name == addons && entry.IsDir() && IsGame(path) {
+			return fs.SkipDir
+		}
 		if entry.Type().IsRegular() && strings.HasSuffix(name, Ending) {
 			names = append(names, strings.TrimSuffix(name, Ending))
 		}

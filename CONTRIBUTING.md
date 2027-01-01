@@ -65,7 +65,12 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **One package opens the files of a game:** `internal/files`. It decides which names a
   script may use, and writes only in `.save`. A script's own file is changed by `format`,
   with `Rewrite`, and by Splat Studio, through `internal/files/studio.go`, which checks
-  every path that the page sends.
+  every path that the page sends. An addon is unpacked and put in a game by
+  `internal/files/addon.go`.
+- **What an addon is isn't here either.** `host/src/addon.ts` asks
+  [`addon-format`](https://github.com/splatlabsgames/addon-format), which Splat Labs
+  writes addons with. `internal/addon` joins the two halves, for `splat import` and for
+  Splat Studio. The zip may come from anyone, so Go believes nothing in it.
 - **`splat` never has Studio in it.** `internal/studio` may import `internal/cli`, and
   nothing that `cmd/splat` uses may import `internal/studio`. `TestNotInTheCommand` looks.
 - **The formatter isn't here either.** It is the language's `format`, which Splat
@@ -84,6 +89,9 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   is shown on a page as text, never as HTML.
 - **On Linux the menu key goes around WebKit** in a program's own window
   (`keys_linux.go`). GTK 4 would open a menu of its own for it, over the page's.
+- **On Linux a page isn't told which files were dropped on it.** WebKitGTK keeps them
+  from every page since 2.50.3. So `drop_linux.go` reads them from GTK 4, and the page
+  only says that something was dropped.
 - **Only the window package may bring code for a network into the program**, or
   for starting other programs. The library that opens the window has both, unused.
   `TestNoNetwork` in `internal/cli` fails when it gets in by any other way.

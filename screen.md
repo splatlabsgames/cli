@@ -442,6 +442,17 @@ Every addon on Splat Labs already has an ID to use: 11 letters, digits, `_` and
 `-`. It only has to be shown, with a way to copy it. A button on the addon's
 page could hand over the whole small file.
 
+### How one gets in a game
+
+**Built (2026-12-31):** Splat Labs exports an addon as one `.addon` file: a zip of
+its folder. `splat import hero.addon` and the Import button in Splat Studio check
+it, and put it in `addons/hero`, every kind of addon. Only `addon.json` and the
+files it names are written. Nothing draws or plays one yet, and a file that only
+points at an address is refused, as nothing is downloaded.
+
+A game doesn't read the scripts in its `addons` folder. A character from Splat Labs
+has words that only Splat Labs knows.
+
 ### The file format
 
 **Decided (2026-12-30):** the addon specification

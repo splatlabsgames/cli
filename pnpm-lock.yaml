@@ -31,6 +31,9 @@ importers:
       "@lezer/highlight":
         specifier: 1.2.5
         version: 1.2.5
+      "@splatlabsgames/addon-format":
+        specifier: 0.1.0
+        version: 0.1.0
       "@splatlabsgames/codemirror-lang-splat-script":
         specifier: 0.1.0
         version: 0.1.0(@splatlabsgames/splat-script@0.16.0)
@@ -765,6 +768,13 @@ packages:
       {
         integrity: sha512-n8iosDOt6Ig1UhJ2AYqoIhHWh/isz0xpicHTzpKBeotdVsTEcxsSA/i3EVM7gQAj0rU27OLAxCjzlj15IWY7bg==,
       }
+
+  "@splatlabsgames/addon-format@0.1.0":
+    resolution:
+      {
+        integrity: sha512-MAbHyDJ/+QrqAytoL4m2BMU11mMLCUoQAUk1kkuIemsajCecGDrqKawGmwiY/yyCLa1hx/f6on+Aq6vmPSgPrw==,
+      }
+    engines: { node: ">=20" }
 
   "@splatlabsgames/codemirror-lang-splat-script@0.1.0":
     resolution:
@@ -2141,6 +2151,8 @@ snapshots:
     optional: true
 
   "@rolldown/pluginutils@1.0.0-rc.17": {}
+
+  "@splatlabsgames/addon-format@0.1.0": {}
 
   "@splatlabsgames/codemirror-lang-splat-script@0.1.0(@splatlabsgames/splat-script@0.16.0)":
     dependencies:

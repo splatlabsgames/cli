@@ -15,6 +15,7 @@ import {
   faAlignLeft,
   faCheck,
   faCircleInfo,
+  faFileImport,
   faFloppyDisk,
   faFolderOpen,
   faPlay,
@@ -24,14 +25,18 @@ import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { AboutDialog } from "./about-dialog";
+import { AddonDialog } from "./addon-dialog";
 import {
   backend,
   Refused,
   type Boot,
   type Entry,
   type Game,
+  type Imported,
   type Settings,
+  type Settle,
   type StudioEvent,
+  type Taken,
 } from "./backend";
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
@@ -93,6 +98,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   /** Something went wrong. */
   const [notice, setNotice] = useState("");
+  /** What became of the addons that were imported, for the Files panel. */
+  const [said, setSaid] = useState("");
+  const [isImporting, importingRef, changeImporting] = useLatest(false);
+  /** The game has an addon of that name, and the kid says what to do. */
+  const [asked, setAsked] = useState<
+    (Taken & { settle: (how: Settle) => void }) | null
+  >(null);
   /** Run, Test or Format was pressed, and nothing is told of it yet. */
   const [isStarting, setIsStarting] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -180,6 +192,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       setPicked(at.open);
       setTurned(openAtFirst(planOf(entries), entries));
       setNotice("");
+      setSaid("");
     },
     [changeGame, changeWork],
   );
@@ -410,6 +423,64 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     return why;
   };
 
+  /* ---- Addons ---- */
+
+  /** Imports addons, one after another. Each is how to hand one to Go. */
+  const importAll = async (all: ((game: string) => Promise<Imported>)[]) => {
+    const game = gameRef.current?.name;
+    if (game === undefined || importingRef.current) return;
+    changeImporting(() => true);
+    setNotice("");
+    setSaid("");
+    const done: string[] = [];
+    const wrong: string[] = [];
+    let last: string | undefined;
+    for (const one of all) {
+      try {
+        let got = await one(game);
+        if ("taken" in got) {
+          const { taken, free, name } = got;
+          const how = await new Promise<Settle>((settle) =>
+            setAsked({ taken, free, name, settle }),
+          );
+          setAsked(null);
+          got = await backend.settleAddon(how);
+        }
+        if (!("folder" in got)) continue;
+        last = got.folder;
+        done.push(
+          `Imported ${got.name} into ${got.folder}.`,
+          ...(got.warnings ?? []),
+        );
+      } catch (error) {
+        const why = wordsOf(error);
+        if (!wrong.includes(why)) wrong.push(why);
+      }
+    }
+    changeImporting(() => false);
+    if (wrong.length) setNotice(wrong.join(" "));
+    if (gameRef.current?.name !== game) return;
+    if (last !== undefined) {
+      await look();
+      set({ filesShut: false });
+      reveal(last);
+    }
+    setSaid(done.join(" "));
+  };
+  const importAddon = () => void importAll([backend.chooseAddon]);
+  const importDropped = async (files: File[]) => {
+    if (files.length)
+      return importAll(
+        files.map((file) => (game) => backend.dropAddon(game, file)),
+      );
+    const names = await backend.dropped().catch(() => []);
+    if (names.length)
+      return importAll(
+        names.map((name, at) => (game) => backend.takeAddon(game, name, at)),
+      );
+    setNotice("That can't be dropped here. Press Import, and pick the addon.");
+  };
+
   /* ---- Run, Stop, Test and Format ---- */
 
   const go = async (does: () => Promise<void>) => {
@@ -446,6 +517,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
 
   /* ---- Keys, and what the web view would do by itself ---- */
 
+  /** There is a box over the page. */
+  const isBoxed = dialog !== null || asked !== null;
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     onKey.current = (event) => {
@@ -456,7 +529,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       // The form has no undo of its own: the file's is in the code box.
       if (
         isDesign &&
-        dialog === null &&
+        !isBoxed &&
         isCommand &&
         !event.altKey &&
         (key === "z" || key === "y")
@@ -468,7 +541,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       }
       if (!isSave && !isLoad && key !== "f5") return;
       event.preventDefault();
-      if (dialog !== null || event.repeat || isLoad) return;
+      if (isBoxed || event.repeat || isLoad) return;
       if (isSave) saveOpen();
       else if (event.shiftKey) stop();
       else if (!isCommand) play();
@@ -568,6 +641,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             Save
           </FrameButton>
           <FrameButton
+            icon={faFileImport}
+            disabled={!game || isImporting}
+            title={noGame ?? "Import an addon from Splat Labs"}
+            onClick={importAddon}
+          >
+            Import
+          </FrameButton>
+          <FrameButton
             icon={faPlay}
             disabled={!game || (isGoing && !isAsking)}
             title={
@@ -620,6 +701,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             picked={picked}
             open={turned}
             unsaved={unsaved}
+            said={said}
             changes={changes}
             onView={(view) => set({ view })}
             onShut={(filesShut) => set({ filesShut })}
@@ -631,7 +713,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                 return next;
               })
             }
-            onPick={setPicked}
+            onPick={(id) => {
+              setPicked(id);
+              setSaid("");
+            }}
+            onDropped={(files) => void importDropped(files)}
             onOpen={(path) => {
               if (path === windowFile)
                 setWindowAs(view === "game" ? "design" : "code");
@@ -798,6 +884,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         </main>
       )}
 
+      {asked ? <AddonDialog asked={asked} onSettle={asked.settle} /> : null}
       {dialog === "about" ? (
         <AboutDialog
           name={boot.name}
