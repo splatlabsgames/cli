@@ -32,3 +32,25 @@ func TestDroppedOnce(t *testing.T) {
 		t.Errorf("the second time it gave %q", got)
 	}
 }
+
+func TestActionAfter(t *testing.T) {
+	const copied, moved, linked, asked = 1, 2, 4, 8
+	for _, one := range []uint32{0, copied, moved, linked, asked} {
+		if !isOneAction(one) {
+			t.Errorf("%d is one action", one)
+		}
+	}
+	for actions, want := range map[uint32]uint32{
+		copied | moved | linked:         copied,
+		copied | moved | linked | asked: copied,
+		moved | linked:                  linked,
+		moved | asked:                   0,
+	} {
+		if isOneAction(actions) {
+			t.Errorf("%d is more than one action", actions)
+		}
+		if got := actionAfter(actions); got != want {
+			t.Errorf("after %d it gave %d, and not %d", actions, got, want)
+		}
+	}
+}

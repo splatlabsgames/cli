@@ -30,6 +30,7 @@ import {
   TOP,
   type Row,
 } from "./game-tree";
+import { hasFiles } from "./drops";
 import type { MenuAt, MenuItem } from "./menu";
 import { fileName } from "./names";
 
@@ -272,9 +273,7 @@ export function FilesPanel({
     onMenu({ ...menuPlace(event, row), label: name, items: menu });
   };
 
-  // (On Linux the web view doesn't say that they are files.)
-  const isFile = ({ dataTransfer: { types } }: DragEvent) =>
-    types.includes("Files") || types.includes("text/uri-list");
+  const isFile = ({ dataTransfer: { types } }: DragEvent) => hasFiles(types);
   const dropping = {
     onDragEnter: (event: DragEvent) => {
       if (isFile(event)) setOver((now) => now + 1);

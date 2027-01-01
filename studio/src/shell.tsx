@@ -48,6 +48,7 @@ import {
   type StudioEvent,
   type Taken,
 } from "./backend";
+import { keepPage, refuseFiles } from "./drops";
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
@@ -835,7 +836,6 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     };
     const focus = () => void look();
     const blur = () => void keep();
-    const refuse = (event: Event) => event.preventDefault();
     const contextmenu = (event: Event) => {
       if (isOpened) event.stopPropagation();
       if (isOpened || !(event.target as Element).closest(OWN_MENU))
@@ -846,9 +846,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     addEventListener("focus", focus);
     addEventListener("blur", blur);
     addEventListener("pagehide", blur);
-    // A file that is dropped would take the page's place.
-    addEventListener("dragover", refuse);
-    addEventListener("drop", refuse);
+    // Only the Files panel takes a file that is dropped.
+    addEventListener("dragover", refuseFiles);
+    addEventListener("drop", keepPage);
     addEventListener("contextmenu", contextmenu, true);
     return () => {
       removeEventListener("keydown", key, true);
@@ -856,8 +856,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       removeEventListener("focus", focus);
       removeEventListener("blur", blur);
       removeEventListener("pagehide", blur);
-      removeEventListener("dragover", refuse);
-      removeEventListener("drop", refuse);
+      removeEventListener("dragover", refuseFiles);
+      removeEventListener("drop", keepPage);
       removeEventListener("contextmenu", contextmenu, true);
     };
   }, [keep, look]);

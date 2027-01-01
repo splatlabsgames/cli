@@ -106,6 +106,12 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **On Linux a page isn't told which files were dropped on it.** WebKitGTK keeps them
   from every page since 2.50.3. So `drop_linux.go` reads them from GTK 4, and the page
   only says that something was dropped.
+- **On Linux the program ends a drop that WebKit can't.** WebKitGTK ends a drop with
+  every action the other program offers, and GTK takes only one. Where several are
+  offered, as on X11, the drop never ended, and the other program left its picture of
+  what was dragged on the screen. `drop_linux.go` ends such a drop as a copy.
+- **A page refuses the files it doesn't take** (`studio/src/drops.ts`): on `dragover` it
+  sets `dropEffect` to `none`. Only cancelling the event would take them as moved.
 - **Only the window package may bring code for a network into the program**, or
   for starting other programs. The library that opens the window has both, unused.
   `TestNoNetwork` in `internal/cli` fails when it gets in by any other way.

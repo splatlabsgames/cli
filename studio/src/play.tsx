@@ -8,6 +8,7 @@ import { Button } from "@splatlabsgames/ui";
 import { createRoot } from "react-dom/client";
 
 import { playBackend, type PlayBoot, type StudioEvent } from "./backend";
+import { keepPage, refuseFiles } from "./drops";
 import "./page.css";
 import "./play.css";
 import { LongList } from "./long-list";
@@ -144,9 +145,8 @@ void playBackend.start(
   },
 );
 
-const refuse = (event: Event) => event.preventDefault();
-addEventListener("dragover", refuse);
-addEventListener("drop", refuse);
+addEventListener("dragover", refuseFiles);
+addEventListener("drop", keepPage);
 addEventListener("contextmenu", (event) => {
   if (!(event.target as Element).closest("input")) event.preventDefault();
 });
