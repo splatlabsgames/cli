@@ -35,6 +35,9 @@ type Studio struct {
 	// dropped are the files that were last dropped, where the page only gets
 	// their names.
 	dropped []string
+
+	// checking is held by the one check that goes on.
+	checking sync.Mutex
 }
 
 // Chooser asks the person for something on their computer. It may take as long
@@ -137,6 +140,7 @@ func init() {
 		"import.dropped": with(func(s *Studio, _ nothing) (any, error) { return s.droppedFiles(), nil }),
 		"import.take":    with((*Studio).takeImport),
 		"import.settle":  inGame((*Studio).settleImport),
+		"check.game":     with((*Studio).checkGame),
 		"settings.set":   with((*Studio).set),
 		"run.stop":       with(func(s *Studio, _ nothing) (any, error) { s.stage.stop(); return nil, nil }),
 		"run.showAnswer": with(func(s *Studio, _ nothing) (any, error) { return nil, s.stage.showAnswer() }),
@@ -408,6 +412,7 @@ func (s *Studio) set(given struct {
 	View          *string
 	FilesShut     *bool
 	TerminalShare *float64
+	BuildShare    *float64
 	SideWidth     *int
 	FilesWidth    *int
 }) (any, error) {
@@ -421,6 +426,9 @@ func (s *Studio) set(given struct {
 	}
 	if given.TerminalShare != nil {
 		s.settings.TerminalShare = *given.TerminalShare
+	}
+	if given.BuildShare != nil {
+		s.settings.BuildShare = *given.BuildShare
 	}
 	if given.SideWidth != nil {
 		s.settings.SideWidth = *given.SideWidth

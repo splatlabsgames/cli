@@ -40,11 +40,14 @@ import {
   type Entry,
   type Game,
   type Imported,
+  type Kind,
   type Settings,
   type Settle,
   type StudioEvent,
   type Taken,
 } from "./backend";
+import { Builder, UNKNOWN, type Build } from "./build";
+import { BuildPanel } from "./build-panel";
 import { keepPage, refuseFiles } from "./drops";
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
@@ -64,13 +67,14 @@ import {
   windowPath,
 } from "./game-tree";
 import { GamesDialog, type Wanted } from "./games-dialog";
-import { Handle, SideHandle } from "./handle";
+import { Handle, shared, SideHandle } from "./handle";
 import { LevelEditor, type Change } from "./level-editor";
 import { pictureWords } from "./map-pictures";
 import { Menu, type MenuAt } from "./menu";
 import { newPath, newText, placedText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
 import { familyOf, HERO_PLACED, placeOf } from "./placed";
+import type { LinkTo } from "./problem-row";
 import type { Setting } from "./settings";
 import { after, cleared, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
@@ -83,6 +87,9 @@ import type { Workspace } from "./workspace";
 /** Where the system's own menu has Cut, Copy and Paste. */
 const OWN_MENU = ".cm-content, input";
 const KEEP_AFTER = 250;
+
+/** The kinds of files that can be opened. */
+const LINKED: ReadonlySet<Kind> = new Set(["script", "text", "addon"]);
 
 /** What a script writes out for a setting, if it does. */
 const writtenIn = <Value,>(setting: Setting<Value> | undefined) =>
@@ -116,6 +123,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [game, gameRef, changeGame] = useLatest<Files | null>(null);
   const [work, workRef, changeWork] = useLatest<Workspace>(desk.EMPTY);
   const [terminal, terminalRef, changeTerminal] = useLatest<Terminal>(QUIET);
+  const [build, setBuild] = useState<Build>(UNKNOWN);
+  const builder = useRef<Builder>(null);
   const [settings, setSettings] = useState(boot.settings);
   const [dialog, setDialog] = useState<
     "open" | "new game" | "new" | "about" | null
@@ -159,7 +168,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const panelId = useId();
   const hintId = useId();
 
-  const { view, filesShut, terminalShare, sideWidth, filesWidth } = settings;
+  const { view, filesShut, terminalShare, buildShare, sideWidth, filesWidth } =
+    settings;
   /** How wide the boxes beside a map or a window's picture are. */
   const side = {
     width: sideWidth,
@@ -358,6 +368,24 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     timer.current = setTimeout(() => void keep(), KEEP_AFTER);
   }, [work, keep]);
 
+  /* ---- What is wrong with the game, as it is now ---- */
+
+  useEffect(() => {
+    const its = new Builder(backend.check, setBuild);
+    builder.current = its;
+    return () => its.stop();
+  }, []);
+  useEffect(() => {
+    builder.current!.changed(
+      game && {
+        game: game.name,
+        unsaved: desk.recoveryOf(work).unsaved ?? {},
+        // They are listed again after each thing that may have changed them.
+        files: game.entries,
+      },
+    );
+  }, [game, work]);
+
   /* ---- Opening a game ---- */
 
   const enter = useCallback(
@@ -468,18 +496,6 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     },
     [changeWork, reveal, workRef],
   );
-  const goTo = useCallback(
-    (path: string, line: number) => {
-      // A line is in the words, which a form or a map doesn't show.
-      const entries = gameRef.current?.entries ?? [];
-      const plan = planOf(entries);
-      if (path === windowPath(plan) || levelOfMap(plan, entries, path))
-        setShownAs("code");
-      void open(path, { line });
-    },
-    [gameRef, open],
-  );
-
   const list = useCallback(async () => {
     const { entries, more } = await backend.list();
     changeGame((now) => now && { ...now, entries, more });
@@ -642,32 +658,67 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   /* ---- A level's map ---- */
 
   /** Opens a file from the Files panel, as its view shows it. */
-  const openRow = async (path: string) => {
-    const entries = gameRef.current?.entries ?? [];
-    const plan = planOf(entries);
-    const isMap = levelOfMap(plan, entries, path) !== undefined;
-    if (isMap || path === windowPath(plan))
-      setShownAs(view === "game" ? "design" : "code");
-    const isThere =
-      entries.some((each) => each.path === path) ||
-      workRef.current.files.has(path);
-    if (isThere || !isMap) return open(path, {});
-    // A map that has no file yet is as big as the window. The file is made
-    // when the map is changed and saved.
-    const file = windowPath(plan)!;
-    const words =
-      workRef.current.files.get(file)?.text ??
-      (await backend.read(file).catch(() => null))?.text ??
-      "";
-    const window = WINDOW_SETTINGS.read(words);
-    const empty = emptyLevel(
-      writtenIn(window.columns) ?? USUAL_MODE.columns,
-      writtenIn(window.rows) ?? USUAL_MODE.rows,
-    );
-    changeWork((now) => desk.begun(now, path, levelText(empty)));
-    reveal(path);
-    setNotice("");
-  };
+  const openRow = useCallback(
+    async (path: string) => {
+      const entries = gameRef.current?.entries ?? [];
+      const plan = planOf(entries);
+      const isMap = levelOfMap(plan, entries, path) !== undefined;
+      if (isMap || path === windowPath(plan))
+        setShownAs(view === "game" ? "design" : "code");
+      const isThere =
+        entries.some((each) => each.path === path) ||
+        workRef.current.files.has(path);
+      if (isThere || !isMap) return open(path, {});
+      // A map that has no file yet is as big as the window. The file is made
+      // when the map is changed and saved.
+      const file = windowPath(plan)!;
+      const words =
+        workRef.current.files.get(file)?.text ??
+        (await backend.read(file).catch(() => null))?.text ??
+        "";
+      const window = WINDOW_SETTINGS.read(words);
+      const empty = emptyLevel(
+        writtenIn(window.columns) ?? USUAL_MODE.columns,
+        writtenIn(window.rows) ?? USUAL_MODE.rows,
+      );
+      changeWork((now) => desk.begun(now, path, levelText(empty)));
+      reveal(path);
+      setNotice("");
+    },
+    [changeWork, gameRef, open, reveal, view, workRef],
+  );
+  /** The files that aren't on the disk, or weren't: no list has them. */
+  const loose = [...work.files]
+    .filter(([, { isNew, saved }]) => isNew || saved === null)
+    .map(([path]) => path)
+    .join("\n");
+  /** What can be opened, of the files that the Terminal and Build name. */
+  const openable = useMemo(
+    () =>
+      new Set([
+        ...(game?.entries ?? [])
+          .filter(({ kind }) => LINKED.has(kind))
+          .map(({ path }) => path),
+        ...loose.split("\n"),
+      ]),
+    [game, loose],
+  );
+  const linkTo = useCallback<LinkTo>(
+    (path, line) => {
+      if (!openable.has(path)) return undefined;
+      return () => {
+        // With no line, it is the file that is meant, as in the Files panel.
+        if (line === undefined) return void openRow(path);
+        // A line is in the words, which a form or a map doesn't show.
+        const entries = gameRef.current?.entries ?? [];
+        const plan = planOf(entries);
+        if (path === windowPath(plan) || levelOfMap(plan, entries, path))
+          setShownAs("code");
+        void open(path, { line });
+      };
+    },
+    [gameRef, open, openable, openRow],
+  );
   const textNow = (path: string) =>
     workRef.current.files.get(path)?.text ?? besideRef.current.get(path)?.text;
   /** Puts other words in files, whether they are open or not. */
@@ -1080,7 +1131,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             <div
               className="splat-studio-split"
               style={{
-                gridTemplateRows: `minmax(80px, ${1 - terminalShare}fr) auto minmax(80px, ${terminalShare}fr)`,
+                gridTemplateRows: shared(terminalShare, "80px"),
               }}
             >
               <div
@@ -1202,12 +1253,31 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                 }
                 onDone={() => set({ terminalShare })}
               />
-              <TerminalPanel
-                terminal={terminal}
-                onClear={() => changeTerminal(cleared)}
-                onAnswer={() => void backend.showAnswer().catch(() => {})}
-                goTo={goTo}
-              />
+              <div
+                className="splat-studio-told"
+                style={{
+                  gridTemplateColumns: shared(buildShare, "min(165px, 45%)"),
+                }}
+              >
+                <TerminalPanel
+                  terminal={terminal}
+                  onClear={() => changeTerminal(cleared)}
+                  onAnswer={() => void backend.showAnswer().catch(() => {})}
+                  linkTo={linkTo}
+                />
+                <Handle
+                  label="Make Build wider or narrower"
+                  isBeside
+                  share={buildShare}
+                  least={0.15}
+                  most={0.85}
+                  onShare={(buildShare) =>
+                    setSettings((now) => ({ ...now, buildShare }))
+                  }
+                  onDone={() => set({ buildShare })}
+                />
+                <BuildPanel build={build} linkTo={linkTo} />
+              </div>
             </div>
           </div>
         </main>

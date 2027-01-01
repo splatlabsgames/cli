@@ -50,6 +50,9 @@ what was decided and why.
 - It plays and tests a game by starting itself with `--splat-child`, which is the
   `splat` command, and reads its `--json`. So a game that goes wrong can't take the
   editor with it, and the end of the pipe stops the game, also when Studio is killed.
+- It also checks the open game all the time, for its Build panel, with what isn't saved
+  yet (`internal/studio/check.go`, `studio/src/build.ts`). That is `splat check` in
+  Studio's own process, as nothing is run.
 
 To try it without touching your own games, give it two other folders.
 `SPLAT_STUDIO_DEBUG=1` turns the web view's inspector on:

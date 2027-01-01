@@ -153,6 +153,12 @@ func (f *Folder) maps(tooMany func(words string) error) (map[string]string, erro
 	return found, nil
 }
 
+// LevelOf gives the level's folder that a file is the level.json of.
+func LevelOf(name string) (folder string, ok bool) {
+	folder, ok = strings.CutSuffix(name, "/"+levelMap)
+	return folder, ok && path.Dir(folder) == levels
+}
+
 // isPictureName says whether a file's name ends as a picture's does.
 func isPictureName(name string) bool {
 	switch strings.ToLower(path.Ext(name)) {

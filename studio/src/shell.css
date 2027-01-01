@@ -281,6 +281,7 @@
 
 /* Between two things side by side. */
 .splat-studio-handle[aria-orientation="vertical"] {
+  width: var(--splat-studio-gap);
   height: auto;
   cursor: col-resize;
 }
@@ -294,7 +295,13 @@
   background: var(--splat-brand-edge);
 }
 
-/* ---- The Terminal ---- */
+/* ---- The Terminal, and Build on its right ---- */
+
+.splat-studio-told {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
 
 .splat-studio-terminal {
   display: flex;
@@ -308,6 +315,8 @@
 
 .splat-studio-terminal > header {
   display: flex;
+  /* It can be narrow, with Build beside it. */
+  flex-wrap: wrap;
   flex: none;
   align-items: center;
   gap: 8px;
@@ -326,6 +335,28 @@
   min-height: 30px;
   padding: 2px 12px;
   font-size: 14px;
+}
+
+.splat-studio-build > header {
+  /* As tall as the Terminal's, which has a button. */
+  min-height: 39px;
+  flex-wrap: nowrap;
+  padding-right: 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* It comes and goes, so the rest must not move for it. */
+.splat-studio-build > header .splat-studio-note {
+  min-width: 0;
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splat-studio-build .splat-studio-bad + .splat-studio-bad {
+  margin-top: 0.5em;
 }
 
 .splat-studio-log {

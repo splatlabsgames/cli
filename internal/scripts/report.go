@@ -13,10 +13,10 @@ import (
 // another program to read. Something new may be added to these, and nothing
 // taken away.
 
-// toldProblem is something wrong in a script, or in a game's folder. Lines
+// ToldProblem is something wrong in a script, or in a game's folder. Lines
 // and columns count from 1, and a file is written from the folder the person
 // is in.
-type toldProblem struct {
+type ToldProblem struct {
 	Is         string `json:"is"` // "problem"
 	File       string `json:"file"`
 	Line       int    `json:"line,omitempty"`
@@ -42,23 +42,28 @@ func Tell(out *screen.Screen, what any) {
 // Tell writes problems as Show does, each as an object.
 func (s *Script) Tell(out *screen.Screen, problems []engine.Problem) {
 	for _, problem := range problems {
-		told := toldProblem{
-			Is:         "problem",
-			Severity:   problem.Severity,
-			Code:       problem.Code,
-			Message:    problem.Message,
-			Suggestion: problem.Suggestion,
-		}
+		file := s.Shown(problem.Script)
 		if problem.Path != nil {
-			told.File = files.Short(s.ShownPath(*problem.Path))
-		} else {
-			told.File = files.Short(s.Shown(problem.Script))
+			file = s.ShownPath(*problem.Path)
 		}
-		if problem.Line > 0 {
-			told.Line = problem.Line
-			told.Column = problem.Start + 1
-			told.EndColumn = problem.End + 1
-		}
-		Tell(out, told)
+		Tell(out, Told(files.Short(file), problem))
 	}
+}
+
+// Told is a problem as it is told, in the file with this name.
+func Told(file string, problem engine.Problem) ToldProblem {
+	told := ToldProblem{
+		Is:         "problem",
+		File:       file,
+		Severity:   problem.Severity,
+		Code:       problem.Code,
+		Message:    problem.Message,
+		Suggestion: problem.Suggestion,
+	}
+	if problem.Line > 0 {
+		told.Line = problem.Line
+		told.Column = problem.Start + 1
+		told.EndColumn = problem.End + 1
+	}
+	return told
 }

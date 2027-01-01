@@ -29,6 +29,8 @@ export type Settings = {
   filesShut: boolean;
   /** The Terminal's part of the room, of 1. */
   terminalShare: number;
+  /** The Build panel's part of the room it has with the Terminal, of 1. */
+  buildShare: number;
   /** How wide the boxes beside a map or a window's picture are, in dots. */
   sideWidth: number;
   /** How wide the list of files is, in dots. */
@@ -143,6 +145,12 @@ export type Problem = {
   message: string;
   suggestion?: string;
 };
+
+/**
+ * What is wrong with the open game. The files are their paths in the game.
+ * With an error, it can't be checked at all.
+ */
+export type Checked = { problems: Problem[]; error?: string };
 
 export type Went = "passed" | "failed" | "unchecked" | "skipped";
 
@@ -332,6 +340,13 @@ export const backend = {
     inTurn(() => call("session.keep", { game, ...recovery })),
   set: (settings: Partial<Settings>) =>
     inTurn(() => call("settings.set", settings)),
+  /**
+   * Finds what is wrong with the game, with what isn't saved in place of what
+   * is on the disk. It runs nothing. (Not in turn: files are still saved while
+   * it goes on.)
+   */
+  check: (game: string, unsaved: Readonly<Record<string, string>>) =>
+    call<Checked>("check.game", { game, unsaved }),
   run: () => call("run.start"),
   /** Tests one script, or the whole game. */
   test: (path?: string) => call("test.start", { path }),

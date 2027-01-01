@@ -108,10 +108,10 @@ wins.
 │  Hero        │  4  when I am beaten                                           │
 │ ▾ Levels     │  5    say "Squeak."                                            │
 │   ▾ cellar   │ ═══════════════════════ drag to resize ═══════════════════════ │
-│      The level│ Terminal                                            [Clear]   │
-│      lamp    │  Testing Cheese Cellar…                                        │
-│      rat king│  rat king   passed  squeaks when beaten                        │
-│  [New]       │  2 tests: 2 passed                                             │
+│      The level│ Terminal                     [Clear] ║ Build          1 error │
+│      lamp    │  Testing Cheese Cellar…               ║  levels/cellar/lamp.s… │
+│      rat king│  rat king   passed  squeaks when beat…║  Close this when block │
+│  [New]       │  2 tests: 2 passed                    ║  with its own end.     │
 └──────────────┴────────────────────────────────────────────────────────────────┘
 ```
 
@@ -128,6 +128,9 @@ wins.
 - **The Terminal panel** under the editor, split from it by a bar that can be dragged
   (like VS Code's panel). It is output only: it has no command line. It shows the
   output of Run and Test, what a game's scripts log, and errors.
+- **The Build panel** on the right of the Terminal, with a bar between them that can be
+  dragged. It shows what is wrong with the game as it is now, before anyone presses Run
+  (see "The Build panel").
 - **A game is played in a window of its own**, never in a panel of Studio:
   - A **text game** (no `window.splatscript`) is played in a floating **play
     window**: what the game says, then a "Type your answer" box with a Send button.
@@ -519,7 +522,31 @@ in `studio/src/addon-view.tsx`. Nothing in it changes the addon.
 - When a text game is over, its play window stays, shows how it ended, and has a
   **Play again** button. The next Run uses the same window.
 - A failed test line in the Terminal can be clicked: it opens the file at that line.
-  So can a problem (`file:line`).
+  So can a problem (`file:line`), in the Terminal and in Build. A problem with no line,
+  like one in a `level.json`, opens its file as a click in the Files panel does. Every
+  script, text file and addon of the game can be opened that way.
+
+### The Build panel
+
+**Decided** (2027-01-01): what is wrong with a game shows as soon as it happens, in a
+panel of its own on the right of the Terminal, with a bar between the two. Studio keeps
+checking the game by itself, behind the scenes.
+
+**Proposed:**
+
+- Its name, "Build". It has 40% of the width until the bar is moved (`buildShare`).
+- It is what `splat check` finds. Nothing is run, and nothing is saved for it: what is
+  typed and not saved takes the place of what is on the disk (`Script.Instead`).
+- A check begins when a game is opened, and 0.4 seconds after the last change: something
+  typed, a map or a form, or files that may have changed (they were listed again, as after
+  an import, or when the window is used again). One goes on at a time. `build.ts` sees to
+  that.
+- The last problems stay while the next check goes on. The bar says "Checking…" then, and
+  always how many there are: "2 errors, 1 warning", or "No problems". Errors come first.
+- The check is in Studio's own process, as the check of an imported addon is. It only reads
+  scripts, with the engine's limits on memory and time. A game still runs in a child.
+- The Terminal doesn't change: Run still lists the errors that stop it there.
+- No marks on tabs or in the Files panel, and none in the editor.
 
 ### How a run works
 
@@ -826,33 +853,34 @@ Go → page: `studioEvents(batch)`, a function the page defines.
 
 Calls of the main window:
 
-| Call             | Payload                                   | Value                                                                                                              |
-| ---------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `boot`           |                                           | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
-| `events.got`     |                                           | the page has shown the last batch                                                                                  |
-| `games.list`     |                                           | `[{name, hasWindow, changed}]`, newest change first                                                                |
-| `games.new`      | `{name}`                                  | the game, opened                                                                                                   |
-| `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                               |
-| `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
-| `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
-| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                                     |
-| `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
-| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                                     |
-| `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                                     |
-| `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
-| `files.read`     | `{path}`                                  | `{text, version}`; for an addon, its `addon.json`                                                                  |
-| `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
-| `files.write`    | `{path, text, version?}`                  | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
-| `files.create`   | `{path, text}`                            | `{version}`; fails if it is there                                                                                  |
-| `files.mkdir`    | `{path}`                                  |                                                                                                                    |
-| `files.rename`   | `{from, to}`                              |                                                                                                                    |
-| `files.delete`   | `{path}`                                  | (to the trash)                                                                                                     |
-| `session.keep`   | `{game, tabs, open, unsaved, versions}`   |                                                                                                                    |
-| `settings.set`   | any of `{view, filesShut, terminalShare}` |                                                                                                                    |
-| `run.start`      |                                           |                                                                                                                    |
-| `test.start`     | `{path?}`                                 |                                                                                                                    |
-| `run.stop`       |                                           |                                                                                                                    |
-| `run.showAnswer` |                                           | brings the answer window back                                                                                      |
+| Call             | Payload                                 | Value                                                                                                              |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `boot`           |                                         | `{name, version, system, gamesFolder, settings, problem?, game?, epoch, events}`                                   |
+| `events.got`     |                                         | the page has shown the last batch                                                                                  |
+| `games.list`     |                                         | `[{name, hasWindow, changed}]`, newest change first                                                                |
+| `games.new`      | `{name}`                                | the game, opened                                                                                                   |
+| `games.open`     | `{name}`                                | the game, opened: `{name, entries, more, recovery?}`                                                               |
+| `games.add`      |                                         | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
+| `import.choose`  |                                         | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
+| `import.drop`    | `{game, name, data}`                    | the same, for a dropped file; `data` is base64                                                                     |
+| `import.dropped` |                                         | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
+| `import.take`    | `{game, at}`                            | as `import.choose`, for one of those, by its place in the list                                                     |
+| `import.settle`  | `{how}`: `replace`, `both`, `cancel`    | the same, for the addon or the picture that waits because its name was `taken`                                     |
+| `files.list`     |                                         | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
+| `files.read`     | `{path}`                                | `{text, version}`; for an addon, its `addon.json`                                                                  |
+| `files.sound`    | `{path}`                                | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                                  |
+| `files.write`    | `{path, text, version?}`                | `{version}`, or `ok:false` with `"conflict":true`                                                                  |
+| `files.create`   | `{path, text}`                          | `{version}`; fails if it is there                                                                                  |
+| `files.mkdir`    | `{path}`                                |                                                                                                                    |
+| `files.rename`   | `{from, to}`                            |                                                                                                                    |
+| `files.delete`   | `{path}`                                | (to the trash)                                                                                                     |
+| `session.keep`   | `{game, tabs, open, unsaved, versions}` |                                                                                                                    |
+| `check.game`     | `{game, unsaved}`                       | `{problems, error?}`: each as `splat run --json` has it, with its file as a path in the game                       |
+| `settings.set`   | any of the settings                     |                                                                                                                    |
+| `run.start`      |                                         |                                                                                                                    |
+| `test.start`     | `{path?}`                               |                                                                                                                    |
+| `run.stop`       |                                         |                                                                                                                    |
+| `run.showAnswer` |                                         | brings the answer window back                                                                                      |
 
 Calls of the play window (text game) and the answer window: `play.boot` →
 `{mode:"text"|"answer", title, epoch, events}`; `events.got`; `play.answer {text}`;
@@ -968,6 +996,9 @@ draw correctly from `app://` under the policy above.
 | `settings.ts`            | the settings at the top of a script: read one, rewrite one              | `node --test`   |
 | `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
+| `build.ts`               | when the game is checked, and the words for how it is                   | `node --test`   |
+| `build-panel.tsx`        | the Build panel                                                         | the real app    |
+| `problem-row.tsx`        | a problem, and words that open a file, for both of those                | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
 | `import-dialog.tsx`      | what to do with an addon or a picture whose name the game has           | the real app    |
 | `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
