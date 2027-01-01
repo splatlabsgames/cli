@@ -3,7 +3,10 @@
  * `my picture`, `my column`, `my row` and `my direction`. They are read and
  * rewritten as the window's settings are (settings.ts).
  */
-import { scriptWindowPlaced } from "@splatlabsgames/splat-script";
+import {
+  scriptWindowPictures,
+  scriptWindowPlaced,
+} from "@splatlabsgames/splat-script";
 
 import { familyNamed, languageFor } from "../../host/src/reading";
 import { ownerOf } from "../../host/src/vocabulary";
@@ -28,6 +31,10 @@ const settingsFor = (kind: "thing" | "hero") => {
 export const THING_PLACED = settingsFor("thing");
 export const HERO_PLACED = settingsFor("hero");
 
+/** Every picture that a script sets, at its top and in its rules. */
+export const picturesIn = (text: string, kind: "thing" | "hero") =>
+  scriptWindowPictures(splat.parse(text, { owner: ownerOf(kind) }));
+
 /** Where a thing is, as far as its script writes it out. */
 export type Place = Partial<PlacedValues> & {
   /** The script works out its picture, so no file can be told from it. */
@@ -37,6 +44,8 @@ export type Place = Partial<PlacedValues> & {
    * the map can't move it.
    */
   isFixed: boolean;
+  /** One of those two is written out, and won't do. */
+  isWrong?: true;
 };
 
 export function placeOf(text: string, settings = THING_PLACED): Place {
@@ -46,6 +55,7 @@ export function placeOf(text: string, settings = THING_PLACED): Place {
       (key) => at[key] !== undefined && at[key].is !== "written",
     ),
   };
+  if (at.column?.is === "wrong" || at.row?.is === "wrong") place.isWrong = true;
   if (at.picture?.is === "written") place.picture = at.picture.value;
   else if (at.picture) place.isPictureWorkedOut = true;
   if (at.column?.is === "written") place.column = at.column.value;

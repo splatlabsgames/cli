@@ -7,6 +7,7 @@ import {
   LEVEL_IMAGES,
   levelText,
   readLevel,
+  type Cell,
   type LevelImage,
 } from "../../host/src/level";
 import { languageFor } from "../../host/src/reading";
@@ -36,7 +37,8 @@ import {
   withImage,
   withoutImage,
 } from "../src/level-edit";
-import { placedText } from "../src/names";
+import { newText } from "../src/names";
+import { notOnMap } from "../src/not-on-map";
 import { familyOf, HERO_PLACED, movedTo, placeOf } from "../src/placed";
 
 const yard = readLevel(
@@ -173,12 +175,12 @@ test("a dot of the drawing is in a cell, or in none", () => {
   assert.equal(cellAt({ ...grid, cell: 0 }, yard, 50, 50), undefined);
 });
 
-const goblin = placedText("  a  goblin ", "goblin", 4, 3);
+const goblin = newText("thing", "  a  goblin ", "", { column: 4, row: 3 });
 
-test("a thing that is put on a map has a script that says where", () => {
+test("a thing that is made for a level with a map says where it is", () => {
   assert.equal(
     goblin,
-    'my name = "a goblin"\nmy picture = "goblin"\nmy column = 4\nmy row = 3\n\nwhen the {Hero} looks at me\n  say "You see a goblin."\nend\n',
+    'my name = "a goblin"\nmy column = 4\nmy row = 3\n\nwhen the {Hero} looks at me\n  say "You see a goblin."\nend\n',
   );
   const splat = languageFor([], true);
   assert.deepEqual(
@@ -188,7 +190,6 @@ test("a thing that is put on a map has a script that says where", () => {
   // The formatter has nothing to change in it.
   assert.equal(`${splat.format(goblin, ownerOf("thing"))}\n`, goblin);
   assert.deepEqual(placeOf(goblin), {
-    picture: "goblin",
     column: 4,
     row: 3,
     isFixed: false,
@@ -206,6 +207,35 @@ test("moving a thing rewrites its two lines, and nothing else", () => {
   assert.deepEqual(placeOf(placed), { column: 2, row: 5, isFixed: false });
   assert.ok(placed.endsWith(bare.slice(bare.indexOf("when"))));
   assert.deepEqual(placeOf(bare), { isFixed: false });
+});
+
+test("what can't be seen on a map is told of, and why", () => {
+  const map = { columns: 4, rows: 3 };
+  const thing = (name: string, text: string, cell?: Cell) => ({
+    name,
+    place: placeOf(text),
+    cell,
+  });
+  const ant = thing("ant", "", { column: 1, row: 1 });
+  assert.equal(notOnMap([ant], map), undefined);
+  const bee = thing("bee", "my column = @x\n");
+  assert.equal(
+    notOnMap([ant, bee], map),
+    "bee isn't on the map, as its script works out where it is.",
+  );
+  const cat = { ...bee, name: "cat" };
+  assert.equal(
+    notOnMap([bee, cat, { ...bee, name: "dog" }], map),
+    "bee, cat and dog aren't on the map, as their scripts work out where they are.",
+  );
+  assert.equal(
+    notOnMap([thing("elk", 'my column = "two"\n'), bee], map),
+    "elk isn't on the map, as its script has a column or a row that won't do. bee isn't on the map, as its script works out where it is.",
+  );
+  assert.equal(
+    notOnMap([thing("fox", "", { column: 9, row: 1 })], map),
+    "fox is at column 9, row 1, which is outside the level.",
+  );
 });
 
 test("the character of a picture is from its name, and not its folder", () => {

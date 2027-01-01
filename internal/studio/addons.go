@@ -13,8 +13,10 @@ import (
 
 // This is how an addon from Splat Labs, or a picture of the person's own, gets
 // in the open game: from a file that the person picks, or one that they drop
-// on the page. What the file is comes from what is in it. When the game has
-// one of that name, it waits here until the person says what to do.
+// on the page. One that is picked goes in the folder for its kind, and one that
+// is dropped in the folder it was dropped on. What the file is comes from what
+// is in it. When that folder has one of that name, it waits here until the
+// person says what to do.
 
 // imported is what the page gets. One of Cancelled, Taken and File is set.
 type imported struct {
@@ -22,8 +24,8 @@ type imported struct {
 	Cancelled bool `json:"cancelled,omitempty"`
 	// Kind is what it is: "addon" or "picture".
 	Kind string `json:"kind,omitempty"`
-	// Taken is the name of the one that the game has, and Free the name that
-	// this one could have beside it.
+	// Taken is the name of the one that is there, and Free the name that this
+	// one could have beside it.
 	Taken string `json:"taken,omitempty"`
 	Free  string `json:"free,omitempty"`
 	// File is where it is now.
@@ -54,12 +56,14 @@ func (s *Studio) chooseImport() (any, error) {
 		return imported{Cancelled: true}, nil
 	}
 	given, err := files.OpenImport(file)
-	return s.importIt(game, given, err)
+	return s.importIt(game, nil, given, err)
 }
 
 func (s *Studio) dropImport(dropped struct {
 	// Game is the one that it was dropped on: another may be open by now.
 	Game string `json:"game"`
+	// Folder is the one that it was dropped on: "" is the game's own.
+	Folder string `json:"folder"`
 	// Name is the file's own. The page doesn't know its folder.
 	Name string `json:"name"`
 	Data []byte `json:"data"`
@@ -69,7 +73,7 @@ func (s *Studio) dropImport(dropped struct {
 		return nil, err
 	}
 	given, err := files.ReadImport(dropped.Name, dropped.Data)
-	return s.importIt(game, given, err)
+	return s.importIt(game, &dropped.Folder, given, err)
 }
 
 // gameCalled is the open game, if it is this one.
@@ -100,8 +104,9 @@ func (s *Studio) droppedFiles() []string {
 // takeImport imports one of those, by its place in the list. Each can be
 // taken once.
 func (s *Studio) takeImport(taken struct {
-	Game string `json:"game"`
-	At   int    `json:"at"`
+	Game   string `json:"game"`
+	Folder string `json:"folder"`
+	At     int    `json:"at"`
 }) (any, error) {
 	game, err := s.gameCalled(taken.Game)
 	if err != nil {
@@ -117,26 +122,26 @@ func (s *Studio) takeImport(taken struct {
 		return nil, errAsked
 	}
 	given, err := files.OpenImport(file)
-	return s.importIt(game, given, err)
+	return s.importIt(game, &taken.Folder, given, err)
 }
 
-// importIt checks what was read, and puts it in the game if that is still
-// open.
-func (s *Studio) importIt(game *files.Game, given *files.Import, err error) (any, error) {
+// importIt checks what was read, and puts it in a folder of the game if that
+// is still open. Without a folder it goes in the one for its kind.
+func (s *Studio) importIt(game *files.Game, folder *string, given *files.Import, err error) (any, error) {
 	if err != nil {
 		return nil, err
 	}
 	var does put
 	what := "picture"
 	if given.Image != nil {
-		does = putImage(given.Image)
+		does = putImage(given.Image, folder)
 	} else {
 		what = "addon"
 		checked, err := addon.Check(given.Addon)
 		if err != nil {
 			return nil, err
 		}
-		does = putAddon(checked)
+		does = putAddon(checked, folder)
 	}
 	s.lock.Lock()
 	defer s.lock.Unlock()
@@ -164,7 +169,7 @@ func (s *Studio) settleImport(game *files.Game, given struct{ How string }) (any
 	return nil, errAsked
 }
 
-// put is for while the lock is held. What the game has one of waits.
+// put is for while the lock is held. What is there already waits.
 func (s *Studio) put(game *files.Game, does put, choice files.AddonChoice) (any, error) {
 	done, err := does(game, choice)
 	if waits, ok := done.(imported); ok && waits.Taken != "" {
@@ -173,9 +178,9 @@ func (s *Studio) put(game *files.Game, does put, choice files.AddonChoice) (any,
 	return done, err
 }
 
-func putAddon(checked *addon.Checked) put {
+func putAddon(checked *addon.Checked, folder *string) put {
 	return func(game *files.Game, choice files.AddonChoice) (any, error) {
-		file, err := game.PutAddon(checked.Addon, choice, time.Now())
+		file, err := game.PutAddon(checked.Addon, folder, choice, time.Now())
 		var taken files.Taken
 		if errors.As(err, &taken) {
 			return imported{Kind: "addon", Taken: taken.Name, Free: taken.Free, Name: checked.Name}, nil
@@ -191,9 +196,9 @@ func putAddon(checked *addon.Checked) put {
 	}
 }
 
-func putImage(image *files.Image) put {
+func putImage(image *files.Image, folder *string) put {
 	return func(game *files.Game, choice files.AddonChoice) (any, error) {
-		file, err := game.PutImage(image, choice, time.Now())
+		file, err := game.PutImage(image, folder, choice, time.Now())
 		var taken files.Taken
 		if errors.As(err, &taken) {
 			return imported{Kind: "picture", Taken: taken.Name, Free: taken.Free, Name: image.Name()}, nil

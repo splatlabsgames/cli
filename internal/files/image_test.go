@@ -80,33 +80,33 @@ func TestPutImage(t *testing.T) {
 		data, _ := os.ReadFile(filepath.Join(game.Path(), filepath.FromSlash(name)))
 		return string(data)
 	}
-	at, err := game.PutImage(image("Tree.png", somePNG), Refuse, now)
+	at, err := game.PutImage(image("Tree.png", somePNG), nil, Refuse, now)
 	if err != nil || at != "images/tree.png" || read(at) != somePNG {
 		t.Fatalf("it is at %q: %v", at, err)
 	}
 	// The game has one of that name, whatever its capitals and what is in it.
 	other := somePNG + "!"
 	var taken Taken
-	if _, err := game.PutImage(image("TREE.png", other), Refuse, now); !errors.As(err, &taken) || taken.Name != "tree.png" || taken.Free != "tree-2.png" {
+	if _, err := game.PutImage(image("TREE.png", other), nil, Refuse, now); !errors.As(err, &taken) || taken.Name != "tree.png" || taken.Free != "tree-2.png" {
 		t.Fatalf("the second one gave %v", err)
 	}
 	if read("images/tree.png") != somePNG {
 		t.Error("one that was refused changed the file")
 	}
-	if at, err := game.PutImage(image("tree.png", other), Both, now); err != nil || at != "images/tree-2.png" || read(at) != other {
+	if at, err := game.PutImage(image("tree.png", other), nil, Both, now); err != nil || at != "images/tree-2.png" || read(at) != other {
 		t.Errorf("both gave %q: %v", at, err)
 	}
-	if _, err := game.PutImage(image("tree.png", other), Refuse, now); !errors.As(err, &taken) || taken.Free != "tree-3.png" {
+	if _, err := game.PutImage(image("tree.png", other), nil, Refuse, now); !errors.As(err, &taken) || taken.Free != "tree-3.png" {
 		t.Errorf("the third one gave %v", err)
 	}
-	if at, err := game.PutImage(image("tree.png", other), Replace, now); err != nil || at != "images/tree.png" || read(at) != other {
+	if at, err := game.PutImage(image("tree.png", other), nil, Replace, now); err != nil || at != "images/tree.png" || read(at) != other {
 		t.Errorf("replace gave %q: %v", at, err)
 	}
 	if old, _ := filepath.Glob(filepath.Join(games.Path(), trash, "*", "images", "tree.png")); len(old) != 1 {
 		t.Errorf("the trash has %v", old)
 	}
 	// One of another kind is another file.
-	if at, err := game.PutImage(image("tree.jpg", someJPEG), Refuse, now); err != nil || at != "images/tree.jpg" {
+	if at, err := game.PutImage(image("tree.jpg", someJPEG), nil, Refuse, now); err != nil || at != "images/tree.jpg" {
 		t.Errorf("a JPEG gave %q: %v", at, err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(game.Path(), images, ".*")); len(left) != 0 {
@@ -123,14 +123,14 @@ func TestPutImageInTheWay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if at, err := game.PutImage(got.Image, Refuse, time.Now()); err == nil {
+	if at, err := game.PutImage(got.Image, nil, Refuse, time.Now()); err == nil {
 		t.Errorf("a file called images was written in: %q", at)
 	}
 	// (Last: a computer that makes no links skips the rest.)
 	_, game = editing(t, map[string]string{"game.splatscript": ""})
 	outside := t.TempDir()
 	linkTo(t, outside, filepath.Join(game.Path(), images))
-	if at, err := game.PutImage(got.Image, Refuse, time.Now()); err == nil {
+	if at, err := game.PutImage(got.Image, nil, Refuse, time.Now()); err == nil {
 		t.Errorf("a link was written through: %q", at)
 	}
 	if left, _ := os.ReadDir(outside); len(left) != 0 {

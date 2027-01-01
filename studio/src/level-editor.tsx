@@ -2,9 +2,10 @@
  * A level as a map: what the game's window draws of it, beside boxes of what
  * can be put on it. Scenery is painted into the level's level.json, and so
  * are the game's own pictures, which are put anywhere, of any size, and
- * turned. A thing is put in a cell, and its own script says where it is
- * (placed.ts). The files stay what is true: every change here is a change to
- * their words.
+ * turned. The things of the level are there already, as each has a script in
+ * the level's folder. That says which cell it is in (placed.ts), or else it is
+ * in the first empty one. The files stay what is true: every change here is a
+ * change to their words.
  *
  * Over those boxes is one of settings: those of what is picked, if it has
  * any, and else the level's own.
@@ -21,7 +22,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  faCube,
   faEraser,
   faImage,
   faMap,
@@ -33,7 +33,7 @@ import {
   SCRIPT_WINDOW_DIRECTIONS,
   type ScriptWindowDirection,
 } from "@splatlabsgames/splat-script";
-import { Button, PickList, Says, TextBox } from "@splatlabsgames/ui";
+import { Button, PickList, TextBox } from "@splatlabsgames/ui";
 
 import { pictureLook, type Look } from "../../host/src/drawn";
 import {
@@ -56,6 +56,7 @@ import {
   pathFrom,
   pictureFile,
 } from "../../host/src/picture-path";
+import { cellsOf, saidOf } from "../../host/src/places";
 import { drawWindow, ownSize, type Grid } from "../../window/src/draw";
 import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";
@@ -99,6 +100,7 @@ import {
   type ItsPicture,
   type MapLooks,
 } from "./map-pictures";
+import { notOnMap } from "./not-on-map";
 import { HERO_PLACED, movedTo, placeOf, THING_PLACED } from "./placed";
 
 /** An addon of the game that has a picture, by its file. */
@@ -115,12 +117,11 @@ export type MapThing = {
 export type Change = { path: string; text: string };
 
 /** What can be put on a map. Each kind has a box of its own. */
-type Tool = "scenery" | "images" | "things";
+type Tool = "scenery" | "images";
 // In the order they are drawn, from the ground up.
 const TOOLS: { tool: Tool; name: string; icon: IconDefinition }[] = [
   { tool: "scenery", name: "Scenery", icon: faTree },
   { tool: "images", name: "Images", icon: faImage },
-  { tool: "things", name: "Things", icon: faCube },
 ];
 /** The box of settings is what is picked's, or else the level's. */
 type BoxName = Tool | "settings" | "level";
@@ -128,7 +129,7 @@ const LAYERS: { layer: Layer; name: string }[] = [
   { layer: "ground", name: "On the ground" },
   { layer: "top", name: "On top" },
 ];
-const NO_BOX = "Open Scenery, Images or Things first.";
+const NO_BOX = "Open Scenery or Images first.";
 
 /** How big a cell is drawn, in dots of the page. */
 const CELL = { least: 12, most: 64 };
@@ -154,6 +155,8 @@ const HANDLE = {
 const TURN_STEP = 15;
 /** How far an arrow key moves an image, in cells: and with Shift. */
 const MOVE_STEP = { near: 0.25, far: 1 };
+const notErased = (name: string) =>
+  `${name} has a script, so it can't be erased here.`;
 /** An image's turn after a press for more or less: a whole step. */
 const nextTurn = (turn: number, way: 1 | -1) =>
   turnOf((Math.round(turn / TURN_STEP) + way) * TURN_STEP);
@@ -236,57 +239,6 @@ function Small({
         imageRendering: size.smooth ? "auto" : "pixelated",
       }}
     />
-  );
-}
-
-/** Asks what a new thing is called, and makes it. */
-function NameDialog({
-  onMake,
-  onClose,
-}: {
-  /** Makes it, and gives why it couldn't, or null. */
-  onMake: (name: string) => Promise<string | null>;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState("");
-  const [why, setWhy] = useState("");
-  const [isBusy, setIsBusy] = useState(false);
-  const make = async () => {
-    if (isBusy || !name.trim()) return;
-    setIsBusy(true);
-    const problem = await onMake(name);
-    setIsBusy(false);
-    if (problem === null) onClose();
-    else setWhy(problem);
-  };
-  return (
-    <Dialog title="New thing" onClose={onClose}>
-      <label className="splat-studio-ask">
-        What is it called?
-        <TextBox
-          label="What is it called?"
-          value={name}
-          most={60}
-          takesTyping
-          onType={(typed) => {
-            setName(typed);
-            setWhy("");
-          }}
-          onEnter={() => void make()}
-        />
-      </label>
-      <Says good={why ? false : undefined}>{why}</Says>
-      <div className="splat-studio-dialog-buttons">
-        <Button
-          look="main"
-          disabled={isBusy || !name.trim()}
-          onClick={() => void make()}
-        >
-          Make it
-        </Button>
-        <Button onClick={onClose}>Cancel</Button>
-      </div>
-    </Dialog>
   );
 }
 
@@ -484,11 +436,8 @@ type Props = {
   things: readonly MapThing[];
   /** Changes files' words. All of one call is taken back by one Undo. */
   onChange: (changes: Change[]) => void;
-  /**
-   * Makes the script of a thing that has a file for its picture, and gives
-   * why it couldn't, or null.
-   */
-  onMake: (name: string, picture: string, cell: Cell) => Promise<string | null>;
+  /** The script of the thing that was made last, which is picked then. */
+  made: string | null;
   /** Opens a thing's script. */
   onOpen: (path: string) => void;
   /** How wide the boxes are, beside the map. */
@@ -525,7 +474,7 @@ function MapEditor({
   hero,
   things,
   onChange,
-  onMake,
+  made,
   onOpen,
   side,
   saved,
@@ -546,10 +495,9 @@ function MapEditor({
   const [layers, setLayers] = useState<Readonly<Record<string, Layer>>>({});
   /** The next press on the map says where the hero starts. */
   const [isStarting, setIsStarting] = useState(false);
-  /** The picture that the next thing is made of, by its file. */
-  const [chosen, setChosen] = useState<string | null>(null);
   /** The thing that is picked, by its file. */
   const [picked, setPicked] = useState<string | null>(null);
+  const [wasMade, setWasMade] = useState(made);
   /** The picked thing goes where the cursor goes, until it is put down. */
   const [isHeld, setIsHeld] = useState(false);
   const [cursor, setCursor] = useState<Cell>({ column: 1, row: 1 });
@@ -558,11 +506,6 @@ function MapEditor({
   const [stroke, setStroke] = useState<LevelMap | null>(null);
   /** A thing that the pointer drags, and the cell it is over. */
   const [carried, setCarried] = useState<{ path: string; at: Cell } | null>(
-    null,
-  );
-  /** A picture that is dragged from the drawer, and the cell it is over. */
-  const [ghost, setGhost] = useState<{ file: string; at: Cell } | null>(null);
-  const [asking, setAsking] = useState<{ file: string; cell: Cell } | null>(
     null,
   );
   /** The image that is picked, by where it is in the level's list. */
@@ -577,7 +520,7 @@ function MapEditor({
   const [isChoosing, setIsChoosing] = useState(false);
   /** Whose picture is being picked, in a box over the map. */
   const [picturing, setPicturing] = useState<"hero" | "thing" | null>(null);
-  /** How the pointer looks over the map, with the Images drawer open. */
+  /** How the pointer looks over the map: what a press there would do. */
   const [pointer, setPointer] = useState("default");
   const [why, setWhy] = useState("");
 
@@ -588,8 +531,6 @@ function MapEditor({
   // The newest of these, for two pointer events that come in one frame.
   const strokeRef = useRef<LevelMap | null>(null);
   const carriedRef = useRef<{ path: string; at: Cell } | null>(null);
-  const dragged = useRef<{ file: string } | null>(null);
-  const skipClick = useRef(false);
   /** The image that the pointer has hold of, as it was, and what by. */
   const grip = useRef<{
     does: "move" | Grip["does"];
@@ -626,13 +567,7 @@ function MapEditor({
       canvas.removeEventListener("blur", blur);
     };
   }, []);
-  // Once a new thing has its name, or has none, the map has the keys again.
-  const wasAsking = useRef(false);
-  useEffect(() => {
-    if (wasAsking.current && !asking) canvasRef.current?.focus();
-    wasAsking.current = asking !== null;
-  }, [asking]);
-  // And so it has once a picture is picked, to be put down with Enter.
+  // Once a picture is picked, the map has the keys, to put it down with Enter.
   const wasChoosing = useRef(false);
   useEffect(() => {
     if (wasChoosing.current && !isChoosing && placing)
@@ -679,14 +614,22 @@ function MapEditor({
     const way = direction as ScriptWindowDirection | undefined;
     return look && ((way && look.facing[way]) ?? look.still);
   };
-  const places = useMemo(
-    () =>
-      things.map((thing) => {
-        const its = { ...thing, place: placeOf(thing.text) };
-        return { ...its, picture: itsPicture(its, thing.family, inGame) };
-      }),
-    [things, inGame],
-  );
+  const places = useMemo(() => {
+    const read = things.map((thing) => {
+      const place = placeOf(thing.text);
+      return { ...thing, place, said: saidOf(place, thing.family?.place) };
+    });
+    // (Nothing moves while scenery is painted, but once it is.)
+    const cells = cellsOf(
+      saved,
+      read.map(({ said }) => said),
+    );
+    return read.map((its, at) => ({
+      ...its,
+      cell: cells[at],
+      picture: itsPicture(its, its.family, inGame),
+    }));
+  }, [things, inGame, saved]);
   const heroPicture = hero ? itsPicture(hero, undefined, inGame) : undefined;
   const heroFile = heroPicture && stillOf(heroPicture);
   /** All that a cell or a thing can show: the addons, then the others. */
@@ -709,7 +652,6 @@ function MapEditor({
         heroPicture?.file,
         // These may be on the map with the next press.
         brush,
-        ghost?.file,
       ]),
     ]
       .filter((file) => file !== undefined && names.has(file))
@@ -765,33 +707,41 @@ function MapEditor({
       ? "brush"
       : tool === "images" && image
         ? "image"
-        : tool === "things" && pickedThing
+        : pickedThing
           ? "thing"
           : null;
+  if (made !== wasMade) {
+    setWasMade(made);
+    setBrush(undefined);
+    setPlacing(null);
+    setPickedImage(null);
+    setPicked(made);
+  }
   // The level's own settings are only there while nothing else's are.
   if (isStarting && item !== null) setIsStarting(false);
   const starting = isStarting && item === null;
+  /**
+   * Whether a press is for the thing that is there, whichever box is worked
+   * in. It isn't while a picture is picked to paint with or to put down.
+   */
+  const areThingsPressed =
+    !starting && tool !== "erase" && item !== "brush" && !placing;
   /** The things that are in a cell, each where it shows now. */
   const onMap = places.flatMap((thing) => {
-    const { column, row } = thing.place;
     const at =
       carried?.path === thing.path
         ? carried.at
         : isHeld && picked === thing.path
           ? cursor
-          : column !== undefined && row !== undefined
-            ? { column, row }
-            : undefined;
+          : thing.cell;
     return at ? [{ thing, at, file: stillOf(thing.picture) }] : [];
   });
   const thingAt = (cell: Cell) =>
     onMap.findLast(
       ({ thing, at }) => same(at, cell) && !(isHeld && thing.path === picked),
     )?.thing;
-  const aside = places.filter(
-    ({ place }) =>
-      place.isFixed || place.column === undefined || place.row === undefined,
-  );
+  /** Why some of them can't be seen on it. */
+  const notHere = notOnMap(places, map);
 
   // As big as there is room for, and no smaller than can be pressed.
   const cell = Math.max(
@@ -832,15 +782,6 @@ function MapEditor({
       ),
       ...(map.hero && heroFile !== undefined
         ? [{ ...map.hero, picture: heroFile, order: 1 }]
-        : []),
-      ...(ghost
-        ? [
-            {
-              ...ghost.at,
-              picture: lookOf(ghost.file)?.still ?? "",
-              order: 2,
-            },
-          ]
         : []),
     ].sort((one, other) => one.row - other.row || one.order - other.order);
     const key: Record<string, string> = {};
@@ -969,7 +910,7 @@ function MapEditor({
     }
     if (map.hero && starting) ring(map.hero, "#ffd84a");
     const shownPicked = onMap.find(({ thing }) => thing.path === picked);
-    if (shownPicked && tool === "things") ring(shownPicked.at, "#ffd84a");
+    if (shownPicked) ring(shownPicked.at, "#ffd84a");
     if (carriedImage) {
       edges(carriedImage, shapeOf(carriedImage.file));
       pen.lineWidth = Math.max(1, Math.round(dots));
@@ -1055,11 +996,9 @@ function MapEditor({
     if (next !== saved) onChange([{ path, text: levelText(next) }]);
   };
   const move = (thing: (typeof places)[number], to: Cell) => {
-    const { column, row } = thing.place;
-    if (column === to.column && row === to.row) return;
-    const next = thing.place.isFixed
-      ? null
-      : movedTo(thing.text, to.column, to.row);
+    // One that is only picked isn't moved: its script stays as it is.
+    if (thing.cell && same(thing.cell, to)) return;
+    const next = movedTo(thing.text, to.column, to.row);
     if (next === null)
       return setWhy(
         `The script of ${thing.name} says where it is, so it can't be moved here.`,
@@ -1099,26 +1038,38 @@ function MapEditor({
     setWhy("");
     if (next !== its.text) onChange([{ path: its.path, text: next }]);
   };
-  /** What pressing a cell does with the Things drawer open. */
+  /** Picks a thing, or none. Only one of what is on the map is picked. */
+  const pickThing = (path: string | null) => {
+    setPicked(path);
+    setIsHeld(false);
+    if (path !== null) setPickedImage(null);
+  };
+  const pickImage = (at: number | null) => {
+    setPickedImage(at);
+    if (at !== null) pickThing(null);
+  };
+  /**
+   * What a press on a cell does to its thing: picks it up, or puts down the
+   * one that is carried. False: there is nothing for it to do here.
+   */
   const pressThing = (cell: Cell, isKey: boolean) => {
     const thing = thingAt(cell);
     if (isHeld && pickedThing) {
       move(pickedThing, cell);
       setIsHeld(false);
     } else if (thing) {
-      setPicked(thing.path);
-      setChosen(null);
+      pickThing(thing.path);
       setWhy("");
-      if (thing.place.isFixed) return;
       if (isKey) setIsHeld(true);
       else {
         carriedRef.current = { path: thing.path, at: cell };
         setCarried(carriedRef.current);
       }
-    } else if (chosen) setAsking({ file: chosen, cell });
-    else if (pickedThing && pickedThing.place.column === undefined)
-      move(pickedThing, cell);
-    else setPicked(null);
+    } else if (pickedThing) {
+      pickThing(null);
+      setWhy("");
+    } else return false;
+    return true;
   };
 
   /* ---- The game's own pictures ---- */
@@ -1142,7 +1093,7 @@ function MapEditor({
       return setWhy(`A level can have ${LEVEL_IMAGES} images.`);
     setWhy("");
     setPlacing(null);
-    setPickedImage(next.images!.length - 1);
+    pickImage(next.images!.length - 1);
     setCursor(cellNear(next.images!.at(-1)!));
     onChange([{ path, text: levelText(next) }]);
   };
@@ -1173,6 +1124,10 @@ function MapEditor({
     if (!spot) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     if (placing) return drop(placing.file, spot);
+    const cell = cellOf(event);
+    // A thing is over the images, but not over the marks of the picked one.
+    if (cell && !(image && gripOf(image, spot)) && pressThing(cell, false))
+      return setCursor(cell);
     setWhy("");
     const all = saved.images ?? [];
     const now = pickedImage === null ? undefined : all[pickedImage];
@@ -1182,8 +1137,8 @@ function MapEditor({
       now && (held || isOver(now, shapeOf(now.file), spot))
         ? pickedImage!
         : imageAt(all, shapeOf, spot);
-    if (at === undefined) return setPickedImage(null);
-    setPickedImage(at);
+    if (at === undefined) return pickImage(null);
+    pickImage(at);
     setCursor(cellNear(all[at]!));
     grip.current = {
       does: held?.does ?? "move",
@@ -1195,7 +1150,9 @@ function MapEditor({
     };
   };
   /** How the pointer looks over a spot: what a press there would do. */
-  const pointerAt = (spot: Spot) => {
+  const pointerAt = (spot: Spot, cell: Cell | undefined) => {
+    const isThing = cell !== undefined && thingAt(cell) !== undefined;
+    if (tool !== "images") return isThing ? "move" : "default";
     const all = saved.images ?? [];
     const now = pickedImage === null ? undefined : all[pickedImage];
     const held = now && gripOf(now, spot);
@@ -1209,14 +1166,16 @@ function MapEditor({
       return `${lies[((Math.round(slant / 45) % 4) + 4) % 4]}-resize`;
     }
     if (held) return "grab";
-    return imageAt(all, shapeOf, spot) === undefined ? "default" : "move";
+    return isThing || imageAt(all, shapeOf, spot) !== undefined
+      ? "move"
+      : "default";
   };
   const moveImages = (event: PointerEvent<HTMLCanvasElement>) => {
     const spot = spotOf(event);
     if (!spot) return;
     if (placing) return setPlacing({ file: placing.file, at: spot });
     const held = grip.current;
-    if (!held) return setPointer(pointerAt(spot));
+    if (!held) return setPointer(pointerAt(spot, cellOf(event)));
     const { image: was, from } = held;
     // A press that only picks doesn't move it by a hair.
     held.isGoing ||=
@@ -1255,9 +1214,12 @@ function MapEditor({
       else if (isPress) drop(placing.file, placing.at ?? cursor);
       else return false;
     } else if (!now) {
-      if (!isPress) return false;
+      if (!isPress || pressThing(cursor, true)) {
+        if (isPress) event.preventDefault();
+        return isPress;
+      }
       const at = imageAt(all, shapeOf, cursor);
-      setPickedImage(at ?? null);
+      pickImage(at ?? null);
       setWhy(
         at === undefined
           ? "There is no image here. Press Image to put one on the map."
@@ -1297,13 +1259,11 @@ function MapEditor({
     setPlacing(null);
     setWhy("");
     // Only what a press on the map is for stays picked: nothing says which
-    // box that is but the one picture with a gold edge.
+    // box that is but the one picture with a gold edge. A thing can be pressed
+    // in any box, but not erased.
     if (next !== "scenery") setBrush(undefined);
     if (next !== "images") setPickedImage(null);
-    if (next !== "things") {
-      setChosen(null);
-      setPicked(null);
-    }
+    if (next === "erase") pickThing(null);
   };
   const turn = (box: BoxName, isOpen: boolean) => {
     turnBox(box, isOpen);
@@ -1316,6 +1276,7 @@ function MapEditor({
   const pickBrush = (file: string) => {
     if (brush === file) return setBrush(undefined);
     setBrush(file);
+    pickThing(null);
     // Only now: a tree stays on top once the last one is erased.
     setLayers((now) =>
       Object.hasOwn(now, file)
@@ -1349,7 +1310,7 @@ function MapEditor({
     }
     const thing = thingAt(cell);
     if (thing) {
-      setWhy(`${thing.name} has a script, so it can't be erased here.`);
+      setWhy(notErased(thing.name));
       return false;
     }
     erased.current = new Set();
@@ -1371,23 +1332,25 @@ function MapEditor({
     if (!cell || !spot) return;
     setCursor(cell);
     if (starting) return start(cell);
-    if (tool === null) return setWhy(NO_BOX);
     event.currentTarget.setPointerCapture(event.pointerId);
     if (tool === "erase") {
       if (!erase(spot, cell)) return;
       strokeRef.current = eraseIn(saved, cell);
       setStroke(strokeRef.current);
-    } else if (tool === "scenery") {
+    } else if (areThingsPressed && pressThing(cell, false)) return;
+    else if (tool === "scenery") {
       setWhy("");
       strokeRef.current = paint(saved, cell);
       setStroke(strokeRef.current);
-    } else pressThing(cell, false);
+    } else setWhy(NO_BOX);
   };
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
     if (starting) return;
-    if (tool === "images") return moveImages(event);
+    if (tool === "images" && !carriedRef.current) return moveImages(event);
     const cell = cellOf(event);
     if (!cell) return;
+    if (areThingsPressed && !carriedRef.current && !strokeRef.current)
+      setPointer(thingAt(cell) ? "move" : "default");
     if (strokeRef.current || carriedRef.current) setCursor(cell);
     if (strokeRef.current) {
       strokeRef.current =
@@ -1432,6 +1395,11 @@ function MapEditor({
       event.preventDefault();
       return setIsHeld(false);
     }
+    if (event.key === "Escape" && (pickedThing || item === "brush")) {
+      event.preventDefault();
+      pickThing(null);
+      return setBrush(undefined);
+    }
     const isPress = event.key === "Enter" || event.key === " ";
     const isRub = event.key === "Delete" || event.key === "Backspace";
     if ((!isPress && !isRub) || event.ctrlKey || event.metaKey || event.altKey)
@@ -1441,44 +1409,15 @@ function MapEditor({
       if (isPress) start(cursor);
     } else if (tool === "erase") {
       if (erase(cursor, cursor)) commit(eraseIn(saved, cursor));
-    } else if (tool === "scenery") {
-      if (isRub) return commit(rubbed(saved, cursor));
+    } else if (isRub && pickedThing) setWhy(notErased(pickedThing.name));
+    else if (isRub) {
+      if (tool === "scenery") commit(rubbed(saved, cursor));
+    } else if (areThingsPressed && pressThing(cursor, true)) return;
+    else if (tool === "scenery") {
       setWhy("");
       commit(paint(saved, cursor), true);
-    } else if (!isPress) return;
-    else if (tool === "things") pressThing(cursor, true);
-    else if (tool === null) setWhy(NO_BOX);
+    } else if (tool === null) setWhy(NO_BOX);
   };
-
-  /** Dragging a picture out of the drawer, onto a cell. */
-  const drag = (file: string) => ({
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      if (event.button !== 0) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      dragged.current = { file };
-    },
-    onPointerMove: (event: PointerEvent) => {
-      if (!dragged.current) return;
-      const at = cellOf(event);
-      setGhost((now) =>
-        at ? (now && same(now.at, at) ? now : { file, at }) : null,
-      );
-    },
-    onPointerUp: (event: PointerEvent) => {
-      const cell = dragged.current ? cellOf(event) : undefined;
-      dragged.current = null;
-      setGhost(null);
-      if (!cell) return;
-      // The press that ends on the map isn't one on the button.
-      skipClick.current = true;
-      setChosen(null);
-      setAsking({ file, cell });
-    },
-    onPointerCancel: () => {
-      dragged.current = null;
-      setGhost(null);
-    },
-  });
 
   const ground = inCell(map, "ground", cursor);
   const top = inCell(map, "top", cursor);
@@ -1495,26 +1434,24 @@ function MapEditor({
             `Column ${cursor.column}, row ${cursor.row}:`,
             `${ground ? named(ground) : "nothing"} on the ground${top ? `, ${named(top)} on top` : ""}.`,
             under
-              ? `${named(under.file)} is here. Press Enter to pick it.`
+              ? `${named(under.file)} is here.${here ? "" : " Press Enter to pick it."}`
               : "",
             ground === top ? "" : whyNot(ground),
             whyNot(top),
             under ? whyNot(under.file) : "",
             here ? `${here.name} is here.` : "",
+            here &&
+            here.cell &&
+            same(here.cell, cursor) &&
+            (here.said.column === undefined || here.said.row === undefined)
+              ? "Its script doesn't say where it is, so it is in the first empty cell."
+              : "",
             here ? whyUnseen(here.name, here.path, here.picture) : "",
             map.hero && same(map.hero, cursor) ? "The hero starts here." : "",
             map.hero && same(map.hero, cursor)
               ? hero === null
                 ? "The hero has no script, so it has no picture. Press New to make one."
                 : hero && whyUnseen("The hero", hero.path, heroPicture!)
-              : "",
-            // One that is in no cell is told of while it is picked.
-            tool === "things" && pickedThing && aside.includes(pickedThing)
-              ? whyUnseen(
-                  pickedThing.name,
-                  pickedThing.path,
-                  pickedThing.picture,
-                )
               : "",
             isHeld && pickedThing
               ? `You are carrying ${pickedThing.name}. Press Enter to put it down.`
@@ -1524,12 +1461,6 @@ function MapEditor({
             .join(" ");
   const kinds = kindsIn(map);
   const way = pickedThing?.place.direction ?? NO_WAY;
-  const none = (
-    <p className="splat-studio-map-hint">
-      This game has no pictures yet. Press Import to put in one of your own, or
-      an addon from Splat Labs.
-    </p>
-  );
 
   /** The button that changes the picture of the hero or the picked thing. */
   const pictureField = (who: "hero" | "thing", { from, file }: ItsPicture) => (
@@ -1544,32 +1475,6 @@ function MapEditor({
       </small>
     </div>
   );
-  /** The pictures to paint with, or to make things of. */
-  const tiles = (
-    label: string,
-    pressed: string | null | undefined,
-    onPress: (file: string) => void,
-    more?: typeof drag,
-  ) =>
-    pictures.length ? (
-      <div className="splat-studio-addons" role="group" aria-label={label}>
-        {pictures.map(({ file, look }) => (
-          <button
-            key={file}
-            type="button"
-            aria-pressed={pressed === file}
-            onClick={() => onPress(file)}
-            {...more?.(file)}
-          >
-            <Small file={look.still} size={sizes[look.still]} mark={mark} />
-            <FileName name={names.get(file)!} />
-          </button>
-        ))}
-      </div>
-    ) : (
-      none
-    );
-
   /** The settings of what is picked, and what it is called. */
   let settings: { key: string; name: string; form: ReactNode } | null = null;
   if (item === "brush" && brush !== undefined)
@@ -1682,6 +1587,10 @@ function MapEditor({
           <Button onClick={() => onOpen(pickedThing.path)}>
             Open its script
           </Button>
+          <small>
+            On the map, drag it to move it, and press it twice to open its
+            script.
+          </small>
         </>
       ),
     };
@@ -1697,7 +1606,30 @@ function MapEditor({
   const inBox: Record<Tool, ReactNode> = {
     scenery: (
       <>
-        {tiles("What to paint with", brush, pickBrush)}
+        {pictures.length ? (
+          <div
+            className="splat-studio-addons"
+            role="group"
+            aria-label="What to paint with"
+          >
+            {pictures.map(({ file, look }) => (
+              <button
+                key={file}
+                type="button"
+                aria-pressed={brush === file}
+                onClick={() => pickBrush(file)}
+              >
+                <Small file={look.still} size={sizes[look.still]} mark={mark} />
+                <FileName name={names.get(file)!} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="splat-studio-map-hint">
+            This game has no pictures yet. Press Import to put in one of your
+            own, or an addon from Splat Labs.
+          </p>
+        )}
         <p className="splat-studio-map-hint">
           Pick a picture, then press or drag on the map to paint with it.
         </p>
@@ -1724,7 +1656,7 @@ function MapEditor({
                   key={at}
                   pressed={pickedImage === at}
                   onClick={() => {
-                    setPickedImage(at);
+                    pickImage(at);
                     setPlacing(null);
                     setCursor(cellNear(each));
                   }}
@@ -1735,49 +1667,6 @@ function MapEditor({
             {onLevel.length > 1 ? (
               <small>The first is in front of the others.</small>
             ) : null}
-          </div>
-        ) : null}
-      </>
-    ),
-    things: (
-      <>
-        {tiles(
-          "What to make a new thing of",
-          chosen,
-          (file) => {
-            if (skipClick.current) return void (skipClick.current = false);
-            setChosen((now) => (now === file ? null : file));
-            setPicked(null);
-            setIsHeld(false);
-          },
-          drag,
-        )}
-        <p className="splat-studio-map-hint">
-          Drag a picture onto the map to make a new thing. Drag a thing on the
-          map to move it, and press it twice to open its script.
-        </p>
-        {aside.length ? (
-          <div className="splat-studio-aside">
-            <strong>Not on the map</strong>
-            {aside.map((thing) => (
-              <div className="splat-studio-field" key={thing.path}>
-                <Button
-                  pressed={picked === thing.path}
-                  onClick={() => {
-                    setPicked(thing.path);
-                    setChosen(null);
-                    setIsHeld(false);
-                  }}
-                >
-                  {thing.name}
-                </Button>
-                <small>
-                  {thing.place.isFixed
-                    ? "Its script says where it is."
-                    : "Pick it, then press a cell to put it there."}
-                </small>
-              </div>
-            ))}
           </div>
         ) : null}
       </>
@@ -1930,9 +1819,11 @@ function MapEditor({
             style={{
               width: wide,
               height: high,
-              ...(tool === "images" && !starting
-                ? { cursor: placing ? "copy" : pointer }
-                : {}),
+              ...(placing
+                ? { cursor: "copy" }
+                : areThingsPressed
+                  ? { cursor: pointer }
+                  : {}),
             }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -1941,12 +1832,13 @@ function MapEditor({
             onDoubleClick={(event) => {
               const cell = cellOf(event);
               const thing =
-                tool === "things" && cell ? thingAt(cell) : undefined;
+                areThingsPressed && cell ? thingAt(cell) : undefined;
               if (thing) onOpen(thing.path);
             }}
             onKeyDown={onKeyDown}
           />
         </div>
+        {notHere ? <p className="splat-studio-map-hint">{notHere}</p> : null}
         <div className="splat-studio-map-under">
           {/* Why something couldn't be done is here too: a box may be out of
               sight. */}
@@ -1965,12 +1857,6 @@ function MapEditor({
           </Button>
         </div>
       </div>
-      {asking ? (
-        <NameDialog
-          onMake={(name) => onMake(name, asking.file, asking.cell)}
-          onClose={() => setAsking(null)}
-        />
-      ) : null}
       {picturing ? (
         <PictureDialog
           title="Its picture"
@@ -2016,6 +1902,7 @@ function MapEditor({
             if (file === null) return;
             setPlacing({ file: pathFrom(folder, file) });
             setPickedImage(null);
+            pickThing(null);
             setWhy("");
             setIsChoosing(false);
           }}

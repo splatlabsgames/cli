@@ -32,7 +32,8 @@ export type ItsPicture = {
   direction?: string;
 };
 
-const saysPicture = ({ place }: MapLooks) =>
+/** Whether a script says which picture, in one way or another. */
+export const saysPicture = ({ place }: Pick<MapLooks, "place">) =>
   place.picture !== undefined || place.isPictureWorkedOut === true;
 
 /** The picture that the hero or a thing has before the game starts. */

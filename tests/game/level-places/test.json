@@ -1,0 +1,180 @@
+{
+  "about": "A thing whose script doesn't say where it is is in the first empty cell",
+  "seconds": 60,
+  "answers": ["talk to the ant"],
+  "window": {
+    "columns": 4,
+    "rows": 3,
+    "tile": 16,
+    "perspective": "top-down",
+    "width": 160,
+    "height": 120,
+    "images": [
+      "hero.png",
+      "levels/yard/ant.png",
+      "levels/yard/bee.png",
+      "levels/yard/cat.png",
+      "levels/yard/dog.png",
+      "levels/yard/tree.png"
+    ]
+  },
+  "frames": [
+    {
+      "background": "black",
+      "title": "",
+      "icon": ""
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "t": "levels/yard/tree.png"
+        },
+        "ground": ["....", "...."],
+        "top": ["t...", "...."]
+      },
+      "things": [
+        {
+          "picture": "hero.png",
+          "column": 2,
+          "row": 1
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "t": "levels/yard/tree.png"
+        },
+        "ground": ["....", "...."],
+        "top": ["t...", "...."]
+      },
+      "things": [
+        {
+          "picture": "levels/yard/ant.png",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "picture": "hero.png",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "picture": "levels/yard/bee.png",
+          "column": 2,
+          "row": 2
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "t": "levels/yard/tree.png"
+        },
+        "ground": ["....", "...."],
+        "top": ["t...", "...."]
+      },
+      "things": [
+        {
+          "picture": "levels/yard/ant.png",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "picture": "levels/yard/dog.png",
+          "column": 4,
+          "row": 1
+        },
+        {
+          "picture": "hero.png",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "picture": "levels/yard/bee.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "levels/yard/cat.png",
+          "column": 1,
+          "row": 2
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "t": "levels/yard/tree.png"
+        },
+        "ground": ["....", "...."],
+        "top": ["t...", "...."]
+      },
+      "things": [
+        {
+          "picture": "levels/yard/dog.png",
+          "column": 4,
+          "row": 1
+        },
+        {
+          "picture": "hero.png",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "picture": "levels/yard/ant.png",
+          "column": 3,
+          "row": 2
+        },
+        {
+          "picture": "levels/yard/bee.png",
+          "column": 2,
+          "row": 2
+        },
+        {
+          "picture": "levels/yard/cat.png",
+          "column": 1,
+          "row": 2
+        }
+      ]
+    }
+  ],
+  "prints": [
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the ant"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "I am at column 3, row 1."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "1. Talk to the ant"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

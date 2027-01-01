@@ -9,7 +9,6 @@ import {
   unsaidPicture,
   type MapLooks,
 } from "../src/map-pictures";
-import { placedText } from "../src/names";
 import { HERO_PLACED, placeOf, THING_PLACED } from "../src/placed";
 
 const files = gameFiles([
@@ -43,14 +42,13 @@ test("the path that is written starts from the script's folder", () => {
     [script, "images/icon@2x.png", "../../images/icon@2x.png"],
   ] as const) {
     assert.deepEqual(pictureWords(path, file, files), { words });
-    // What is written leads to the file: in a script, and in a new one.
+    // What is written leads to the file.
     const settings = path === script ? THING_PLACED : HERO_PLACED;
     const text = settings.write("my health = 5\n", "picture", words)!;
-    for (const each of [text, placedText("a thing", words, 1, 1)])
-      assert.deepEqual(
-        itsPicture({ path, place: placeOf(each, settings) }, undefined, files),
-        { from: "script", file },
-      );
+    assert.deepEqual(
+      itsPicture({ path, place: placeOf(text, settings) }, undefined, files),
+      { from: "script", file },
+    );
   }
 });
 

@@ -119,6 +119,23 @@
       "things": [
         {
           "picture": "addons/hammer.addon/walk-down.png",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "picture": "addons/hammer.addon/walk-down.png",
+          "column": 2,
+          "row": 2
+        }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        {
+          "picture": "addons/hammer.addon/walk-down.png",
           "column": 2,
           "row": 2
         },
