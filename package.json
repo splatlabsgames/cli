@@ -7,22 +7,23 @@
   "type": "module",
   "packageManager": "pnpm@10.17.1",
   "scripts": {
-    "build": "pnpm build:host && pnpm build:studio && go build -trimpath -o bin/ ./cmd/splat ./cmd/splat-studio",
+    "build": "pnpm build:host && pnpm build:window && pnpm build:studio && go build -trimpath -o bin/ ./cmd/splat ./cmd/splat-studio",
     "build:host": "tsdown",
     "build:studio": "node scripts/build-studio.mjs",
+    "build:window": "node scripts/build-window.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:host && pnpm test:studio && pnpm check:go",
-    "check:go": "pnpm build:host && pnpm build:studio && go vet ./... && go test ./...",
+    "check:go": "pnpm build:host && pnpm build:window && pnpm build:studio && go vet ./... && go test ./...",
     "format": "prettier --write . && gofmt -w cmd internal",
     "format:check": "prettier --check .",
-    "lint": "eslint host studio",
+    "lint": "eslint host studio window",
     "release:build": "node scripts/build-release.mjs",
     "release:try": "node scripts/try-release.mjs",
     "spec:tests": "node --import tsx host/scripts/write-spec-tests.ts",
     "studio": "pnpm build && bin/splat-studio",
-    "studio:release": "pnpm build:host && pnpm build:studio && node scripts/build-studio-release.mjs",
+    "studio:release": "pnpm build:host && pnpm build:window && pnpm build:studio && node scripts/build-studio-release.mjs",
     "test:host": "node --import tsx --test host/test/*.test.ts",
     "test:studio": "node --import tsx --test studio/test/*.test.ts",
-    "typecheck": "tsc -p host && tsc -p host/tsconfig.test.json && tsc -p studio && tsc -p studio/tsconfig.test.json"
+    "typecheck": "tsc -p host && tsc -p host/tsconfig.test.json && tsc -p window && tsc -p studio && tsc -p studio/tsconfig.test.json"
   },
   "engines": {
     "node": ">=22.12"

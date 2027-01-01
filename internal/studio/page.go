@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/base64"
 	"html"
+	"net/url"
 	"path"
 	"strings"
 
@@ -30,9 +31,12 @@ var kinds = map[string]string{
 	".woff2": "font/woff2",
 }
 
-// pages gives what is at an address: only the files that this program
-// carries, by their whole names.
-func pages() func(address string) (body []byte, kind string, ok bool) {
+// pictures is where the pictures of the open game are, under site.
+const pictures = "game/"
+
+// pages gives what is at an address: the files that this program carries, by
+// their whole names, and the pictures of the open game, which picture reads.
+func pages(picture func(path string) (body []byte, kind string, ok bool)) func(address string) (body []byte, kind string, ok bool) {
 	// The code box adds its own style, and this says that it may.
 	random := make([]byte, 16)
 	rand.Read(random)
@@ -44,6 +48,14 @@ func pages() func(address string) (body []byte, kind string, ok bool) {
 		}
 		if at := strings.IndexAny(name, "?#"); at >= 0 {
 			name = name[:at]
+		}
+		if file, ok := strings.CutPrefix(name, pictures); ok {
+			// (A name may have a space in it, which an address writes as %20.)
+			file, err := url.PathUnescape(file)
+			if err != nil {
+				return nil, "", false
+			}
+			return picture(file)
 		}
 		kind, ok := kinds[path.Ext(name)]
 		if !ok || strings.Contains(name, "/") {

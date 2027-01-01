@@ -201,6 +201,13 @@ async function begin<T extends object>(
   early.forEach(take);
 }
 
+/**
+ * The address of a picture of the open game, for the page to show. Go gives
+ * only what is a picture and is in the game (internal/studio/page.go).
+ */
+export const pictureAt = (path: string) =>
+  `app://studio/game/${path.split("/").map(encodeURIComponent).join("/")}`;
+
 /** Calls of one kind, one after another: Go may take two at once. */
 let last: Promise<unknown> = Promise.resolve();
 function inTurn<T>(does: () => Promise<T>): Promise<T> {

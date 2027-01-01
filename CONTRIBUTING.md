@@ -12,8 +12,8 @@ pnpm check    # format, lint, types, and the tests of both halves
 bin/splat run examples/stolen-colors
 ```
 
-`go build` on its own needs `pnpm build:host` and `pnpm build:studio` first: the Go
-programs carry files that they make.
+`go build` on its own needs `pnpm build:host`, `pnpm build:window` and
+`pnpm build:studio` first: the Go programs carry files that they make.
 
 ## How it fits together
 
@@ -75,8 +75,10 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 - **A change to what a kept game looks like** needs a higher `KEPT` in
   `host/src/game.ts`. Then a game kept before it isn't gone on with.
 - **One package knows that a game's window is a web view:** `internal/window`. Its
-  page, `page.html`, only draws. It is sent what to show as JSON, runs no words of a
-  script, and asks nothing of a network. `screen.md` has the plan for the rest.
+  page only draws. It is sent what to show as JSON, runs no words of a script, and
+  asks nothing of a network. The page is made from [`window`](window) by
+  `pnpm build:window`: `window/src/draw.ts` has the drawing, which Splat Studio's
+  window form uses too. `screen.md` has the plan for the rest.
 - **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's
   own, whose pages the program carries. Only Studio has the second. What a script wrote
   is shown on a page as text, never as HTML.

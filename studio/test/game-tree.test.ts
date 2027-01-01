@@ -11,6 +11,7 @@ import {
   planOf,
   showing,
   tabNames,
+  windowPath,
   type Row,
 } from "../src/game-tree";
 
@@ -72,6 +73,8 @@ test("game view has the parts of the game", () => {
   ]);
   const small = entries("game.splatscript", "window.splatscript");
   assert.deepEqual(words(gameRows(planOf(small), small)), ["Game", "Window"]);
+  assert.equal(windowPath(planOf(small)), "window.splatscript");
+  assert.equal(windowPath(planOf(entries("game.splatscript"))), undefined);
 });
 
 test("file view has the folders first, in the game's own", () => {

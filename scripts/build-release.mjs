@@ -37,10 +37,11 @@ const COMMON = {
 };
 
 fs.rmSync(at("dist"), { recursive: true, force: true });
-run("pnpm", ["build:host"], {
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
+for (const part of ["build:host", "build:window"])
+  run("pnpm", [part], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
 
 const licenses = asText("The splat program", licensesOfGo("./cmd/splat"));
 const license = fs.readFileSync(at("LICENSE"), "utf8");

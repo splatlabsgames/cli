@@ -37,6 +37,10 @@ export function planOf(entries: readonly Entry[]): Plan {
   });
 }
 
+/** The file of the game's window, if it has one. */
+export const windowPath = (plan: Plan) =>
+  plan.window?.file === undefined ? undefined : plan.window.file + ENDING;
+
 /** The parts of the game. */
 export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   const shown = new Set<string>();

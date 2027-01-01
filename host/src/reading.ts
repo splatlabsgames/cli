@@ -353,7 +353,7 @@ function idsFor(
 }
 
 /** The mode of a window whose script doesn't say. */
-const USUAL_MODE: Omit<Mode, "width" | "height"> = {
+export const USUAL_MODE: Omit<Mode, "width" | "height"> = {
   columns: 16,
   rows: 12,
   tile: 32,
@@ -368,7 +368,7 @@ const LEAST = { width: 160, height: 120 };
  * How big a window opens for a grid: as the grid is, or smaller in the same
  * shape when that is more than most screens have.
  */
-function opensAt(columns: number, rows: number, tile: number) {
+export function opensAt(columns: number, rows: number, tile: number) {
   let [width, height] = [columns * tile, rows * tile];
   if (width > MOST.width)
     [width, height] = [MOST.width, (height * MOST.width) / width];

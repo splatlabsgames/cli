@@ -181,6 +181,18 @@ var playCalls = map[string]call{
 	}),
 }
 
+// Picture gives a picture of the open game, for the main window's page to
+// show. The page names it, so the name is checked as any other.
+func (s *Studio) Picture(path string) (data []byte, kind string, ok bool) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	if s.game == nil {
+		return nil, "", false
+	}
+	data, kind, err := s.game.Picture(path)
+	return data, kind, err == nil
+}
+
 // Call does what the main window's page asks for.
 func (s *Studio) Call(name string, payload json.RawMessage) Reply {
 	return s.reply(calls, name, payload)

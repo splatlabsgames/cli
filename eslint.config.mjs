@@ -21,7 +21,7 @@ export default tseslint.config(
   },
   {
     // It runs in a web view, and what it can ask of Go is in one file.
-    files: ["studio/src/**/*.{ts,tsx}"],
+    files: ["studio/src/**/*.{ts,tsx}", "window/src/**/*.ts"],
     ignores: ["studio/src/backend.ts"],
     rules: {
       "no-restricted-imports": [

@@ -717,7 +717,15 @@ func TestDocuments(t *testing.T) {
 // Each page says for itself what it may load, and nothing else is given to
 // one.
 func TestPages(t *testing.T) {
-	page := pages()
+	d := starts(t)
+	d.game("Hall", map[string]string{"game": hall["game"]})
+	png := "\x89PNG\r\n\x1a\n and the rest"
+	for _, name := range []string{"Hall/icons/a b.png", "Other/a.png"} {
+		at := filepath.Join(d.places.Games, filepath.FromSlash(name))
+		os.MkdirAll(filepath.Dir(at), 0o755)
+		os.WriteFile(at, []byte(png), 0o644)
+	}
+	page := pages(d.Picture)
 	all, err := web.ReadDir("web")
 	if err != nil {
 		t.Fatal(err)
@@ -747,7 +755,10 @@ func TestPages(t *testing.T) {
 	if found != 2 {
 		t.Errorf("there are %d pages", found)
 	}
-	for _, address := range []string{"", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", site + "licenses.json", "app://other/main.js", "https://studio/main.js"} {
+	if body, kind, ok := page(site + "game/icons/a%20b.png?3"); !ok || kind != "image/png" || string(body) != png {
+		t.Errorf("the game's picture is %q, %.20q", kind, body)
+	}
+	for _, address := range []string{site + "game/", site + "game/game.splatscript", site + "game/../Other/a.png", site + "game/%2e%2e/Other/a.png", site + "game/..%2fOther%2fa.png", site + "game/icons/a%zzb.png", site + "game/" + filepath.ToSlash(filepath.Join(d.places.Games, "Other", "a.png")), "", site, site + "nope.js", site + "../page.go", site + "web/main.js", site + "main.js.map", site + "licenses.json", "app://other/main.js", "https://studio/main.js"} {
 		if body, _, ok := page(address); ok {
 			t.Errorf("%q gave %.40q", address, body)
 		}

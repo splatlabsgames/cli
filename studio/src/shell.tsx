@@ -20,6 +20,7 @@ import {
   faPlay,
   faStop,
 } from "@fortawesome/free-solid-svg-icons";
+import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { AboutDialog } from "./about-dialog";
@@ -32,7 +33,7 @@ import {
   type Settings,
   type StudioEvent,
 } from "./backend";
-import { Editor, type Place } from "./editor";
+import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
   around,
@@ -42,6 +43,7 @@ import {
   openAtFirst,
   planOf,
   tabNames,
+  windowPath,
 } from "./game-tree";
 import { GamesDialog, type Wanted } from "./games-dialog";
 import { Handle } from "./handle";
@@ -50,6 +52,7 @@ import { newPath, newText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
 import { after, cleared, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
+import { WindowEditor } from "./window-editor";
 import * as desk from "./workspace";
 import type { Workspace } from "./workspace";
 
@@ -95,6 +98,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   const [place, setPlace] = useState<Place | null>(null);
+  /** How the window's script is shown: as a form, or as its words. */
+  const [windowAs, setWindowAs] = useState<"design" | "code">("design");
+  const editor = useRef<EditorHandle>(null);
   const panelId = useId();
   const hintId = useId();
 
@@ -107,6 +113,18 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   );
   const names = tabNames(work.tabs);
   const openFile = work.open === null ? undefined : work.files.get(work.open);
+  const windowFile = windowPath(plan);
+  const isDesign =
+    openFile !== undefined && work.open === windowFile && windowAs === "design";
+  const icons = useMemo(
+    () =>
+      (game?.entries ?? [])
+        .filter(
+          ({ kind, path }) => kind === "picture" && isScriptWindowIcon(path),
+        )
+        .map(({ path }) => path),
+    [game],
+  );
   const { run } = terminal;
   const isGoing = isStarting || (run !== null && run.state !== "over");
   /** A game with its own window waits for an answer: Run brings that back. */
@@ -241,8 +259,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     [changeWork, reveal, workRef],
   );
   const goTo = useCallback(
-    (path: string, line: number) => void open(path, { line }),
-    [open],
+    (path: string, line: number) => {
+      // A line is in the words, which the form doesn't show.
+      if (path === windowPath(planOf(gameRef.current?.entries ?? [])))
+        setWindowAs("code");
+      void open(path, { line });
+    },
+    [gameRef, open],
   );
 
   const list = useCallback(async () => {
@@ -430,6 +453,19 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       const isCommand = event.ctrlKey || event.metaKey;
       const isSave = isCommand && !event.altKey && key === "s";
       const isLoad = isCommand && key === "r";
+      // The form has no undo of its own: the file's is in the code box.
+      if (
+        isDesign &&
+        dialog === null &&
+        isCommand &&
+        !event.altKey &&
+        (key === "z" || key === "y")
+      ) {
+        event.preventDefault();
+        if (key === "y" || event.shiftKey) editor.current?.redo();
+        else editor.current?.undo();
+        return;
+      }
       if (!isSave && !isLoad && key !== "f5") return;
       event.preventDefault();
       if (dialog !== null || event.repeat || isLoad) return;
@@ -596,7 +632,11 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
               })
             }
             onPick={setPicked}
-            onOpen={(path) => void open(path, {})}
+            onOpen={(path) => {
+              if (path === windowFile)
+                setWindowAs(view === "game" ? "design" : "code");
+              void open(path, {});
+            }}
             onNew={() => setDialog("new")}
             onMenu={setMenu}
             testItem={testItem}
@@ -658,9 +698,42 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     </Button>
                   </div>
                 ) : null}
+                {openFile && work.open === windowFile ? (
+                  <div
+                    className="splat-studio-as"
+                    role="group"
+                    aria-label="How to show the window"
+                  >
+                    <Button
+                      pressed={isDesign}
+                      onClick={() => setWindowAs("design")}
+                    >
+                      Design
+                    </Button>
+                    <Button
+                      pressed={!isDesign}
+                      onClick={() => {
+                        setWindowAs("code");
+                        setPlace({ path: work.open! });
+                      }}
+                    >
+                      Code
+                    </Button>
+                  </div>
+                ) : null}
+                {openFile && isDesign ? (
+                  <WindowEditor
+                    text={openFile.text}
+                    game={game.name}
+                    pictures={icons}
+                    onChange={(text) => editor.current?.type(text)}
+                  />
+                ) : null}
                 {openFile ? (
                   <Editor
                     key={game.name}
+                    ref={editor}
+                    isHidden={isDesign}
                     id={openFile.id}
                     path={work.open!}
                     text={openFile.text}

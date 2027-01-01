@@ -575,6 +575,39 @@ func (g *Game) Write(name, words, was string) (string, error) {
 	return version([]byte(words)), nil
 }
 
+// mostShown is the biggest a picture can be for Studio to show it.
+const mostShown = 4 << 20
+
+// Picture gives a picture of the game, for a page to show: a PNG or a WebP,
+// by how the file begins and not only by its name. kind is what a page is
+// told it is.
+func (g *Game) Picture(name string) (data []byte, kind string, err error) {
+	if kindOf(name) != KindPicture {
+		return nil, "", Mistake("That isn't a picture.")
+	}
+	file, there, err := g.at(name)
+	if err != nil {
+		return nil, "", err
+	}
+	if !there {
+		return nil, "", Mistake("That file isn't there any more.")
+	}
+	info, err := g.root.Lstat(file)
+	if err == nil {
+		data, err = whole(info, mostShown, func() (*os.File, error) { return g.root.Open(file) })
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("That picture can't be shown: %w.", reason(err))
+	}
+	switch {
+	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
+		return data, "image/png", nil
+	case len(data) > 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP":
+		return data, "image/webp", nil
+	}
+	return nil, "", Mistake("That picture can't be shown: it isn't a PNG or a WebP.")
+}
+
 func fits(words string) error {
 	if len(words) > mostBytes {
 		return Mistake("That is too much for one file: it can be 1 MB.")

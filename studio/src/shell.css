@@ -582,3 +582,138 @@
   background: none;
   cursor: default;
 }
+
+/* ---- The window as a form ---- */
+
+.splat-studio-as {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.splat-studio-design {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(170px, min(300px, 45%)) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.splat-studio-form {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  /* Room for the ring round a box. */
+  margin: -4px;
+  padding: 4px 10px 4px 4px;
+  overflow: auto;
+}
+
+.splat-studio-field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.splat-studio-field > label {
+  display: grid;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.splat-studio-field > small {
+  color: var(--splat-ink-quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.splat-studio-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.splat-studio-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.splat-studio-colors > button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--splat-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.splat-studio-colors > button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--splat-paper),
+    0 0 0 4px var(--splat-focus);
+}
+
+.splat-studio-colors > button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.splat-studio-mock-room {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+  background: var(--splat-tint);
+  border: 2px solid var(--splat-edge-soft);
+  border-radius: 12px;
+}
+
+.splat-studio-mock {
+  overflow: hidden;
+  background: #000;
+  border: 2px solid var(--splat-edge);
+  border-radius: 8px;
+  box-sizing: content-box;
+}
+
+.splat-studio-mock-bar {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--splat-ink);
+  background: var(--splat-paper);
+  border-bottom: 2px solid var(--splat-edge);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.splat-studio-mock-bar > img {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.splat-studio-mock-bar > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splat-studio-mock-bar > i {
+  flex: none;
+  color: var(--splat-ink-quiet);
+  font-style: normal;
+  letter-spacing: 4px;
+}
+
+.splat-studio-mock > canvas {
+  display: block;
+}

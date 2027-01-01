@@ -697,6 +697,8 @@ unasked.
   types: `.html` `text/html; charset=utf-8`, `.js` `text/javascript; charset=utf-8`,
   `.css` `text/css; charset=utf-8`, `.woff2` `font/woff2`. Anything else is "not
   found" (return nil). Strip a `?…` or `#…` before looking the name up.
+- `app://studio/game/<path>` is a picture of the open game, and nothing else of it
+  (see "The window editor").
 - Each HTML page has, before anything else in its `<head>`:
 
   ```html
@@ -868,6 +870,8 @@ draw correctly from `app://` under the policy above.
 | `shell.tsx`              | the grid, the header and its buttons, keys                              | the real app    |
 | `files-panel.tsx`        | the switch, the tree, New, the file buttons, the menu                   | the real app    |
 | `editor.tsx`             | CodeMirror                                                              | the real app    |
+| `settings.ts`            | the settings at the top of a script: read one, rewrite one              | `node --test`   |
+| `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
@@ -1102,7 +1106,7 @@ be here (nothing can: say so).
 
 ### Step 10: The window editor
 
-See "After the first version". Only when Sean asks for it.
+Built. See "After the first version".
 
 ## What to report
 
@@ -1176,35 +1180,42 @@ a Mac app bundle, installers, signing, updates, and releasing Studio at all.
 
 ## After the first version
 
-These were talked through and **decided in outline**. None is to be built without
-Sean saying so. The level editor also needs language work that doesn't exist yet.
+These were talked through and **decided in outline**. The window editor is built. The
+level editor also needs language work that doesn't exist yet.
 
 ### The window editor
 
-**Decided:** in game view, clicking Window opens a form for `window.splatscript`'s
-values beside a mock window that shows the result, like Visual Basic's form
-designer.
-
-**Proposed:**
+**Built.** In game view, clicking Window opens a form for `window.splatscript`'s
+values beside a small copy of the window, like Visual Basic's form designer.
 
 - The script stays the only source of truth. The form reads and rewrites the
-  settings written out at the top of the script (`my columns = 16`, …). A **Design /
-  Code** switch on the tab shows the form or the script's text. File view always
-  opens the text.
-- Read the settings with the language's own functions, not a second parser:
-  `scriptWindowOpening`, `SCRIPT_WINDOW_SETTINGS`, `SCRIPT_WINDOW_LIMITS`,
-  `SCRIPT_WINDOW_PERSPECTIVES` and `SCRIPT_WINDOW_STATES` in
-  `@splatlabsgames/splat-script`; `readMode` and `opensAt` in `host/src/reading.ts`
-  show how `splat` uses them and what the defaults are. `screen.md` lists what each
-  setting means.
-- A setting whose value the form can't write as a plain value (it is worked out, or
-  set inside a rule) shows as "set in the script" and can't be changed in the form.
-- Changing a field rewrites only that line, or adds the line after the last setting
-  at the top. Nothing else in the script moves. Undo in the editor undoes it.
-- The mock window draws the title, the background color and the grid of cells, fitted
-  as `internal/window/page.html` fits it. For now that small drawing is written a
-  second time in the page. When the game window learns to draw pictures, the two
-  should share one drawing module.
+  settings written out at the top of the script (`my columns = 16`, …). **Design**
+  and **Code**, two buttons over it, show the form or the script's words. File view
+  opens the words, and so does a line of the Terminal that leads into the script.
+- **`studio/src/settings.ts`** reads and rewrites a setting with what the language
+  has for its block editor (`splat.blocks.read` and `write`, `blockSegments`,
+  `withSlot`, `insertWords`), so there is no second parser. It knows which line is
+  which setting from the language's own example of each word. The last line of a
+  setting wins, as in the language. After every change it reads the script again,
+  and changes nothing when the value isn't what was asked for.
+- A value that is worked out (`my rows = @many`) is "Set in the script.": its box is
+  off. A value the language refuses (`my background = "blurple"`) is said under its
+  box, and a new value takes its place on the same line.
+- Changing a box rewrites only that line, or adds the line under the last setting at
+  the top. An emptied box takes the line out. Nothing else in the script moves.
+- A change goes into the code box as typing does (`EditorHandle.type` in
+  `editor.tsx`), so the dot, Save, Run and what is kept of unsaved work are as for a
+  typed change. The code box stays where it is, hidden, and Ctrl+Z and Ctrl+Y in the
+  form are its Undo and Redo.
+- **One drawing for both windows.** `window/src/draw.ts` draws the background and the
+  cells. The game's own window uses it (`window/src/main.ts`, built into
+  `internal/window/page.html` by `pnpm build:window`), and so does the form's small
+  copy. What is left out of the script shows as `splat` would open it (`USUAL_MODE`
+  and `opensAt` in `host/src/reading.ts`).
+- **The icon** is picked from the game's PNG files. The page shows a picture of the
+  open game from `app://studio/game/<path>`: `page.go` asks `Game.Picture` in
+  `internal/files/studio.go`, which gives only a PNG or WebP file of the game (told
+  by its first bytes), 4 MB at most, and no link, hidden file or path outside it.
 
 ### The level editor
 

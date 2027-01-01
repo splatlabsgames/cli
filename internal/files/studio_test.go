@@ -380,3 +380,37 @@ func TestStudioAdd(t *testing.T) {
 		t.Errorf("there is more than the games: %v", entries)
 	}
 }
+
+// A page is shown only what is a picture, and is in the game.
+func TestStudioPicture(t *testing.T) {
+	png := "\x89PNG\r\n\x1a\n and the rest"
+	webp := "RIFF\x10\x00\x00\x00WEBPVP8 "
+	_, game := editing(t, map[string]string{
+		"icons/a b.png":      png,
+		"addons/tree/a.webp": webp,
+		"words.png":          "<svg onload=alert(1)>",
+		"drawn.svg":          "<svg/>",
+		"big.png":            png + strings.Repeat("a", mostShown),
+		".secret/a.png":      png,
+		"notes.txt":          png,
+	})
+	outside := filepath.Join(t.TempDir(), "out.png")
+	if err := os.WriteFile(outside, []byte(png), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, kind := range map[string]string{"icons/a b.png": "image/png", "addons/tree/a.webp": "image/webp"} {
+		if data, got, err := game.Picture(name); err != nil || got != kind || len(data) == 0 {
+			t.Errorf("%s is %q: %v", name, got, err)
+		}
+	}
+	for _, name := range []string{"words.png", "drawn.svg", "big.png", ".secret/a.png", "notes.txt", "nothing.png", "../out.png", outside, "icons", "ICONS/a b.png", "game.splatscript", ""} {
+		if data, kind, err := game.Picture(name); err == nil {
+			t.Errorf("%q is shown as %s: %.20q", name, kind, data)
+		}
+	}
+	// (Last: a computer that makes no links skips the rest.)
+	linkTo(t, outside, filepath.Join(game.Path(), "link.png"))
+	if _, _, err := game.Picture("link.png"); err == nil {
+		t.Error("a link is shown")
+	}
+}

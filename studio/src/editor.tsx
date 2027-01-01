@@ -2,13 +2,15 @@
  * The code box. It is CodeMirror, set up as the code-editor repo's
  * (src/editor/code-box.tsx): without what would type for the kid.
  */
-import { useLayoutEffect, useRef } from "react";
+import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import {
   defaultKeymap,
   history,
   historyKeymap,
   indentWithTab,
   isolateHistory,
+  redo,
+  undo,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -85,7 +87,18 @@ type Left = { state: EditorState; scroll: StateEffect<unknown> };
  */
 export type Place = { path: string; line?: number };
 
+/** What can be done to the open file from outside the box. */
+export type EditorHandle = {
+  /** Puts other words in the file, as typing does: Undo takes them back. */
+  type: (text: string) => void;
+  undo: () => void;
+  redo: () => void;
+};
+
 type Props = {
+  ref?: Ref<EditorHandle>;
+  /** The box is there, and isn't shown: something else shows the file. */
+  isHidden?: boolean;
   /** The file in the box. Each has its own undo, and its own place. */
   id: number;
   path: string;
@@ -101,7 +114,7 @@ type Props = {
 };
 
 export function Editor(props: Props) {
-  const { id, path, text, hasWindow, open, place } = props;
+  const { id, path, text, hasWindow, open, place, isHidden, ref } = props;
   const placeRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const shown = useRef<number | null>(null);
@@ -112,6 +125,21 @@ export function Editor(props: Props) {
   useLayoutEffect(() => {
     now.current = props;
   });
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      type(text) {
+        const view = viewRef.current;
+        const before = view?.state.doc.toString();
+        if (view && before !== undefined && before !== text)
+          view.dispatch({ changes: changesTo(before, text) });
+      },
+      undo: () => void (viewRef.current && undo(viewRef.current)),
+      redo: () => void (viewRef.current && redo(viewRef.current)),
+    }),
+    [],
+  );
 
   useLayoutEffect(() => {
     const view = new EditorView({ parent: placeRef.current! });
@@ -186,7 +214,7 @@ export function Editor(props: Props) {
         changes: changesTo(before, text),
         annotations: [fromOutside.of(true), isolateHistory.of("full")],
       });
-    if (place && place !== wentTo.current && place.path === path) {
+    if (place && place !== wentTo.current && place.path === path && !isHidden) {
       wentTo.current = place;
       if (place.line !== undefined) {
         const { doc } = view.state;
@@ -198,12 +226,14 @@ export function Editor(props: Props) {
       }
       view.focus();
     }
-  }, [id, path, text, hasWindow, place]);
+  }, [id, path, text, hasWindow, place, isHidden]);
 
   useLayoutEffect(() => {
     for (const each of left.current.keys())
       if (!open.has(each)) left.current.delete(each);
   }, [open]);
 
-  return <div className="splat-studio-editor" ref={placeRef} />;
+  return (
+    <div className="splat-studio-editor" ref={placeRef} hidden={isHidden} />
+  );
 }

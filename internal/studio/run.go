@@ -20,8 +20,9 @@ func Run() int {
 	if err != nil {
 		return fails(places, err.Error())
 	}
-	app := window.NewApp(ID, os.Getenv(debugEnv) == "1", pages())
-	d := &desktop{app: app}
+	d := &desktop{}
+	app := window.NewApp(ID, os.Getenv(debugEnv) == "1", pages(func(path string) ([]byte, string, bool) { return d.studio.Picture(path) }))
+	d.app = app
 	d.studio = New(places, d, app.ChooseFolder)
 	err = app.Start(window.Page{
 		Title:     Name,
