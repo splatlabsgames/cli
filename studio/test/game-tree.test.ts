@@ -11,6 +11,7 @@ import {
   levelsOf,
   openAtFirst,
   planOf,
+  shortNames,
   showing,
   tabNames,
   windowPath,
@@ -68,6 +69,8 @@ test("game view has the parts of the game", () => {
     " goblins",
     "Helpers",
     " maths",
+    "Images",
+    " rat.png",
     "In the wrong place",
     " levels/old_cellar/deep/lost.splatscript",
   ]);
@@ -122,15 +125,47 @@ test("game view has the game's own pictures", () => {
     "images",
     "images/cat.png",
     "images/in",
+    "images/in/cat.png",
     "images/in/deep.png",
     "images/notes.txt",
     "images/tree.png",
   );
   const rows = gameRows(planOf(some), some);
-  assert.deepEqual(words(rows), ["Game", "Images", " cat.png", " tree.png"]);
+  // Wherever they are, and two of the same name with their folder.
+  assert.deepEqual(words(rows), [
+    "Game",
+    "Images",
+    " icon.png",
+    " images/cat.png",
+    " in/cat.png",
+    " deep.png",
+    " tree.png",
+  ]);
   assert.deepEqual(around(rows, "images/tree.png"), ["?images"]);
   assert.equal(rows[1]!.items![0]!.kind, "picture");
   assert.ok(openAtFirst(planOf(some), some).has("?images"));
+});
+
+test("addons and pictures have short names that tell them apart", () => {
+  const files = [
+    "addons/grass.addon",
+    "images/grass.png",
+    "one/a/Tree.png",
+    "two/a/tree.png",
+    "two/b/tree.png",
+    "tree.addon",
+  ];
+  assert.deepEqual(
+    [...shortNames(files)],
+    [
+      ["addons/grass.addon", "grass"],
+      ["images/grass.png", "grass.png"],
+      ["one/a/Tree.png", "one/a/Tree.png"],
+      ["two/a/tree.png", "two/a/tree.png"],
+      ["two/b/tree.png", "b/tree.png"],
+      ["tree.addon", "tree"],
+    ],
+  );
 });
 
 test("an addon is a file of its own", () => {

@@ -100,7 +100,7 @@ func TestCopiedAddon(t *testing.T) {
 		"pond/addons/broken.addon":  "not a zip",
 		"shown/game.splatscript":    "when the game starts\n  exit \"Bye\", 0\nend\n",
 		"shown/window.splatscript":  "my columns = 20\nmy rows = 10\n",
-		"shown/hero.splatscript":    "my picture = \"broken\"\n",
+		"shown/hero.splatscript":    "my picture = \"addons/broken.addon\"\n",
 		"shown/addons/broken.addon": "not a zip",
 	})
 	export(t, from+"/baker", "pond/addons/baker.addon")
@@ -118,7 +118,7 @@ func TestCopiedAddon(t *testing.T) {
 	})
 	t.Run("shown", func(t *testing.T) {
 		t.Chdir("shown")
-		if code, out, stderr := splat("check"); code != 1 || !strings.Contains(out+stderr, `The addon "broken" can't be used. That addon file can't be opened.`) {
+		if code, out, stderr := splat("check"); code != 1 || !strings.Contains(out+stderr, `The addon "addons/broken.addon" can't be used. That addon file can't be opened.`) {
 			t.Errorf("it gave %d, %q, %q", code, out, stderr)
 		}
 	})

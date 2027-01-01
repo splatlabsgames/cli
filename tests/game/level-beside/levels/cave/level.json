@@ -1,0 +1,13 @@
+{
+  "level": 1,
+  "key": { "t": "tree.png" },
+  "ground": [
+    "....",
+    "...."
+  ],
+  "on top": [
+    "...t",
+    "t..."
+  ],
+  "hero": { "column": 2, "row": 2 }
+}

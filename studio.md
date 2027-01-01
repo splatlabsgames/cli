@@ -394,8 +394,8 @@ tab, shows a menu with **Test**. It tests only that script.
 
 **Decided:** an addon that Splat Labs exported, a `.addon` file, gets in the open game
 in two ways: the **Import** button, which opens the system's file dialog, and dropping
-the file on the Files panel. The rest of this section is how it is built. (**Planned:** a
-game can show one from any folder. See "Pictures and addons anywhere in the game".)
+the file on the Files panel. The rest of this section is how it is built. A
+game can show one from any of its folders: see "Pictures and addons anywhere in the game".
 
 - The same button and the same drop take a picture: see "Images". The file dialog
   offers `.addon` files and pictures. What was picked or dropped is told apart by how
@@ -428,8 +428,9 @@ into an addon.
 - When the game has a picture of that name, the same box asks: **Replace it**, **Keep
   both** (the new one is `tree-2.png`) or **Cancel**. One that is replaced goes to the
   trash.
-- Game view shows them in a group, **Images**. A picture can't be opened yet.
-- `splat import` takes no picture: on the command line a file is copied into `images`.
+- Game view shows the game's pictures in a group, **Images**, whatever folder they are in.
+  Two of the same name have their folder in front. A picture can't be opened yet.
+- `splat import` takes no picture: on the command line a file is copied into the game.
 - They are put on a level in the level editor's **Images** part.
 
 ### An addon's view
@@ -1281,7 +1282,7 @@ a Mac app bundle, installers, signing, updates, and releasing Studio at all.
 ## After the first version
 
 These were talked through and **decided in outline**. The two editors are built.
-Of "Pictures and addons anywhere in the game", step 1 is.
+Of "Pictures and addons anywhere in the game", steps 1 and 2 are.
 
 ### The window editor
 
@@ -1290,8 +1291,26 @@ values beside a small copy of the window, like Visual Basic's form designer.
 
 - The script stays the only source of truth. The form reads and rewrites the
   settings written out at the top of the script (`my columns = 16`, …). **Design**
-  and **Code**, two buttons over it, show the form or the script's words. File view
-  opens the words, and so does a line of the Terminal that leads into the script.
+  and **Code**, over it, show the form or the script's words. File view opens the
+  words, and so does a line of the Terminal that leads into the script.
+- **Design and Code are one switch of two halves** (**Decided**, 2027-01-01), as wide
+  as the form, with the half that shows in gold. As two buttons they looked like the
+  tabs right over them. It is the same switch over a level's map, and **Game** and
+  **Files** over the files are one like it (**Decided**).
+- **A bar between the boxes and what is beside them makes the boxes wider or narrower**
+  (**Decided**), for the window and for a map alike. It is dragged, or moved with the
+  arrow keys, as the bar over the Terminal is (`SideHandle` in `studio/src/handle.tsx`).
+  **Proposed:** the width is in dots, from 170 to 600 and no more than half the room,
+  300 to begin with, and it is kept between two starts as `sideWidth` in the settings.
+- **The room between any two boxes is the same everywhere** (**Decided**), as between
+  the cells of a table: the files, the tabs, the editor, the Terminal, the boxes of a
+  map and the map, and round them all. A bar that is dragged is in that room and as
+  wide as it. It is one number, `--splat-studio-gap` in `shell.css`, which is 12 dots
+  (**Proposed**).
+- **The settings are in boxes, by what they are about** (**Decided**), drawn and shut
+  as a map's are (`studio/src/box.tsx`). Which settings go together, and the names,
+  are **Proposed**: **Title and icon**; **Cells and color** (columns, rows, tile size,
+  perspective, background); **Size and place** (width, height, state, x, y).
 - **`studio/src/settings.ts`** reads and rewrites a setting with what the language
   has for its block editor (`splat.blocks.read` and `write`, `blockSegments`,
   `withSlot`, `insertWords`), so there is no second parser. It knows which line is
@@ -1324,15 +1343,15 @@ shows the level as the game's window draws it, beside boxes of what can be put o
 
 - **The files stay the only source of truth.** Scenery is in
   `levels/<level>/level.json`, beside `level.splatscript`: a `key` that says which
-  addon each character is, two layers of rows, `ground` and `on top`, and the cell
+  addon or picture each character is, by its path from there, two layers of rows, `ground` and `on top`, and the cell
   the `hero` starts in. A thing's place is in its own script (`my picture`,
   `my column`, `my row`, `my direction`). The map only reads and rewrites those, and
   `splat` reads the same files to draw the level (`host/src/level.ts`,
   `host/src/drawn.ts`).
 - **Design** and **Code**, as for the window: the map, or the words of `level.json`.
-  File view opens the words. In Design, for the window too, the two buttons are over
+  File view opens the words. In Design, for the window too, the switch is over
   the form only, and the map or the window's picture begins as high as they do
-  (**Decided**). In Code they are over the words.
+  (**Decided**). In Code it is over the words.
 - **A box for each kind of thing that is put on a map** (**Decided**, 2027-01-01). Each
   is drawn as the Files panel is, and opens and shuts by its header. They are in the
   order they are drawn:
@@ -1402,7 +1421,7 @@ shows the level as the game's window draws it, beside boxes of what can be put o
     `row` of its middle, its `width` in cells, and its `turn` in degrees. The list is
     the order they are drawn, over the scenery and under the things. An image has no
     script.
-  - One whose file the game doesn't have shows as a "?", as an addon does.
+  - One whose file the game doesn't have shows as a "?", as a cell or a thing does.
   - After an import the map asks for its pictures again, so one that was replaced
     shows as it is now.
 - A thing whose script works its place out (`my column = @x`), or has none, is
@@ -1444,7 +1463,7 @@ view".)
 
 ### Pictures and addons anywhere in the game
 
-**Step 1 is built, and the rest isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
+**Steps 1 and 2 are built, and the rest isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
 replaces parts of "Addons", "Images", "An addon's view" and "The level editor". Until a
 step below is built, those sections say how the program works.
 
@@ -1509,6 +1528,17 @@ The details are **Proposed**:
 - The language allows 64 letters in `my picture`, and the path counts. That is enough for
   a file of any name Import gives in `addons/` or `images/`, from a level's folder.
 
+Chosen while building step 2, and so **Proposed** too:
+
+- **A path in a family's script starts from `families/`**, where that script is, for every
+  thing in the family. The family's picture comes before the file beside the thing's own
+  script.
+- **The same words for two files** in a thing's script and its family's are the error
+  `picture/two-files`. The game is only told the words of a picture, and not which script
+  they came from. The message says what to write instead.
+- **A file that is there and can't be drawn** is `picture/cant-draw`: an error when
+  something names it, and the warning above when it is only beside the script.
+
 **A plain picture on a thing or in a cell** is one cell wide. Its height follows its own
 shape, and it stands on the bottom edge of the cell, as a tall addon does. It looks the
 same whichever way the thing faces.
@@ -1531,8 +1561,10 @@ it is in a zip.
   `splat check` also does the full check that `splat import` does, hashes too.
 - **A broken addon doesn't stop a game that doesn't use it.** It is an error where
   something names it. Else `splat check` gives a warning.
-- The limits stay: 500 addons, 2,000 pictures, 4 MB for a picture, 16 MB for all that a
+- The limits stay: 500 addons, 4 MB for a picture, 16 MB for all that a
   game shows, and no links anywhere on the way to a file.
+- The limit of 2,000 pictures is gone. Pictures past it were left out without a word, and
+  would now be "not found". The limit of 20,000 files and folders in a game is enough.
 - A _folder_ whose name ends in `.addon` is no addon.
 
 What changes in the code:
@@ -1642,8 +1674,10 @@ release has addon folders or an `images` list that only looks in `images/`.
      A broken one that nothing uses only gives a warning. A link, a path such as
      `gnome.addon/../x`, a picture over 4 MB and a file that isn't a picture are each
      refused. An imported file has the same bytes as the original.
-2. **Paths.** `picture-path.ts`, plain pictures on things and in cells,
-   and paths in `level.json`.
+2. **Paths. Built (2027-01-01).** `picture-path.ts`, plain pictures on things and in cells,
+   and paths in `level.json`. The map finds and writes paths with the same function, and
+   its **Image** box has every picture of the game.
+   - The test game for it is `level-beside`.
    - **Tests:** every row of the table and every rule under it. Two levels that each have
      a `gnome.png` beside a `gnome.splatscript`, each showing its own. A name alone whose
      file is only in another folder is an error.
@@ -1702,7 +1736,8 @@ For Sean. The first six are the **Proposed** choices that matter most.
 Where the program and the plan disagree, the program is right:
 
 - **The view switch is two buttons**, "Game" and "Files", with the one that shows
-  pressed. A switch has no words for its two sides.
+  pressed. A switch has no words for its two sides. (Since 2027-01-01 they are drawn
+  as the two halves of one switch: see "The window editor".)
 - **Closing a tab keeps its unsaved text.** Opening the file again brings it back, and
   Run saves it. Nothing is asked, as when the window closes. An unsaved file also has
   a dot in the tree, so a closed one can be found.

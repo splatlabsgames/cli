@@ -1,7 +1,7 @@
 /**
- * What a game's window draws: the pictures of the addons its scripts and its
- * levels name, and each level's level.json. All of it is read before the game
- * starts, so a window has every picture from its first frame.
+ * What a game's window draws: the addons and the pictures that its scripts and
+ * its levels name, and each level's level.json. All of it is read before the
+ * game starts, so a window has every picture from its first frame.
  */
 import {
   isAddonPointer,
@@ -10,6 +10,7 @@ import {
   type PicturesBlock,
 } from "@splatlabsgames/addon-format";
 import {
+  scriptIdKey,
   scriptWindowPictures,
   scriptWindowPlaced,
   type ParsedScript,
@@ -17,18 +18,23 @@ import {
 } from "@splatlabsgames/splat-script";
 
 import type { Level, Member, Plan } from "./folder";
-import { readLevel, type LevelMap } from "./level";
-import type { Picture, Problem } from "./messages";
+import { readLevel, type Cell, type LevelMap } from "./level";
+import type { Picture, Problem, Scene } from "./messages";
+import {
+  folderOf,
+  gameFiles,
+  isAddonFile,
+  nameOf,
+  ownPicture,
+  pathFrom,
+  pictureFile,
+  type NoFile,
+} from "./picture-path";
 
-/** The name of an addon that a game can draw, by its file, if it is one. */
-export const addonName = (file: string) =>
-  /^addons\/([^/]+)\.addon$/i.exec(file)?.[1];
-/** The folder of a game that its own pictures are in. */
-export const IMAGES = "images";
 /** What a level's looks are in, beside its script. */
 export const LEVEL_FILE = "level.json";
 
-/** What an addon looks like in a window. */
+/** What an addon or a picture looks like in a window. */
 export type Look = {
   /** The picture it shows, by its file in the game's folder. */
   still: string;
@@ -36,36 +42,44 @@ export type Look = {
   facing: Partial<Record<ScriptWindowDirection, string>>;
 };
 
+/** What the hero or a thing can look like. */
+export type Looks = {
+  /** Until its script sets a picture: what is beside it, with its name. */
+  own?: Look;
+  /** By the words its script, or its family's, gives for its picture. */
+  named: ReadonlyMap<string, Look>;
+};
+
+/** A level that has a good level.json. */
+export type DrawnLevel = {
+  scene: Scene;
+  /** Where the hero comes in, if it says. */
+  hero?: Cell;
+};
+
 export type Drawn = {
-  /** Every picture the window needs, by its file (Mode.pictures). */
+  /** Every picture of an addon that the window needs (Mode.pictures). */
   pictures: Record<string, Picture>;
-  /** The game's own pictures that its levels show, by file (Mode.images). */
+  /** The game's own pictures that it needs, by file (Mode.images). */
   images: string[];
-  /** By the key of a picture's name (nameKey). */
-  looks: ReadonlyMap<string, Look>;
-  /** The level.json of each level that has a good one, by the level's ref. */
-  maps: ReadonlyMap<string, LevelMap>;
+  /** What the hero and each thing with a script looks like, by its ref. */
+  looks: ReadonlyMap<string, Looks>;
+  /** By the level's ref. */
+  levels: ReadonlyMap<string, DrawnLevel>;
   problems: Problem[];
 };
 
-/**
- * A name as it is looked up: "Long Beam" and "long-beam" are the addon
- * long-beam.addon.
- */
-export const nameKey = (name: string) =>
-  name
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, "-");
+/** What a plain picture looks like: the same whichever way it faces. */
+export const pictureLook = (file: string): Look => ({
+  still: file,
+  facing: {},
+});
 
 /** The pictures an addon has to draw, if its kind has any of this form. */
 function picturesOf(addon: Addon): PicturesBlock | undefined {
   if (addon.kind === "character") return addon.sprite;
   return "poses" in addon ? addon : undefined;
 }
-
-const list = (words: readonly string[]) =>
-  words.join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /** Where a script sets a picture by this name: its line, and where on it. */
 function lineOf(source: string, name: string) {
@@ -118,53 +132,52 @@ export function addonLook(
 }
 
 /**
- * Reads what the game's window will draw. `parsed` gives a member's script
- * as its owner's.
+ * Reads what the game's window will draw. `parsed` gives the script of a
+ * member, or of a family, as its owner's.
  */
 export function readDrawn(
   plan: Plan,
-  parsed: (member: Member) => ParsedScript,
+  parsed: (script: Pick<Member, "kind" | "source">) => ParsedScript,
 ): Drawn {
   const problems: Problem[] = [];
   const pictures: Record<string, Picture> = {};
-  const looks = new Map<string, Look>();
-  const maps = new Map<string, LevelMap>();
   const images = new Set<string>();
-  const names = [...plan.addons.keys(), ...plan.broken.keys()]
-    .flatMap((file) => {
-      const name = addonName(file);
-      return name === undefined ? [] : [{ name, file }];
-    })
-    .sort((one, other) => (one.name < other.name ? -1 : 1));
-  const files = new Map(names.map(({ name, file }) => [nameKey(name), file]));
-  /** Why a name has no look: said once for each place that names it. */
-  const refused = new Map<string, string>();
+  const looks = new Map<string, Looks>();
+  const levels = new Map<string, DrawnLevel>();
+  const sizes = new Map<string, LevelMap>();
+  const files = gameFiles([
+    ...plan.addons.keys(),
+    ...plan.broken.keys(),
+    ...plan.images,
+  ]);
+  /** The look of each addon that has one, by its file. */
+  const known = new Map<string, Look>();
 
-  /** The look of the addon a name is, or why it has none. */
-  const lookOf = (name: string): Look | string => {
-    const key = nameKey(name);
-    const known = looks.get(key) ?? refused.get(key);
-    if (known) return known;
-    const why = (message: string) => {
-      refused.set(key, message);
-      return message;
-    };
-    const file = files.get(key);
-    if (file === undefined)
-      return why(
-        names.length
-          ? `The game has no addon called "${name}". It has ${list(names.map(({ name }) => name))}.`
-          : `The game has no addon called "${name}". It has none yet: "splat import" puts one in.`,
-      );
+  /** What a file looks like, or why it can't be drawn. */
+  const lookOf = (file: string, words: string): Look | string => {
+    if (!isAddonFile(file)) {
+      images.add(file);
+      return pictureLook(file);
+    }
+    const had = known.get(file);
+    if (had) return had;
     const broken = plan.broken.get(file);
     if (broken !== undefined)
-      return why(`The addon "${name}" can't be used. ${broken}`);
-    const read = addonLook(file, plan.addons.get(file)!, name);
-    if (typeof read === "string") return why(read);
-    const { look } = read;
+      return `The addon "${words}" can't be used. ${broken}`;
+    const read = addonLook(file, plan.addons.get(file)!, words);
+    if (typeof read === "string") return read;
     Object.assign(pictures, read.pictures);
-    looks.set(key, look);
-    return look;
+    known.set(file, read.look);
+    return read.look;
+  };
+  /** What some words written in a folder look like, or what is wrong. */
+  const named = (words: string, folder: string): Look | NoFile => {
+    const file = pictureFile(words, folder, files);
+    if (typeof file !== "string") return file;
+    const look = lookOf(file, words);
+    return typeof look === "string"
+      ? { code: "picture/cant-draw", message: look }
+      : look;
   };
 
   const wrong = (
@@ -181,71 +194,130 @@ export function readDrawn(
     end: 0,
   });
 
+  /** The looks of what a script, by its file, writes for its picture. */
+  const writtenIn = (file: string, source: string, read: ParsedScript) => {
+    const found = new Map<string, Look>();
+    for (const words of scriptWindowPictures(read)) {
+      const look = named(words, folderOf(file));
+      if ("code" in look)
+        wrong(
+          { script: file, ...lineOf(source, words) },
+          "error",
+          look.code,
+          look.message,
+        );
+      else found.set(words, look);
+    }
+    return found;
+  };
   // The scripts of what a window shows: the hero's, and each thing's.
   const shown = (member: Member, level?: Level) => {
-    if (member.file === undefined) return;
+    const { file } = member;
+    if (file === undefined) return;
     const read = parsed(member);
-    for (const name of scriptWindowPictures(read)) {
-      const look = lookOf(name);
-      if (typeof look === "string")
+    const own = writtenIn(file, member.source, read);
+    const its =
+      member.family === undefined
+        ? undefined
+        : familyLooks.get(scriptIdKey(member.family));
+    for (const [words, { still }] of its?.looks ?? []) {
+      const mine = own.get(words)?.still;
+      if (mine === undefined || mine === still) continue;
+      // What the game is told of a picture is only its words.
+      const path = pathFrom(
+        folderOf(file),
+        pictureFile(words, folderOf(file), files) as string,
+      );
+      wrong(
+        { script: file, ...lineOf(member.source, words) },
+        "error",
+        "picture/two-files",
+        `"${words}" is one picture here and another in ${its!.file}, as each starts from its own folder. Write this one as "${path === words ? `./${path}` : path}".`,
+      );
+    }
+    const looked: Looks = { named: new Map([...(its?.looks ?? []), ...own]) };
+    const { picture = its?.picture, column, row } = scriptWindowPlaced(read);
+    const beside = picture === undefined ? ownPicture(file, files) : undefined;
+    if (beside !== undefined) {
+      const look = lookOf(beside, nameOf(beside));
+      if (typeof look !== "string") looked.own = look;
+      // No script asked for it, so it may be there for something else.
+      else
         wrong(
-          { script: member.file, ...lineOf(member.source, name) },
-          "error",
-          "picture/no-addon",
-          look,
+          { script: file, line: 0, start: 0, end: 0 },
+          "warning",
+          "picture/cant-draw",
+          `${nameOf(beside)} is beside this script and has its name, and can't be its picture. ${look}`,
         );
     }
-    const map = level && maps.get(level.ref);
-    const { column, row } = scriptWindowPlaced(read);
+    looks.set(member.ref, looked);
+    const size = level && sizes.get(level.ref);
     if (
-      map &&
-      ((column !== undefined && column > map.columns) ||
-        (row !== undefined && row > map.rows))
+      size &&
+      ((column !== undefined && column > size.columns) ||
+        (row !== undefined && row > size.rows))
     )
       wrong(
-        { script: member.file, line: 0, start: 0, end: 0 },
+        { script: file, line: 0, start: 0, end: 0 },
         "warning",
         "picture/outside",
-        `This is at column ${column ?? "?"}, row ${row ?? "?"}, and its level has ${map.columns} columns and ${map.rows} rows. So it won't be seen.`,
+        `This is at column ${column ?? "?"}, row ${row ?? "?"}, and its level has ${size.columns} columns and ${size.rows} rows. So it won't be seen.`,
       );
   };
 
   for (const level of plan.levels) {
     if (level.map === undefined) continue;
     const path = `${level.folder}/${LEVEL_FILE}`;
-    const read = readLevel(level.map);
-    for (const { severity, code, message } of read.problems)
+    const { level: map, problems: found } = readLevel(level.map);
+    for (const { severity, code, message } of found)
       wrong(inFile(path), severity, code, message);
-    if (!read.level) continue;
-    let fits = true;
-    for (const name of new Set(Object.values(read.level.key))) {
-      const look = lookOf(name);
-      if (typeof look !== "string") continue;
-      wrong(inFile(path), "error", "level/no-addon", look);
-      fits = false;
+    if (!map) continue;
+    /** The file each of its words is, or nothing once that was told. */
+    const shows = new Map<string, string>();
+    const used = [
+      ...Object.values(map.key),
+      ...(map.images ?? []).map(({ file }) => file),
+    ];
+    for (const words of new Set(used)) {
+      const look = named(words, level.folder);
+      if ("code" in look) wrong(inFile(path), "error", look.code, look.message);
+      else shows.set(words, look.still);
     }
-    const own = [...plan.images].sort();
-    for (const file of new Set(
-      (read.level.images ?? []).map(({ file }) => file),
-    )) {
-      if (plan.images.has(file)) continue;
-      wrong(
-        inFile(path),
-        "error",
-        "level/no-image",
-        own.length
-          ? `The game has no image called "${file}". Its images folder has ${list(own)}.`
-          : `The game has no image called "${file}". A picture goes in the game's images folder.`,
-      );
-      fits = false;
-    }
-    if (!fits) continue;
-    maps.set(level.ref, read.level);
-    for (const { file } of read.level.images ?? [])
-      images.add(`${IMAGES}/${file}`);
+    if (used.some((words) => !shows.has(words))) continue;
+    sizes.set(level.ref, map);
+    levels.set(level.ref, {
+      scene: {
+        key: Object.fromEntries(
+          Object.entries(map.key).map(([cell, words]) => [
+            cell,
+            shows.get(words)!,
+          ]),
+        ),
+        ground: map.ground,
+        top: map.top,
+        ...(map.images?.length
+          ? {
+              images: map.images.map((image) => ({
+                ...image,
+                file: shows.get(image.file)!,
+              })),
+            }
+          : {}),
+      },
+      ...(map.hero ? { hero: map.hero } : {}),
+    });
   }
+  // A family's paths start from its own folder, and its members have them too.
+  const familyLooks = new Map(
+    plan.families.map(({ id, file, source }) => {
+      const read = parsed({ kind: "thing", source });
+      const { picture } = scriptWindowPlaced(read);
+      const looks = writtenIn(file, source, read);
+      return [scriptIdKey(id), { file, looks, picture }];
+    }),
+  );
   shown(plan.hero);
   for (const level of plan.levels)
     for (const thing of level.things) shown(thing, level);
-  return { pictures, images: [...images].sort(), looks, maps, problems };
+  return { pictures, images: [...images].sort(), looks, levels, problems };
 }

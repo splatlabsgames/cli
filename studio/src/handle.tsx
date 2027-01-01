@@ -79,3 +79,92 @@ export function Handle({
     </div>
   );
 }
+
+/** How far an arrow key moves the bar between two things side by side. */
+const SIDE_STEP = 16;
+/** The most of the room the thing on the left can have, of 1. */
+const SIDE_MOST = 0.5;
+
+/** How wide the thing on the left of a SideHandle is, and what changes it. */
+export type Side = {
+  width: number;
+  onWidth: (width: number) => void;
+  /** The bar was let go. */
+  onDone: () => void;
+};
+
+/**
+ * The bar between two things side by side. It is dragged, or moved with the
+ * arrow keys, to make the one on its left wider or narrower. It is as wide as
+ * the room between any two boxes, and it is that room.
+ */
+export function SideHandle({
+  label,
+  least,
+  most,
+  side: { width, onWidth, onDone },
+}: {
+  label: string;
+  least: number;
+  most: number;
+  side: Side;
+}) {
+  const [isDragging, setIsDragging] = useState(false);
+  const move = (to: number) =>
+    onWidth(Math.round(Math.min(most, Math.max(least, to))));
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const bar = event.currentTarget;
+    if (!bar.hasPointerCapture(event.pointerId)) return;
+    const room = bar.parentElement!.getBoundingClientRect();
+    // No wider than it is drawn, or the way back would begin with nothing.
+    move(
+      Math.min(
+        event.clientX - room.left - bar.offsetWidth / 2,
+        room.width * SIDE_MOST,
+      ),
+    );
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const to = {
+      ArrowRight: width + SIDE_STEP,
+      ArrowLeft: width - SIDE_STEP,
+      Home: least,
+      End: most,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    move(to);
+  };
+  const stop = () => {
+    if (isDragging) onDone();
+    setIsDragging(false);
+  };
+
+  return (
+    <div
+      className="splat-studio-handle"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={least}
+      aria-valuemax={most}
+      tabIndex={0}
+      data-dragging={isDragging ? "" : undefined}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setIsDragging(true);
+      }}
+      onPointerMove={onPointerMove}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onLostPointerCapture={stop}
+      onKeyDown={onKeyDown}
+      onKeyUp={onDone}
+    >
+      <span aria-hidden="true" />
+    </div>
+  );
+}

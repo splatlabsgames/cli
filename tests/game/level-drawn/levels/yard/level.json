@@ -1,6 +1,6 @@
 {
   "level": 1,
-  "key": { "g": "grass" },
+  "key": { "g": "../../addons/grass.addon" },
   "ground": [
     "gggg",
     "gggg",

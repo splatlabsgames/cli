@@ -12,9 +12,10 @@ import (
 )
 
 // This is what a game's window draws from: each level's level.json, each
-// addon's addon.json, the pictures in the addons, and the game's own pictures
-// in its images. What the two kinds of JSON mean isn't known here, but in the
-// game host (host/src/level.ts and host/src/drawn.ts).
+// addon's addon.json, the pictures in the addons, and the game's own pictures.
+// Addons and pictures can be in any of its folders. What the two kinds of JSON
+// mean isn't known here, but in the game host (host/src/level.ts and
+// host/src/drawn.ts).
 
 const (
 	// levelMap is the file that says what a level looks like.
@@ -26,8 +27,6 @@ const (
 	mostLooks = 16 << 20
 	// mostDrawn is the most that all the pictures a game shows can be.
 	mostDrawn = 16 << 20
-	// mostImages is how many pictures of a game's own are told of.
-	mostImages = 2000
 )
 
 // Looks is what a game's folder has to draw from.
@@ -40,8 +39,8 @@ type Looks struct {
 	Addons map[string]string
 	// Broken are the addons that can't be read, and why, in a sentence.
 	Broken map[string]string
-	// Images are the names of the game's own pictures, in its images
-	// ("tree.png").
+	// Images are the game's own pictures, by their files ("images/tree.png").
+	// They can be anywhere in the game too.
 	Images []string
 }
 
@@ -59,11 +58,17 @@ func (f *Folder) Looks() (Looks, error) {
 	if err != nil {
 		return Looks{}, err
 	}
-	looks := Looks{Maps: maps, Addons: map[string]string{}, Broken: map[string]string{}, Images: f.ownPictures()}
+	looks := Looks{Maps: maps, Addons: map[string]string{}, Broken: map[string]string{}}
 	entries := 0
 	err = walk(f.root, func(name string, entry fs.DirEntry) error {
 		if entries++; entries > mostEntries {
 			return fmt.Errorf("there are more than %d files in %s. Is it the folder of one game?", mostEntries, f.shownFolder())
+		}
+		// (One that is a link isn't followed, as it could lead out of the game.
+		// Whoever names it is told that there is none.)
+		if entry.Type().IsRegular() && isPictureName(name) && allowed(name) {
+			looks.Images = append(looks.Images, name)
+			return nil
 		}
 		// (A folder can end as an addon does, and isn't one.)
 		if entry.IsDir() || !isAddon(name) {
@@ -157,29 +162,6 @@ func isPictureName(name string) bool {
 	return false
 }
 
-// ownPictures are the names of the pictures in the game's images. A folder
-// that can't be read has none: a level that shows one is told so.
-func (f *Folder) ownPictures() []string {
-	// Not followed: it could lead out of the game.
-	if info, err := f.root.Lstat(images); err != nil || !info.IsDir() {
-		return nil
-	}
-	entries, err := fs.ReadDir(f.root.FS(), images)
-	if err != nil {
-		return nil
-	}
-	var found []string
-	for _, entry := range entries {
-		if len(found) == mostImages {
-			break
-		}
-		if entry.Type().IsRegular() && !strings.HasPrefix(entry.Name(), ".") && isPictureName(entry.Name()) {
-			found = append(found, entry.Name())
-		}
-	}
-	return found
-}
-
 // Drawing is a picture for a game's window to show. Kind is what a page is
 // told it is: "image/png", "image/jpeg" or "image/webp".
 type Drawing struct {
@@ -189,9 +171,9 @@ type Drawing struct {
 
 // Drawn gives the pictures a game's window shows, which the game host names
 // by their path in the game's folder: "addons/hammer.addon/swing.png" or
-// "images/tree.png". Only a file in an addon and the files in the game's
-// images can be one, and only a PNG, a JPEG or a WebP, by how the file begins
-// and not by its name. wrong says why each of the others can't be
+// "images/tree.png". Only a file in an addon and one whose name ends as a
+// picture's does can be one, and only a PNG, a JPEG or a WebP, by how the file
+// begins and not by its name. wrong says why each of the others can't be
 // shown, in words for the player.
 func (f *Folder) Drawn(names []string) (pictures map[string]Drawing, wrong []string) {
 	pictures = map[string]Drawing{}
@@ -222,10 +204,10 @@ func (f *Folder) Drawn(names []string) (pictures map[string]Drawing, wrong []str
 func (f *Folder) drawing(name string, open map[string]*zipped) (data []byte, kind string, err error) {
 	if addon, own, ok := inAddon(name); ok && allowed(addon) {
 		data, err = f.packedPicture(addon, own, open)
-	} else if parts := strings.Split(name, "/"); len(parts) == 2 && parts[0] == images && allowed(name) {
+	} else if isPictureName(name) && allowed(name) {
 		data, err = f.ownPicture(name)
 	} else {
-		err = errors.New("it isn't in an addon, or in the game's images")
+		err = errors.New("it isn't a picture of the game's")
 	}
 	if err != nil {
 		return nil, "", err
@@ -264,26 +246,20 @@ func (f *Folder) packedPicture(name, own string, open map[string]*zipped) ([]byt
 	return data, err
 }
 
-// ownPicture reads a picture in the game's images.
+// ownPicture reads a picture of the game's own.
 func (f *Folder) ownPicture(name string) ([]byte, error) {
-	if !f.has(name) {
+	// No link is followed on the way to it: one could lead out of the game.
+	there, _, err := find(f.root, name)
+	if err != nil {
+		return nil, err
+	}
+	if !there {
 		return nil, errNoFile
 	}
-	// Not followed, and neither is its folder: a link could lead out of the
-	// game.
-	info, err := f.root.Lstat(images)
+	file := filepath.FromSlash(name)
+	info, err := f.root.Lstat(file)
 	if err != nil {
 		return nil, reason(err)
-	}
-	if !info.IsDir() {
-		return nil, errors.New("its folder is a link")
-	}
-	file := filepath.FromSlash(name)
-	if info, err = f.root.Lstat(file); err != nil {
-		return nil, reason(err)
-	}
-	if info.Mode()&fs.ModeSymlink != 0 {
-		return nil, errors.New("it is a link")
 	}
 	if info.Size() > mostAddonFile {
 		return nil, errBigPicture

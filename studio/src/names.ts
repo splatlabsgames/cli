@@ -51,7 +51,7 @@ export function newText(what: Thing, typed: string, game: string) {
 
 /**
  * What the script of a thing begins with when it is put on a level's map:
- * the addon that is its picture, and the cell it is in.
+ * the path of its picture, and the cell it is in.
  */
 export function placedText(
   typed: string,

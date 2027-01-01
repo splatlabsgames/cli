@@ -1,6 +1,12 @@
 /* The main window. page.css has what the play window needs too. */
 
 .splat-studio {
+  /*
+   * The room between any two boxes, and round them all: the files, the tabs,
+   * the editor, the Terminal, the boxes of a map and the map. A bar that is
+   * dragged is in that room, and is as wide as it.
+   */
+  --splat-studio-gap: 12px;
   display: grid;
   height: 100%;
   grid-template-rows: auto minmax(0, 1fr);
@@ -47,8 +53,8 @@
   display: grid;
   min-height: 0;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px;
+  gap: var(--splat-studio-gap);
+  padding: var(--splat-studio-gap);
 }
 
 /* ---- The files ---- */
@@ -79,10 +85,10 @@
   gap: 10px;
 }
 
+/* Game and Files: one switch of two halves, as Design and Code are. */
 .splat-studio-views {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  flex: none;
 }
 
 .splat-studio-tree {
@@ -156,7 +162,7 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--splat-studio-gap);
 }
 
 /* So many open files that they would take the editor's room. */
@@ -180,10 +186,12 @@
 }
 
 .splat-studio-front {
+  /* How wide the boxes beside a map are. The page says, once it is dragged. */
+  --splat-studio-side: 300px;
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--splat-studio-gap);
 }
 
 .splat-studio-editor {
@@ -244,9 +252,9 @@
 
 .splat-studio-handle {
   display: grid;
-  height: 16px;
+  height: var(--splat-studio-gap);
   place-items: center;
-  border-radius: 7px;
+  border-radius: 6px;
   cursor: row-resize;
   touch-action: none;
 }
@@ -256,6 +264,17 @@
   height: 5px;
   background: var(--splat-edge);
   border-radius: 3px;
+}
+
+/* Between two things side by side. */
+.splat-studio-handle[aria-orientation="vertical"] {
+  height: auto;
+  cursor: col-resize;
+}
+
+.splat-studio-handle[aria-orientation="vertical"] > span {
+  width: 5px;
+  height: 44px;
 }
 
 .splat-studio-handle:is(:hover, [data-dragging]) > span {
@@ -598,26 +617,51 @@
 /* ---- The window as a form ---- */
 
 /*
- * Design and Code. They are as wide as themselves, and as high as a button:
- * in Design, what is beside the form begins as high as they do.
+ * Design and Code: one switch of two halves, so they aren't taken for the
+ * tabs over them. It is as wide as the boxes under it, and as high as a
+ * button: in Design, what is beside the boxes begins as high as it does.
  */
 .splat-studio-as {
   position: relative;
   z-index: 1;
   display: flex;
+  width: clamp(170px, var(--splat-studio-side), 50%);
   height: 40px;
   flex: none;
   align-self: flex-start;
-  gap: 6px;
 }
 
-/* So the form is under them, and the rest is pulled up beside them. */
+/* A switch of two halves: here, and Game and Files over the files. */
+:is(.splat-studio-as, .splat-studio-views) > .splat-push {
+  min-width: 0;
+  flex: 1;
+  border-radius: 0;
+}
+
+:is(.splat-studio-as, .splat-studio-views) > .splat-push:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+/* The two share the edge between them. */
+:is(.splat-studio-as, .splat-studio-views) > .splat-push:last-child {
+  margin-left: -2px;
+  border-radius: 0 12px 12px 0;
+}
+
+/* The half that shows, and the one with the keys, have their whole edge. */
+:is(.splat-studio-as, .splat-studio-views) > .splat-push[aria-pressed="true"],
+:is(.splat-studio-as, .splat-studio-views) > .splat-push:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* So the boxes are under them, and the rest is pulled up beside them. */
 .splat-studio-as + .splat-studio-design {
-  margin-top: -48px;
+  margin-top: calc(-40px - var(--splat-studio-gap));
 }
 
 .splat-studio-as + .splat-studio-design > .splat-studio-form {
-  margin-top: 44px;
+  margin-top: calc(36px + var(--splat-studio-gap));
 }
 
 /* An addon, as it is shown. The viewer's own styles are its package's. */
@@ -639,18 +683,20 @@
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(170px, min(300px, 45%)) minmax(0, 1fr);
-  gap: 12px;
+  /* The boxes, the bar that makes them wider, and the rest. */
+  grid-template-columns:
+    clamp(170px, var(--splat-studio-side), 50%)
+    var(--splat-studio-gap) minmax(0, 1fr);
 }
 
 .splat-studio-form {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--splat-studio-gap);
   /* Room for the ring round a box. */
   margin: -4px;
-  padding: 4px 10px 4px 4px;
+  padding: 4px;
   overflow: auto;
 }
 
@@ -660,6 +706,8 @@
  */
 .splat-studio-box > .splat-drawer-body {
   display: grid;
+  /* No wider than the box, whatever is in it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -675,6 +723,8 @@
 
 .splat-studio-field > label {
   display: grid;
+  /* A box or a list in it is no wider than the field. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   font-weight: 800;
 }
@@ -784,7 +834,7 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--splat-studio-gap);
 }
 
 .splat-studio-map-room {

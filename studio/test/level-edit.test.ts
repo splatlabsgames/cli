@@ -37,7 +37,7 @@ import {
   withoutImage,
 } from "../src/level-edit";
 import { placedText } from "../src/names";
-import { HERO_PLACED, movedTo, placeOf } from "../src/placed";
+import { familyOf, HERO_PLACED, movedTo, placeOf } from "../src/placed";
 
 const yard = readLevel(
   JSON.stringify({
@@ -64,8 +64,8 @@ test("painting a cell gives an addon a character of its own", () => {
   map = painted(map, "top", { column: 3, row: 2 }, "gold-cup")!;
   assert.deepEqual(map.key, { g: "grass", G: "gate", a: "gold-cup" });
   assert.deepEqual(map.top, ["...", "G.a"]);
-  // The name it has already, however it is written.
-  map = painted(map, "ground", { column: 1, row: 1 }, "Gold Cup")!;
+  // It keeps the character it has.
+  map = painted(map, "ground", { column: 1, row: 1 }, "gold-cup")!;
   assert.deepEqual(map.ground, ["ag.", "..."]);
   assert.equal(inCell(map, "ground", { column: 1, row: 1 }), "gold-cup");
   assert.equal(inCell(map, "top", { column: 1, row: 1 }), undefined);
@@ -110,7 +110,7 @@ test("erasing takes what is on top in a cell, and then the ground", () => {
 
 test("an addon is painted where the level has it already", () => {
   assert.equal(usualLayer(yard, "grass"), "ground");
-  assert.equal(usualLayer(yard, "Tree"), "top");
+  assert.equal(usualLayer(yard, "tree"), "top");
   assert.equal(usualLayer(yard, "rock"), "ground");
   // One that is in both is as any other: on the ground.
   const both = painted(yard, "ground", { column: 1, row: 1 }, "tree")!;
@@ -208,6 +208,16 @@ test("moving a thing rewrites its two lines, and nothing else", () => {
   assert.deepEqual(placeOf(bare), { isFixed: false });
 });
 
+test("the character of a picture is from its name, and not its folder", () => {
+  const at = { column: 1, row: 1 };
+  const far = "../../addons/grass.addon";
+  let map = painted(emptyLevel(2, 1), "ground", at, far)!;
+  assert.deepEqual(map.key, { g: far });
+  // One of the same name in another folder is another picture.
+  map = painted(map, "top", at, "grass.addon")!;
+  assert.deepEqual(map.key, { g: far, G: "grass.addon" });
+});
+
 test("a place that the script works out isn't the map's to change", () => {
   const worked = 'my picture = "goblin"\nmy column = @x\nmy row = 3\n';
   assert.deepEqual(placeOf(worked), {
@@ -219,6 +229,18 @@ test("a place that the script works out isn't the map's to change", () => {
   // Past the edge of what a level can be.
   assert.equal(movedTo(goblin, 201, 1), null);
   assert.equal(movedTo(goblin, 0, 1), null);
+});
+
+test("a picture that the script works out can't be told", () => {
+  assert.deepEqual(placeOf("my picture = @hat\n"), {
+    isPictureWorkedOut: true,
+    isFixed: false,
+  });
+});
+
+test("a thing's family is the one at the top of its script", () => {
+  assert.equal(familyOf("my family = {rats}\nmy column = 1\n"), "rats");
+  assert.equal(familyOf("my column = 1\n"), undefined);
 });
 
 test("the hero's script has a picture too", () => {

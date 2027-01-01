@@ -5,20 +5,21 @@
  *
  *     {
  *       "level": 1,
- *       "key": { "g": "grass", "t": "tree" },
+ *       "key": { "g": "../../addons/grass.addon", "t": "tree.png" },
  *       "ground": ["gggg", "gggg", "gggg"],
  *       "on top": ["..t.", "....", "t..."],
  *       "hero": { "column": 2, "row": 3 },
  *       "images": [
- *         { "file": "tree.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
+ *         { "file": "../../images/cloud.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
  *       ]
  *     }
  *
  * A row is a line of characters, one for each cell, and the top row is
- * first. "." is a cell with nothing in it. A name in the key is an addon of
- * the game's. Column 1 and row 1 are the top left cell.
+ * first. "." is a cell with nothing in it. The key says which addon or
+ * picture each character is, by its path from the level's folder
+ * (picture-path.ts). Column 1 and row 1 are the top left cell.
  *
- * An image is a picture in the game's `images` folder, put anywhere on the
+ * An image is a picture of the game's own, and no addon, put anywhere on the
  * level: over the ground and what is on top, and under the things. The list
  * is the order they are drawn in.
  */
@@ -40,7 +41,7 @@ export const IMAGE_WIDTH = { min: 0.1, max: LEVEL_CELLS.max };
 
 /** A picture of the game's own, put on a level. */
 export type LevelImage = {
-  /** Its file in the game's `images` folder, with no folder. */
+  /** Its path from the level's folder, with its ending. */
   file: string;
   /**
    * Where its middle is: 3 is the middle of column 3, and 3.5 the edge
@@ -54,11 +55,11 @@ export type LevelImage = {
   turn: number;
 };
 
-/** A picture's file as an image names it: in `images`, and of a kind shown. */
+/** A picture's path as an image has it: of a kind that is shown. */
 export const isImageFile = (file: unknown): file is string =>
   typeof file === "string" &&
-  /^[^/\\.][^/\\]*\.(png|jpe?g|webp)$/i.test(file) &&
-  file.length <= 100;
+  /^(?:[^\\]*\/)?[^/\\.][^/\\]*\.(png|jpe?g|webp)$/i.test(file) &&
+  file.length <= 200;
 
 /** A number as a level's file has it: with two places after the point. */
 export const rounded = (value: number) => Math.round(value * 100) / 100;
@@ -72,7 +73,7 @@ export const turnOf = (degrees: number) => {
 export type LevelMap = {
   columns: number;
   rows: number;
-  /** The addon each character is, by its name. */
+  /** The addon or picture each character is, by its path from the level. */
   key: Record<string, string>;
   /** What is on the ground, a row of characters for each row of cells. */
   ground: string[];
@@ -154,7 +155,7 @@ export function readLevel(text: string): {
   if (read.key !== undefined && !isRecord(read.key))
     wrong(
       "key",
-      '"key" says which addon each character is, like { "g": "grass" }.',
+      '"key" says which picture each character is, like { "g": "grass.png" }.',
     );
   for (const [character, name] of Object.entries(
     isRecord(read.key) ? read.key : {},
@@ -171,7 +172,7 @@ export function readLevel(text: string): {
     else if (typeof name !== "string" || !name.trim())
       wrong(
         "key-name",
-        `"${character}" in "key" needs the name of an addon, like "grass".`,
+        `"${character}" in "key" needs the path of a picture or an addon, like "grass.png".`,
       );
     else key[character] = name.trim();
   }
@@ -229,7 +230,7 @@ export function readLevel(text: string): {
   for (const cell of written ? unknown : [])
     wrong(
       "no-key",
-      `"${cell}" is in a row, and "key" doesn't say which addon it is.`,
+      `"${cell}" is in a row, and "key" doesn't say which picture it is.`,
     );
 
   let hero: Cell | undefined;
@@ -270,7 +271,7 @@ export function readLevel(text: string): {
       ) {
         wrong(
           "image",
-          `Image ${at + 1} in "images" isn't written right. One is like ${IMAGE_LIKE}: a PNG, JPEG or WebP picture in the game's images folder, where its middle is, and how many cells wide it is.`,
+          `Image ${at + 1} in "images" isn't written right. One is like ${IMAGE_LIKE}: the path of a PNG, JPEG or WebP picture, where its middle is, and how many cells wide it is.`,
         );
         continue;
       }

@@ -3,12 +3,34 @@
  * drawer. Its own `Drawer` keeps to itself whether it is shut, and a map has
  * to know, since the box that is pressed in is the one its presses are for.
  */
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   faChevronDown,
   type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+/**
+ * The boxes that are shut, by the editor they are in. An editor is made anew
+ * each time it is shown, so this isn't its own: it is kept for as long as
+ * Studio is open.
+ */
+const keptShut = new Map<string, ReadonlySet<string>>();
+
+/** Which of an editor's boxes are shut, and what opens or shuts one. */
+export function useBoxes<Name extends string>(editor: string) {
+  const [shut, setShut] = useState(
+    () => (keptShut.get(editor) ?? new Set()) as ReadonlySet<Name>,
+  );
+  const turn = (box: Name, isOpen: boolean) => {
+    const next = new Set(shut);
+    if (isOpen) next.delete(box);
+    else next.add(box);
+    keptShut.set(editor, next);
+    setShut(next);
+  };
+  return [shut, turn] as const;
+}
 
 export function Box({
   title,

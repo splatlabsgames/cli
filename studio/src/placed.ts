@@ -5,7 +5,7 @@
  */
 import { scriptWindowPlaced } from "@splatlabsgames/splat-script";
 
-import { languageFor } from "../../host/src/reading";
+import { familyNamed, languageFor } from "../../host/src/reading";
 import { ownerOf } from "../../host/src/vocabulary";
 import { settingsOf } from "./settings";
 
@@ -30,6 +30,8 @@ export const HERO_PLACED = settingsFor("hero");
 
 /** Where a thing is, as far as its script writes it out. */
 export type Place = Partial<PlacedValues> & {
+  /** The script works out its picture, so no file can be told from it. */
+  isPictureWorkedOut?: true;
   /**
    * The script works out its column or its row, or has one that won't do:
    * the map can't move it.
@@ -45,11 +47,15 @@ export function placeOf(text: string, settings = THING_PLACED): Place {
     ),
   };
   if (at.picture?.is === "written") place.picture = at.picture.value;
+  else if (at.picture) place.isPictureWorkedOut = true;
   if (at.column?.is === "written") place.column = at.column.value;
   if (at.row?.is === "written") place.row = at.row.value;
   if (at.direction?.is === "written") place.direction = at.direction.value;
   return place;
 }
+
+/** The family that a thing's script says it is in, as the script has it. */
+export const familyOf = (text: string) => familyNamed(splat, text);
 
 /**
  * A thing's script with the thing in another cell. Null: its place can't be

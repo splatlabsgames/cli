@@ -27,8 +27,7 @@ type Folder struct {
 	Addons map[string]string `json:"addons,omitempty"`
 	// Broken are the addons that can't be read, and why, in a sentence.
 	Broken map[string]string `json:"broken,omitempty"`
-	// Images are the names of the pictures in the game's images
-	// ("tree.png").
+	// Images are the game's own pictures, by their files ("images/tree.png").
 	Images []string `json:"images,omitempty"`
 }
 
@@ -223,8 +222,9 @@ type Mode struct {
 	// Pictures are all that the game can show, by their file in the game's
 	// folder ("addons/hammer.addon/walk-down.png").
 	Pictures map[string]Picture `json:"pictures,omitempty"`
-	// Images are the game's own pictures that its levels show, by their
-	// file ("images/tree.png"). A window loads them too.
+	// Images are the game's own pictures that it can show, by their file
+	// ("images/tree.png"). A window loads them too, and finds out how big
+	// each is.
 	Images []string `json:"images,omitempty"`
 }
 
@@ -243,7 +243,7 @@ type Picture struct {
 // Shown is one thing to draw, in a cell. Column 1 and row 1 are the top left
 // cell.
 type Shown struct {
-	// Picture is its picture's file, one of a Mode's Pictures.
+	// Picture is its picture's file, one of a Mode's Pictures or Images.
 	Picture string `json:"picture"`
 	Column  int    `json:"column"`
 	Row     int    `json:"row"`

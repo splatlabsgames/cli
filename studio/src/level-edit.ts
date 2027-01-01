@@ -4,7 +4,6 @@
  * what host/src/level.ts reads from a level.json, and writes back. There is
  * nothing of a page in here.
  */
-import { nameKey } from "../../host/src/drawn";
 import {
   EMPTY_CELL,
   IMAGE_WIDTH,
@@ -16,6 +15,7 @@ import {
   type LevelImage,
   type LevelMap,
 } from "../../host/src/level";
+import { nameOf } from "../../host/src/picture-path";
 
 /** What is on the ground, or what is on top of that. */
 export type Layer = "ground" | "top";
@@ -30,15 +30,16 @@ export const MOST_KINDS = CHARACTERS.length;
 export const isInside = (map: LevelMap, { column, row }: Cell) =>
   column >= 1 && row >= 1 && column <= map.columns && row <= map.rows;
 
-/** The character an addon has in a level, or one that is free for it. */
-function characterOf(map: LevelMap, name: string) {
-  const [known] =
-    Object.entries(map.key).find(
-      ([, each]) => nameKey(each) === nameKey(name),
-    ) ?? [];
+/** The character a picture has in a level, by the words that the key has. */
+const knownAs = (map: LevelMap, words: string) =>
+  Object.entries(map.key).find(([, each]) => each === words)?.[0];
+
+/** The character a picture has in a level, or one that is free for it. */
+function characterOf(map: LevelMap, words: string) {
+  const known = knownAs(map, words);
   if (known !== undefined) return known;
   // Its own first letter, if it can be: "g" reads as grass.
-  const first = [...name].find((letter) => CHARACTERS.includes(letter));
+  const first = [...nameOf(words)].find((each) => CHARACTERS.includes(each));
   return [first?.toLowerCase(), first?.toUpperCase(), ...CHARACTERS].find(
     (each) => each !== undefined && !Object.hasOwn(map.key, each),
   );
@@ -55,7 +56,7 @@ function tidied(map: LevelMap): LevelMap {
   };
 }
 
-/** The addon in a cell, by the name the level has for it. */
+/** The picture in a cell, by the words the level has for it. */
 export function inCell(map: LevelMap, layer: Layer, { column, row }: Cell) {
   const character = [...(map[layer][row - 1] ?? "")][column - 1];
   return character === undefined || character === EMPTY_CELL
@@ -64,18 +65,19 @@ export function inCell(map: LevelMap, layer: Layer, { column, row }: Cell) {
 }
 
 /**
- * The map with an addon in a cell, or with nothing there for null. It is
- * the same map when nothing changes, and null when the level has no
- * character left for another kind.
+ * The map with a picture in a cell, or with nothing there for null. `words`
+ * are the picture's as the level's key has them, or will. It is the same map
+ * when nothing changes, and null when the level has no character left for
+ * another kind.
  */
 export function painted(
   map: LevelMap,
   layer: Layer,
   cell: Cell,
-  name: string | null,
+  words: string | null,
 ): LevelMap | null {
   if (!isInside(map, cell)) return map;
-  const character = name === null ? EMPTY_CELL : characterOf(map, name);
+  const character = words === null ? EMPTY_CELL : characterOf(map, words);
   if (character === undefined) return null;
   const line = [...map[layer][cell.row - 1]!];
   if (line[cell.column - 1] === character) return map;
@@ -83,9 +85,9 @@ export function painted(
   return tidied({
     ...map,
     key:
-      name === null || Object.hasOwn(map.key, character)
+      words === null || Object.hasOwn(map.key, character)
         ? map.key
-        : { ...map.key, [character]: name },
+        : { ...map.key, [character]: words },
     [layer]: map[layer].map((row, at) =>
       at === cell.row - 1 ? line.join("") : row,
     ),
@@ -103,14 +105,11 @@ export function rubbed(map: LevelMap, cell: Cell): LevelMap {
 }
 
 /**
- * Where an addon is painted until the kid says: on top when the level has it
+ * Where a picture is painted until the kid says: on top when the level has it
  * only there, and else on the ground.
  */
-export function usualLayer(map: LevelMap, name: string): Layer {
-  const [character] =
-    Object.entries(map.key).find(
-      ([, each]) => nameKey(each) === nameKey(name),
-    ) ?? [];
+export function usualLayer(map: LevelMap, words: string): Layer {
+  const character = knownAs(map, words);
   if (character === undefined) return "ground";
   const has = (rows: readonly string[]) =>
     rows.some((row) => row.includes(character));

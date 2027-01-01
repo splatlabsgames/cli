@@ -46,6 +46,15 @@ export function ownSize(picture: CanvasImageSource) {
 }
 
 /**
+ * A picture of the game's own as one in a cell: a cell wide, and as high as
+ * its shape makes it.
+ */
+function asCell(picture: CanvasImageSource): Picture | undefined {
+  const own = ownSize(picture);
+  return own && { ...own, cell: own.width };
+}
+
+/**
  * Draws a window that is `width` by `height` dots. Without a mode it is only
  * dark. `cells`: the edges of the cells show, as with --debug. `pictures`
  * gives the game's pictures: without it, none is drawn.
@@ -114,12 +123,13 @@ function drawLevel(
   const sizes: Readonly<Record<string, Picture>> = mode.pictures ?? {};
   /** Draws a file's picture in a cell, counted from 1 at the top left. */
   const put = (file: string | undefined, column: number, row: number) => {
-    if (file === undefined || !Object.hasOwn(sizes, file)) return;
+    if (file === undefined) return;
     if (column < 1 || row < 1 || column > mode.columns || row > mode.rows)
       return;
-    const size = sizes[file]!;
     const picture = pictures(file);
-    if (!picture || !(size.cell > 0)) return;
+    if (!picture) return;
+    const size = Object.hasOwn(sizes, file) ? sizes[file]! : asCell(picture);
+    if (!size || !(size.cell > 0)) return;
     const scale = grid.cell / size.cell;
     const wide = size.width * scale;
     const high = size.height * scale;
@@ -127,7 +137,10 @@ function drawLevel(
     // as much of it on either side.
     const x = grid.left + (column - 0.5) * grid.cell - wide / 2;
     const y = grid.top + row * grid.cell - high;
-    pen.imageSmoothingEnabled = size.smooth === true;
+    // (A picture of the game's own is smoothed when it is made smaller.)
+    pen.imageSmoothingEnabled = Object.hasOwn(sizes, file)
+      ? size.smooth === true
+      : grid.cell < size.width;
     // The first picture in the file is the one that shows. The edges are on
     // whole dots, so that cells side by side leave no gap.
     pen.drawImage(

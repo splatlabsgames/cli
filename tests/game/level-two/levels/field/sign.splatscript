@@ -1,4 +1,4 @@
 my name = "a sign"
-my picture = "grass"
+my picture = "../../addons/grass.addon"
 my column = 6
 my row = 4

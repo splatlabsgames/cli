@@ -6,17 +6,23 @@ with `0.`, any release may change how it works.
 ## Unreleased
 
 - A game's window draws its level. A thing says what it looks like and where it is
-  with four new settings, which the hero has too: `my picture = "goblin"`, the name of
-  an addon in the game's `addons` folder, `my column`, `my row`, and `my direction`.
+  with four new settings, which the hero has too: `my picture`, `my column`, `my row`,
+  and `my direction`.
   Column 1 and row 1 are the top left cell. They can change in a rule, and another
   script can read them: `{goblin}'s column`.
-- A level can have a `level.json` beside its script. It says which addon is in each
-  cell of the ground, which is on top of that, and where the hero is put when they
+- `my picture` is the path of a PNG, a JPEG or a WebP picture, or of an addon from Splat
+  Labs. It starts from the folder the script is in: `"elf"` is `elf.addon` or `elf.png`
+  beside the script, and `"../../images/elf.png"` is one in `images`. They can be in any
+  folder of the game.
+- A script with no `my picture` has the picture beside it with its name: `gnome.png` is
+  what `gnome.splatscript` looks like.
+- A level can have a `level.json` beside its script. It says which picture or addon is in
+  each cell of the ground, which is on top of that, and where the hero is put when they
   enter. The README has what it looks like.
-- `splat check` says when a script or a `level.json` names an addon the game doesn't
-  have, when a `level.json` is written wrong, and when a thing is outside its level.
-- A `level.json` can also list `images`: pictures of the game's own, which are the
-  files in its `images` folder. Each says where its middle is, how many cells wide it
+- `splat check` says when a script or a `level.json` names a picture or an addon the
+  game doesn't have, when a `level.json` is written wrong, and when a thing is outside its level.
+- A `level.json` can also list `images`: pictures of the game's own, by their paths from
+  the level's folder. Each says where its middle is, how many cells wide it
   is, and how far it is turned. They are drawn over the scenery and under the things.
   `splat check` says when one names a picture the game doesn't have, or is outside its
   level.

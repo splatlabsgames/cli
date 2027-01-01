@@ -141,9 +141,11 @@ What came out otherwise than planned:
 
 - **The window draws a level** (2026-12-31). A thing's script and the hero's
   have `my picture`, `my column`, `my row` and `my direction`, which are the
-  language's words. `my picture` names an addon in the game's `addons` folder: a
-  `.addon` file, which only the command looks in. A
-  level's `level.json` says which addon is in each cell of its ground and on top
+  language's words. `my picture` is the path of an addon (a `.addon` file, which
+  only the command looks in) or of a picture of the game's own, from the folder
+  of the script. Without it, a thing shows the file beside its script that has
+  the script's name. `host/src/picture-path.ts` has the whole rule. A
+  level's `level.json` says which of them is in each cell of its ground and on top
   of it, and where the hero starts. The host reads all of it before the game
   starts (`host/src/level.ts`, `host/src/drawn.ts`): the mode lists every
   picture, and each frame has the level's rows and the things in the order
@@ -151,13 +153,14 @@ What came out otherwise than planned:
   page whole, so the page's policy lets a picture come from nowhere else.
   Nothing is downloaded. The game is still played with the menu.
 
-- **A level shows the game's own pictures** (2027-01-01). They are the files in
-  the game's `images` folder: a PNG, a JPEG or a WebP, and no addon. A level's
-  `level.json` lists the ones it shows in `images`, each with its file, where
+- **A level shows the game's own pictures** (2027-01-01). Each is a PNG, a JPEG
+  or a WebP, in any of the game's folders. One in a cell or on a thing is a cell
+  wide, and its height follows its shape. And a level's
+  `level.json` lists more of them in `images`, each with its path, where
   its middle is (a column and a row, which may be between cells), how many cells
-  wide it is, and how far it is turned. The command gives the host the names in
-  `images` (`Folder.images`), so `splat check` says when a level names one the
-  game doesn't have (`level/no-image`). The mode lists the files the levels show
+  wide it is, and how far it is turned. The command gives the host the paths of
+  all the game's pictures (`Folder.images`), so `splat check` says when one is
+  named that isn't there (`picture/not-found`). The mode lists those the game can show
   (`Mode.images`), and a frame's level has them in the order they are drawn
   (`Scene.images`): over the scenery and under the things. The page draws each
   about its middle, with the height its own shape gives (`window/src/draw.ts`).
@@ -449,18 +452,20 @@ along as a sprite.
 
 **Decided:** by a name in quotes, of two kinds.
 
-- **A local name**, like `draw "hammer"`. It means the file `addons/hammer.addon`
-  in the game's folder: a zip of its `addon.json`, with its pictures and sounds
-  beside it.
+- **A path**, like `my picture = "../../addons/hammer.addon"`. It starts from the
+  folder of the script it is in, and a name alone is a file beside that script.
+  The file is a zip of its `addon.json`, with its pictures and sounds beside it.
+  (Changed on 2027-01-01. It was a name, which was looked for in `addons`.)
 - **An address**, like `draw "splatlabs.games/suZZxFQL3qe"`. It starts with a
   domain, and the rest is the addon's ID. The command fetches it from there.
 
-As Go does for its packages: a name whose first part has a dot is an address,
-and any other is local.
+As Go does for its packages: a name whose first part has a dot was to be an
+address, and any other local. That no longer tells them apart: a path can begin
+with `..`, and `elf.png` has a dot too. It is open until addresses are built.
 
 **Decided:** the `addon.json` in `addons/hammer.addon` may point at an address too:
-`{ "addon": 1, "use": "splatlabs.games/…" }`. Then a script says
-`draw "hammer"`, which a kid can read and type, and the long address is written
+`{ "addon": 1, "use": "splatlabs.games/…" }`. Then a script names that
+file, which a kid can read and type, and the long address is written
 once.
 
 Every addon on Splat Labs already has an ID to use: 11 letters, digits, `_` and

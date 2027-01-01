@@ -1,7 +1,8 @@
 /**
  * The window of a game as a form, beside a small copy of the window. The
  * script stays what is true: the form reads the settings at its top, and
- * rewrites one line of it (settings.ts).
+ * rewrites one line of it (settings.ts). The settings are in a few boxes, by
+ * what they are about, as a map's are.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -11,11 +12,18 @@ import {
   SCRIPT_WINDOW_TITLE_LETTERS,
   scriptWindowColor,
 } from "@splatlabsgames/splat-script";
+import {
+  faTableCells,
+  faUpDownLeftRight,
+  faWindowMaximize,
+} from "@fortawesome/free-solid-svg-icons";
 import { PickList, Says, TextBox } from "@splatlabsgames/ui";
 
 import { opensAt, USUAL_MODE } from "../../host/src/reading";
 import { drawWindow } from "../../window/src/draw";
 import { pictureAt } from "./backend";
+import { Box, useBoxes } from "./box";
+import { SideHandle, type Side } from "./handle";
 import { NOT_IN_WORDS, type Setting } from "./settings";
 import { WINDOW_SETTINGS, type WindowValues } from "./window-settings";
 
@@ -282,6 +290,7 @@ export function WindowEditor({
   game,
   pictures,
   onChange,
+  side,
 }: {
   /** The words of window.splatscript. */
   text: string;
@@ -290,9 +299,12 @@ export function WindowEditor({
   /** The PNG files of the game, one of which can be the icon. */
   pictures: readonly string[];
   onChange: (text: string) => void;
+  /** How wide the boxes are, beside the window's picture. */
+  side: Side;
 }) {
   const at = useMemo(() => WINDOW_SETTINGS.read(text), [text]);
   const [why, setWhy] = useState("");
+  const [shut, turn] = useBoxes<"bar" | "cells" | "place">("window");
 
   function field<K extends Key>(key: K, name: string): Field<WindowValues[K]> {
     return {
@@ -325,90 +337,117 @@ export function WindowEditor({
         aria-label="The window's settings"
         onSubmit={(event) => event.preventDefault()}
       >
-        <WordsField
-          {...field("title", "Title")}
-          usual={game}
-          most={SCRIPT_WINDOW_TITLE_LETTERS}
-          wrong={(words) =>
-            NOT_IN_WORDS.test(words)
-              ? "A title can't have { or } in it."
-              : undefined
-          }
-        />
-        <ChoiceField
-          {...field("icon", "Icon")}
-          value={written(at.icon) ?? NONE}
-          from={[NONE, ...pictures]}
-        />
-        <div className="splat-studio-fields">
-          <NumberField
-            {...field("columns", "Columns")}
-            usual={USUAL_MODE.columns}
-            limits={cells}
-          />
-          <NumberField
-            {...field("rows", "Rows")}
-            usual={USUAL_MODE.rows}
-            limits={cells}
-          />
-          <NumberField
-            {...field("tileSize", "Tile size")}
-            usual={USUAL_MODE.tile}
-            limits={tileSize}
-          />
-        </div>
-        <ChoiceField
-          {...field("perspective", "Perspective")}
-          value={written(at.perspective) ?? USUAL_MODE.perspective}
-          from={SCRIPT_WINDOW_PERSPECTIVES}
-        />
-        <WordsField
-          {...color}
-          most={30}
-          wrong={(words) =>
-            scriptWindowColor(words) === undefined
-              ? "A color's name, like green, or a code like #ff8800."
-              : undefined
-          }
+        <Box
+          title="Title and icon"
+          icon={faWindowMaximize}
+          isOpen={!shut.has("bar")}
+          onTurn={(isOpen) => turn("bar", isOpen)}
         >
-          <span className="splat-studio-colors">
-            {COLORS.map((each) => (
-              <button
-                key={each}
-                type="button"
-                aria-label={each}
-                title={each}
-                aria-pressed={background === each}
-                disabled={color.setting?.is === "worked out"}
-                style={{ background: each }}
-                onClick={() => color.onSet(each)}
-              />
-            ))}
-          </span>
-        </WordsField>
-        <div className="splat-studio-fields">
-          <NumberField
-            {...field("width", "Width")}
-            usual={opens.width}
-            limits={size}
+          <WordsField
+            {...field("title", "Title")}
+            usual={game}
+            most={SCRIPT_WINDOW_TITLE_LETTERS}
+            wrong={(words) =>
+              NOT_IN_WORDS.test(words)
+                ? "A title can't have { or } in it."
+                : undefined
+            }
           />
-          <NumberField
-            {...field("height", "Height")}
-            usual={opens.height}
-            limits={size}
+          <ChoiceField
+            {...field("icon", "Icon")}
+            value={written(at.icon) ?? NONE}
+            from={[NONE, ...pictures]}
           />
-        </div>
-        <ChoiceField
-          {...field("state", "State")}
-          value={written(at.state) ?? SCRIPT_WINDOW_STATES[0]}
-          from={SCRIPT_WINDOW_STATES}
-        />
-        <div className="splat-studio-fields">
-          <NumberField {...field("x", "X")} limits={place} />
-          <NumberField {...field("y", "Y")} limits={place} />
-        </div>
+        </Box>
+        <Box
+          title="Cells and color"
+          icon={faTableCells}
+          isOpen={!shut.has("cells")}
+          onTurn={(isOpen) => turn("cells", isOpen)}
+        >
+          <div className="splat-studio-fields">
+            <NumberField
+              {...field("columns", "Columns")}
+              usual={USUAL_MODE.columns}
+              limits={cells}
+            />
+            <NumberField
+              {...field("rows", "Rows")}
+              usual={USUAL_MODE.rows}
+              limits={cells}
+            />
+            <NumberField
+              {...field("tileSize", "Tile size")}
+              usual={USUAL_MODE.tile}
+              limits={tileSize}
+            />
+          </div>
+          <ChoiceField
+            {...field("perspective", "Perspective")}
+            value={written(at.perspective) ?? USUAL_MODE.perspective}
+            from={SCRIPT_WINDOW_PERSPECTIVES}
+          />
+          <WordsField
+            {...color}
+            most={30}
+            wrong={(words) =>
+              scriptWindowColor(words) === undefined
+                ? "A color's name, like green, or a code like #ff8800."
+                : undefined
+            }
+          >
+            <span className="splat-studio-colors">
+              {COLORS.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  aria-label={each}
+                  title={each}
+                  aria-pressed={background === each}
+                  disabled={color.setting?.is === "worked out"}
+                  style={{ background: each }}
+                  onClick={() => color.onSet(each)}
+                />
+              ))}
+            </span>
+          </WordsField>
+        </Box>
+        <Box
+          title="Size and place"
+          icon={faUpDownLeftRight}
+          isOpen={!shut.has("place")}
+          onTurn={(isOpen) => turn("place", isOpen)}
+        >
+          <div className="splat-studio-fields">
+            <NumberField
+              {...field("width", "Width")}
+              usual={opens.width}
+              limits={size}
+            />
+            <NumberField
+              {...field("height", "Height")}
+              usual={opens.height}
+              limits={size}
+            />
+          </div>
+          <ChoiceField
+            {...field("state", "State")}
+            value={written(at.state) ?? SCRIPT_WINDOW_STATES[0]}
+            from={SCRIPT_WINDOW_STATES}
+          />
+          <div className="splat-studio-fields">
+            <NumberField {...field("x", "X")} limits={place} />
+            <NumberField {...field("y", "Y")} limits={place} />
+          </div>
+        </Box>
         <Says good={why ? false : undefined}>{why}</Says>
       </form>
+      <SideHandle
+        label="Make the boxes wider or narrower"
+        least={170}
+        most={600}
+        side={side}
+      />
       <Mock
         title={written(at.title) || game}
         icon={written(at.icon)}

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { nameKey, readDrawn } from "../src/drawn";
+import { readDrawn } from "../src/drawn";
 import { planFolder } from "../src/folder";
 import { emptyLevel, levelText, readLevel } from "../src/level";
-import { languageFor } from "../src/reading";
+import { familyNamed, languageFor } from "../src/reading";
 import { ownerOf } from "../src/vocabulary";
 
 const examples = "node_modules/@splatlabsgames/addon-format/examples";
@@ -168,9 +168,11 @@ test("what is wrong with an image is told", () => {
     [{ 0: image }, "level/images"],
     [Array.from({ length: 201 }, () => image), "level/images"],
     [["tree.png"], "level/image"],
-    [[{ ...image, file: "images/tree.png" }], "level/image"],
-    [[{ ...image, file: "../tree.png" }], "level/image"],
+    [[{ ...image, file: "..\\tree.png" }], "level/image"],
     [[{ ...image, file: ".tree.png" }], "level/image"],
+    [[{ ...image, file: "images/.tree.png" }], "level/image"],
+    [[{ ...image, file: "../tree.addon" }], "level/image"],
+    [[{ ...image, file: `${"a/".repeat(100)}a.png` }], "level/image"],
     [[{ ...image, file: "tree.gif" }], "level/image"],
     [[{ ...image, file: "tree" }], "level/image"],
     [[{ ...image, file: 7 }], "level/image"],
@@ -191,6 +193,9 @@ test("what is wrong with an image is told", () => {
       undefined,
     );
   }
+  // A picture can be in any folder.
+  for (const file of ["images/tree.png", "../../tree.png", "./tree.png"])
+    assert.deepEqual(codes({ ...good, images: [{ ...image, file }] }), []);
   // One that is outside the level is only told of.
   for (const place of [
     { column: 0.4, row: 1 },
@@ -212,108 +217,118 @@ test("what is wrong with an image is told", () => {
   );
 });
 
-test("a level's image has to be one of the game's own pictures", () => {
-  const splat = languageFor([], true);
-  const drawnOf = (images: string[]) =>
-    readDrawn(
-      planFolder({
-        scripts: [
-          { name: "window", source: "" },
-          { name: "levels/yard/level", source: "" },
-        ],
-        folders: ["levels", "levels/yard"],
-        maps: { "levels/yard": pictured },
-        images,
-      }),
-      ({ source, kind }) => splat.parse(source, { owner: ownerOf(kind) }),
-    );
-  const good = drawnOf(["tree.png", "My Cat.JPG", "other.png"]);
-  assert.deepEqual(good.problems, []);
-  assert.deepEqual(good.images, ["images/My Cat.JPG", "images/tree.png"]);
-  assert.equal(good.maps.size, 1);
+type Made = Partial<Omit<Parameters<typeof planFolder>[0], "scripts">>;
 
-  const one = drawnOf(["tree.png", "my cat.jpg"]);
-  assert.deepEqual(
-    one.problems.map(({ path, severity, code, message }) => ({
-      path,
-      severity,
-      code,
-      message,
-    })),
-    [
-      {
-        path: "levels/yard/level.json",
-        severity: "error",
-        code: "level/no-image",
-        message:
-          'The game has no image called "My Cat.JPG". Its images folder has my cat.jpg and tree.png.',
-      },
-    ],
-  );
-  assert.equal(one.maps.size, 0);
-  assert.deepEqual(one.images, []);
-  assert.match(
-    drawnOf([]).problems[0]!.message,
-    /A picture goes in the game's images folder\./,
-  );
-});
-
-/** A game with a window and a hero that is each of the format's examples. */
-function drawnWith(
-  names: readonly string[],
-  hero: string,
-  broken: Record<string, string> = {},
-) {
+/** What a game with a window draws: its scripts by their files. */
+function drawnFrom(scripts: Record<string, string>, rest: Made = {}) {
   const splat = languageFor([], true);
   const plan = planFolder({
-    scripts: [
-      { name: "window", source: "" },
-      { name: "hero", source: hero },
-    ],
-    folders: [],
-    addons: Object.fromEntries(
-      names.map((name) => [
-        `addons/${name}.addon`,
-        readFileSync(`${examples}/${name}/addon.json`, "utf8"),
-      ]),
+    scripts: Object.entries({ window: "", ...scripts }).map(
+      ([name, source]) => ({ name, source }),
     ),
-    broken,
+    folders: ["levels", "levels/den", "levels/yard"],
+    ...rest,
   });
+  for (const level of plan.levels)
+    for (const thing of level.things) {
+      const named = familyNamed(splat, thing.source);
+      if (named !== undefined) thing.family = named;
+    }
   return readDrawn(plan, ({ source, kind }) =>
     splat.parse(source, { owner: ownerOf(kind) }),
   );
 }
+const told = ({ problems }: ReturnType<typeof drawnFrom>) =>
+  problems.map(({ path, script, line, severity, code }) =>
+    [path ?? `${script}:${line}`, severity, code].join(" "),
+  );
+const addonJson = (name: string) =>
+  readFileSync(`${examples}/${name}/addon.json`, "utf8");
+const hammer = {
+  still: "addons/hammer.addon/walk-down.png",
+  facing: { down: "addons/hammer.addon/walk-down.png" },
+};
 
-test("a name is an addon's file, however it is written", () => {
-  assert.equal(nameKey(" Long Beam "), "long-beam");
-  assert.equal(nameKey("long_beam"), "long-beam");
-  const drawn = drawnWith(["long-beam"], 'my picture = "Long Beam"');
-  assert.deepEqual(drawn.problems, []);
-  assert.ok(drawn.looks.has("long-beam"));
+test("a level's words start from its own folder", () => {
+  const map = (key: Record<string, string>, ...images: string[]) =>
+    JSON.stringify({
+      level: 1,
+      key,
+      ground: [Object.keys(key).join("").padEnd(3, ".")],
+      images: images.map((file) => ({ file, column: 1, row: 1, width: 1 })),
+    });
+  const game = (yard: string) =>
+    drawnFrom(
+      {},
+      {
+        maps: { "levels/yard": yard },
+        addons: { "addons/hammer.addon": addonJson("hammer") },
+        images: ["images/far.png", "levels/yard/Tree.png"],
+      },
+    );
+  const good = game(
+    map(
+      { h: "../../addons/hammer.addon", t: "tree", f: "../../images/far.png" },
+      "tree.png",
+      "../../images/far.png",
+    ),
+  );
+  assert.deepEqual(told(good), []);
+  const [drawn] = [...good.levels.values()];
+  assert.deepEqual(drawn!.scene.key, {
+    h: hammer.still,
+    t: "levels/yard/Tree.png",
+    f: "images/far.png",
+  });
+  assert.deepEqual(
+    drawn!.scene.images!.map(({ file }) => file),
+    ["levels/yard/Tree.png", "images/far.png"],
+  );
+  // The page finds out how big a plain picture is, and is told of an addon's.
+  assert.deepEqual(good.images, ["images/far.png", "levels/yard/Tree.png"]);
+  assert.deepEqual(Object.keys(good.pictures), [hammer.still]);
+
+  for (const [yard, code] of [
+    [map({ h: "hammer" }), "picture/not-found"],
+    [map({ h: "addons/hammer.addon" }), "picture/not-found"],
+    [map({}, "far.png"), "picture/not-found"],
+    [map({}, "images/far.png"), "picture/not-found"],
+    [map({}, "../../../far.png"), "picture/outside-game"],
+  ] as const) {
+    const wrong = game(yard);
+    assert.deepEqual(told(wrong), [`levels/yard/level.json error ${code}`]);
+    assert.equal(wrong.levels.size, 0);
+  }
 });
 
 test("an addon's pictures are its poses, and a way it faces has its own", () => {
-  const drawn = drawnWith(["hammer"], 'my picture = "hammer"');
+  const drawn = drawnFrom(
+    { hero: 'my picture = "addons/hammer.addon"' },
+    { addons: { "addons/hammer.addon": addonJson("hammer") } },
+  );
   assert.deepEqual(drawn.problems, []);
-  assert.deepEqual(drawn.looks.get("hammer"), {
-    still: "addons/hammer.addon/walk-down.png",
-    facing: { down: "addons/hammer.addon/walk-down.png" },
-  });
+  assert.deepEqual(
+    [...drawn.looks.values().next().value!.named],
+    [["addons/hammer.addon", hammer]],
+  );
   assert.deepEqual(drawn.pictures, {
     "addons/hammer.addon/walk-down.png": { width: 16, height: 16, cell: 16 },
   });
 });
 
 test("every example of the format has a picture, or a reason it has none", () => {
-  const names = readdirSync(examples);
-  for (const name of names) {
-    const { problems, looks } = drawnWith(names, `my picture = "${name}"`);
-    if (looks.has(name)) {
+  for (const name of readdirSync(examples)) {
+    const { problems, looks } = drawnFrom(
+      { hero: `my picture = "${name}"` },
+      { addons: { [`${name}.addon`]: addonJson(name) } },
+    );
+    if (looks.values().next().value!.named.has(name)) {
       assert.deepEqual(problems, [], name);
       continue;
     }
     assert.equal(problems.length, 1, name);
-    assert.equal(problems[0]!.code, "picture/no-addon");
+    assert.equal(problems[0]!.code, "picture/cant-draw");
+    assert.equal(problems[0]!.severity, "error");
     assert.equal(problems[0]!.line, 1);
     assert.match(
       problems[0]!.message,
@@ -325,45 +340,127 @@ test("every example of the format has a picture, or a reason it has none", () =>
   }
 });
 
-test("a picture that is no addon of the game's is a problem in the script", () => {
-  const { problems } = drawnWith(["grass"], 'my picture = "goblin"');
-  assert.deepEqual(
-    problems.map(({ script, line, code, message }) => ({
-      script,
-      line,
-      code,
-      message,
-    })),
-    [
-      {
-        script: "hero",
-        line: 1,
-        code: "picture/no-addon",
-        message: 'The game has no addon called "goblin". It has grass.',
-      },
-    ],
+test("each thing has the picture beside its own script", () => {
+  const drawn = drawnFrom(
+    {
+      hero: "",
+      "levels/den/gnome": "",
+      "levels/yard/gnome":
+        'when the {Hero} talks to me\n  my picture = "hat"\nend',
+      "levels/yard/elf": 'my picture = "hat.png"',
+      "levels/yard/rock": "",
+    },
+    {
+      images: [
+        "hero.png",
+        "rock.png",
+        "levels/den/gnome.png",
+        "levels/yard/gnome.png",
+        "levels/yard/elf.png",
+        "levels/yard/hat.png",
+        "levels/yard/spare.png",
+      ],
+    },
   );
-  assert.match(
-    drawnWith([], 'my picture = "goblin"').problems[0]!.message,
-    /It has none yet: "splat import" puts one in\./,
+  assert.deepEqual(told(drawn), []);
+  const plain = (still: string) => ({ still, facing: {} });
+  const shown = Object.fromEntries(
+    [...drawn.looks].map(([ref, { own, named }]) => [
+      ref,
+      [own?.still, ...[...named].flat()],
+    ]),
+  );
+  const hat = plain("levels/yard/hat.png");
+  assert.deepEqual(Object.values(shown), [
+    ["hero.png"],
+    ["levels/den/gnome.png"],
+    // What a rule sets comes later: until then it is the one beside it.
+    // (Each script is in order of its name.)
+    [undefined, "hat.png", hat],
+    ["levels/yard/gnome.png", "hat", hat],
+    [undefined],
+  ]);
+  // Only what something can show is sent to the window.
+  assert.deepEqual(drawn.images, [
+    "hero.png",
+    "levels/den/gnome.png",
+    "levels/yard/gnome.png",
+    "levels/yard/hat.png",
+  ]);
+});
+
+test("a picture that isn't there is an error at its line", () => {
+  const drawn = drawnFrom(
+    { hero: 'my health = 5\nmy picture = "goblin"' },
+    { images: ["images/goblin.png"] },
+  );
+  assert.deepEqual(told(drawn), ["hero:2 error picture/not-found"]);
+});
+
+test("a file with the script's name that can't be drawn is only a warning", () => {
+  const broken = { "levels/den/crab.addon": "It is a link." };
+  const beside = drawnFrom({ "levels/den/crab": "" }, { broken });
+  assert.deepEqual(told(beside), [
+    "levels/den/crab:0 warning picture/cant-draw",
+  ]);
+  assert.equal(
+    beside.problems[0]!.message,
+    "crab.addon is beside this script and has its name, and can't be its picture. The addon \"crab.addon\" can't be used. It is a link.",
+  );
+  // With a picture of its own, nothing is said of it: but naming it is wrong.
+  const images = ["levels/den/hat.png"];
+  assert.deepEqual(
+    told(
+      drawnFrom(
+        { "levels/den/crab": 'my picture = "hat"' },
+        { broken, images },
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    told(drawnFrom({ "levels/den/crab": 'my picture = "crab"' }, { broken })),
+    ["levels/den/crab:1 error picture/cant-draw"],
   );
 });
 
-test("an addon that can't be read is a problem only where it is named", () => {
-  const broken = { "addons/Old Crab.addon": "It is a link." };
-  assert.deepEqual(
-    drawnWith(["grass"], 'my picture = "grass"', broken).problems,
-    [],
+test("a family's picture starts from its own folder", () => {
+  const family = { "families/rats": 'my picture = "rat"' };
+  const broken = { "levels/den/nibbles.addon": "It is a link." };
+  const images = ["families/rat.png"];
+  const drawn = drawnFrom(
+    { ...family, "levels/den/nibbles": "my family = {rats}" },
+    { images, broken },
   );
-  const { problems } = drawnWith([], 'my picture = "old-crab"', broken);
-  assert.deepEqual(
-    problems.map(({ line, code, message }) => ({ line, code, message })),
-    [
-      {
-        line: 1,
-        code: "picture/no-addon",
-        message: 'The addon "old-crab" can\'t be used. It is a link.',
-      },
-    ],
+  // The family sets its picture, so what is beside the script isn't for it.
+  assert.deepEqual(told(drawn), []);
+  const nibbles = [...drawn.looks.values()].at(-1)!;
+  assert.equal(nibbles.own, undefined);
+  assert.equal(nibbles.named.get("rat")!.still, "families/rat.png");
+
+  // The same words for two files: the game couldn't tell which is meant.
+  const both = { images: [...images, "levels/den/rat.png"] };
+  const same = drawnFrom(
+    {
+      ...family,
+      "levels/den/nibbles": 'my family = {rats}\nmy picture = "rat"',
+    },
+    both,
+  );
+  assert.deepEqual(told(same), [
+    "levels/den/nibbles:2 error picture/two-files",
+  ]);
+  assert.match(same.problems[0]!.message, /Write this one as "rat\.png"\./);
+  const mended = drawnFrom(
+    {
+      ...family,
+      "levels/den/nibbles": 'my family = {rats}\nmy picture = "rat.png"',
+    },
+    both,
+  );
+  assert.deepEqual(told(mended), []);
+  assert.equal(
+    [...mended.looks.values()].at(-1)!.named.get("rat.png")!.still,
+    "levels/den/rat.png",
   );
 });

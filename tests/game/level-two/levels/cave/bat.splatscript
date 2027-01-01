@@ -1,5 +1,5 @@
 my name = "a bat"
-my picture = "hammer"
+my picture = "../../addons/hammer.addon"
 
 when the {Hero} talks to me
   my column = 3

@@ -1,6 +1,6 @@
 {
   "level": 1,
-  "key": { "g": "grass" },
+  "key": { "g": "../../addons/grass.addon" },
   "ground": [
     "gggg",
     "gggg",
@@ -12,8 +12,8 @@
     "...."
   ],
   "images": [
-    { "file": "cloud.jpg", "column": 1.5, "row": 1, "width": 1.5 },
-    { "file": "tree.png", "column": 3, "row": 2.25, "width": 2, "turn": 30 }
+    { "file": "../../images/cloud.jpg", "column": 1.5, "row": 1, "width": 1.5 },
+    { "file": "../../images/tree.png", "column": 3, "row": 2.25, "width": 2, "turn": 30 }
   ],
   "hero": { "column": 2, "row": 3 }
 }

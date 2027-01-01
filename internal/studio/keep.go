@@ -23,12 +23,19 @@ type Settings struct {
 	FilesShut bool `json:"filesShut"`
 	// TerminalShare is the Terminal's part of the room, of 1.
 	TerminalShare float64 `json:"terminalShare"`
+	// SideWidth is how wide the boxes beside a map or a window's picture are,
+	// in dots of the page.
+	SideWidth int `json:"sideWidth"`
 }
 
 const (
 	leastShare = 0.1
 	mostShare  = 0.85
 	usualShare = 0.3
+
+	leastSide = 170
+	mostSide  = 600
+	usualSide = 300
 )
 
 // right puts what can't be in place of what it should be.
@@ -39,6 +46,9 @@ func (s *Settings) right() {
 	}
 	if s.TerminalShare < leastShare || s.TerminalShare > mostShare {
 		s.TerminalShare = usualShare
+	}
+	if s.SideWidth < leastSide || s.SideWidth > mostSide {
+		s.SideWidth = usualSide
 	}
 }
 

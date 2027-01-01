@@ -1,0 +1,6 @@
+my picture = "rat"
+
+when the {Hero} talks to me
+  my picture = "mad.png"
+  say "Eek."
+end

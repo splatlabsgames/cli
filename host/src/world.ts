@@ -67,7 +67,7 @@ export type Body = {
   /** A level that no menu has the way to. */
   locked?: true;
   /**
-   * In a game with a window: the addon it looks like, the cell it is in,
+   * In a game with a window: the words for its picture, the cell it is in,
    * and the way it faces. It is drawn once it has the first three.
    */
   picture?: string;

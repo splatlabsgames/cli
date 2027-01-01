@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent,
 } from "react";
 import {
@@ -21,17 +22,17 @@ import {
   faPlay,
   faStop,
 } from "@fortawesome/free-solid-svg-icons";
-import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
+import {
+  isScriptWindowIcon,
+  scriptIdKey,
+  SCRIPT_WINDOW_PICTURE_LETTERS,
+} from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
-import { addonLook, addonName } from "../../host/src/drawn";
-import {
-  emptyLevel,
-  isImageFile,
-  levelText,
-  type Cell,
-} from "../../host/src/level";
+import { addonLook } from "../../host/src/drawn";
+import { emptyLevel, levelText, type Cell } from "../../host/src/level";
 import type { Picture } from "../../host/src/messages";
+import { nameOf, pathFrom } from "../../host/src/picture-path";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { ImportDialog } from "./import-dialog";
@@ -52,11 +53,11 @@ import { keepPage, refuseFiles } from "./drops";
 import { Editor, type EditorHandle, type Place } from "./editor";
 import { FilesPanel, menuPlace, type Changes } from "./files-panel";
 import {
+  addonsIn,
   around,
   ENDING,
   fileRows,
   gameRows,
-  IMAGES_FOLDER,
   imagesIn,
   isAddon,
   levelOfMap,
@@ -72,7 +73,7 @@ import { LevelEditor, type Change } from "./level-editor";
 import { Menu, type MenuAt } from "./menu";
 import { newPath, newText, placedText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
-import { HERO_PLACED, placeOf } from "./placed";
+import { familyOf, HERO_PLACED, placeOf } from "./placed";
 import type { Setting } from "./settings";
 import { after, cleared, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
@@ -161,7 +162,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const panelId = useId();
   const hintId = useId();
 
-  const { view, filesShut, terminalShare } = settings;
+  const { view, filesShut, terminalShare, sideWidth } = settings;
+  /** How wide the boxes beside a map or a window's picture are. */
+  const side = {
+    width: sideWidth,
+    onWidth: (sideWidth: number) =>
+      setSettings((now) => ({ ...now, sideWidth })),
+    onDone: () => set({ sideWidth }),
+  };
   const plan = useMemo(() => planOf(game?.entries ?? []), [game]);
   const unsaved = useMemo(() => new Set(desk.unsavedIn(work)), [work]);
   const openIds = useMemo(
@@ -213,15 +221,14 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     if (!mapLevel || !game) return null;
     return {
       things: mapLevel.things,
+      // What a thing doesn't say of itself, its family may.
+      families: plan.families.map(({ id, file }) => ({
+        id: scriptIdKey(id),
+        path: file + ENDING,
+      })),
       hero: plan.hero.file === undefined ? undefined : plan.hero.file + ENDING,
-      addons: game.entries.flatMap(({ path }) => {
-        const folder = addonName(path);
-        return folder === undefined ? [] : [{ folder, path }];
-      }),
-      // Only those a level.json can name.
-      images: imagesIn(game.entries)
-        .map((path) => path.slice(IMAGES_FOLDER.length + 1))
-        .filter(isImageFile),
+      addons: addonsIn(game.entries),
+      images: imagesIn(game.entries),
     };
   }, [mapLevel, game, plan]);
   useEffect(() => {
@@ -229,7 +236,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     const { name } = game;
     const missing = [
       ...mapFiles.things.map(({ path }) => path),
-      ...mapFiles.addons.map(({ path }) => path),
+      ...mapFiles.families.map(({ path }) => path),
+      ...mapFiles.addons,
       ...(mapFiles.hero === undefined ? [] : [mapFiles.hero]),
       ...(windowFile === undefined ? [] : [windowFile]),
     ].filter(
@@ -257,17 +265,18 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       path === undefined
         ? undefined
         : (work.files.get(path)?.text ?? beside.get(path)?.text);
-    const addons = mapFiles.addons.flatMap(({ folder, path }) => {
-      const text = textAt(path);
-      const read = text === undefined ? "" : addonLook(path, text, folder);
-      return typeof read === "string" ? [] : [{ folder, ...read }];
+    const addons = mapFiles.addons.flatMap((file) => {
+      const text = textAt(file);
+      const read = text === undefined ? "" : addonLook(file, text, file);
+      return typeof read === "string" ? [] : [{ file, ...read }];
     });
     const sizes: Record<string, Picture> = {};
     for (const { pictures } of addons) Object.assign(sizes, pictures);
     const window = WINDOW_SETTINGS.read(textAt(windowFile) ?? "");
     const hero = textAt(mapFiles.hero);
     return {
-      addons: addons.map(({ folder, look }) => ({ folder, look })),
+      addons: addons.map(({ file, look }) => ({ file, look })),
+      allAddons: mapFiles.addons,
       sizes,
       images: mapFiles.images,
       window: {
@@ -276,10 +285,28 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         tile: writtenIn(window.tileSize) ?? USUAL_MODE.tile,
         background: writtenIn(window.background) ?? "",
       },
-      hero: hero === undefined ? undefined : placeOf(hero, HERO_PLACED),
+      hero:
+        hero === undefined
+          ? undefined
+          : { path: mapFiles.hero!, place: placeOf(hero, HERO_PLACED) },
       things: mapFiles.things.flatMap(({ name, path }) => {
         const text = textAt(path);
-        return text === undefined ? [] : [{ name, path, text }];
+        if (text === undefined) return [];
+        const named = familyOf(text);
+        const family = mapFiles.families.find(
+          ({ id }) => named !== undefined && id === scriptIdKey(named),
+        );
+        const its = textAt(family?.path);
+        return [
+          {
+            name,
+            path,
+            text,
+            ...(its === undefined
+              ? {}
+              : { family: { path: family!.path, place: placeOf(its) } }),
+          },
+        ];
       }),
     };
   }, [mapFiles, windowFile, work.files, beside]);
@@ -664,15 +691,24 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     (isBack ? history.undone : history.done).push(step);
   };
   /** Makes the script of a thing that was put on the map. */
-  const makeOnMap = (name: string, picture: string, { column, row }: Cell) =>
-    mapLevel
-      ? alter(() =>
-          backend.create(
-            newPath("thing", name, mapLevel.folder),
-            placedText(name, picture, column, row),
-          ),
-        )
-      : Promise.resolve("There is no level to put it in.");
+  const makeOnMap = async (
+    name: string,
+    picture: string,
+    { column, row }: Cell,
+  ) => {
+    if (!mapLevel) return "There is no level to put it in.";
+    const words = pathFrom(mapLevel.folder, picture);
+    if (words.length > SCRIPT_WINDOW_PICTURE_LETTERS)
+      return `The way to ${nameOf(picture)} is too long for a script: "${words}". It can have ${SCRIPT_WINDOW_PICTURE_LETTERS} letters. Move the file nearer to the level.`;
+    if (/["\\{}]/.test(words))
+      return `"${words}" has a letter that a script can't have in a picture's name. Name the file, or its folder, something else.`;
+    return alter(() =>
+      backend.create(
+        newPath("thing", name, mapLevel.folder),
+        placedText(name, words, column, row),
+      ),
+    );
+  };
 
   /* ---- Addons and pictures ---- */
 
@@ -1019,6 +1055,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
             >
               <div
                 className="splat-studio-front"
+                style={
+                  { "--splat-studio-side": `${sideWidth}px` } as CSSProperties
+                }
                 id={panelId}
                 role="tabpanel"
                 aria-label={work.open ?? "No file is open"}
@@ -1074,6 +1113,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     onChange={changeMap}
                     onMake={makeOnMap}
                     onOpen={(path) => void open(path, {})}
+                    side={side}
                   />
                 ) : null}
                 {openFile && isDesign && design === "window" ? (
@@ -1082,6 +1122,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     game={game.name}
                     pictures={icons}
                     onChange={(text) => editor.current?.type(text)}
+                    side={side}
                   />
                 ) : null}
                 {openFile && design === "addon" ? (

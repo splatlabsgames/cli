@@ -58,7 +58,9 @@ my-game/
   levels/
     first/
       level.splatscript         {first}
+      level.json                what the level looks like in the window
       enemy1.splatscript        {enemy1}
+      enemy1.png                what it looks like, unless its script says
     second/
       level.splatscript         {second}
       enemy1.splatscript        {enemy1}, another one
@@ -387,25 +389,42 @@ Windows and a Mac come with what it needs.
 
 ### Pictures in the window
 
-The window draws the level that is played, and the things in it. The pictures are the
-game's addons, each an `.addon` file in `addons`. [`splat import`](#addons) puts one
-there, and so can you: copy the file.
+The window draws the level that is played, and the things in it. Its pictures are files
+in the game's folder, of two kinds: a picture of your own, which is a PNG, a JPEG or a
+WebP, and an addon from Splat Labs, which is an `.addon` file. They can be in any folder
+of the game.
 
-A thing says what it looks like and where it is, in its own script:
+The easiest way is to put the picture beside the script, with the same name: then
+`gnome.png` is what `gnome.splatscript` looks like, and `hero.png` the hero. Or the
+script says which picture it is, and where the thing is:
 
 ```splatscript
 my name = "a goblin"
-my picture = "goblin"
+my picture = "../../images/goblin.png"
 my column = 4
 my row = 3
 my direction = "left"
 ```
 
-| Setting               | What it is                                                                       |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `my picture`          | The addon that is its picture: `"goblin"` is the file `goblin.addon` in `addons` |
-| `my column`, `my row` | The cell it is in. Column 1 and row 1 are the top left cell                      |
-| `my direction`        | The way it faces: `"left"`, `"right"`, `"up"` or `"down"`                        |
+| Setting               | What it is                                                  |
+| --------------------- | ----------------------------------------------------------- |
+| `my picture`          | The path of its picture, from the folder its script is in   |
+| `my column`, `my row` | The cell it is in. Column 1 and row 1 are the top left cell |
+| `my direction`        | The way it faces: `"left"`, `"right"`, `"up"` or `"down"`   |
+
+So in `levels/den/gnome.splatscript`:
+
+| Written                               | The file                                                    |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `my picture = "elf"`                  | `levels/den/elf.addon`, or `levels/den/elf.png`             |
+| `my picture = "elf.png"`              | `levels/den/elf.png`                                        |
+| `my picture = "../../images/foo.png"` | `images/foo.png`                                            |
+| Nothing                               | `levels/den/gnome.addon`, or `levels/den/gnome.png`, if any |
+
+A name alone is only looked for in that one folder. It can leave out its ending, and then
+`.addon`, `.png`, `.jpg`, `.jpeg` and `.webp` are tried, in that order. A path to another
+folder needs the ending. Capitals don't count. `my picture` can have 64 letters. In the
+script of a family the path starts from `families`, for every thing in it.
 
 The hero's script has the same four. A thing is drawn once it has a picture, a column
 and a row, and a hidden thing isn't drawn. With a direction it shows the addon's
@@ -423,7 +442,7 @@ What is under the things is in the level's `level.json`, beside its
 ```json
 {
   "level": 1,
-  "key": { "g": "grass", "t": "tree" },
+  "key": { "g": "../../addons/grass.addon", "t": "tree.png" },
   "ground": [
     "gggg",
     "gggg",
@@ -438,27 +457,29 @@ What is under the things is in the level's `level.json`, beside its
 }
 ```
 
-Every character in a row is one cell, and the top row is first. `key` says which addon
-each character is, and `.` is a cell with nothing in it. `ground` is drawn first, then
+Every character in a row is one cell, and the top row is first. `key` says which
+picture or addon each character is, by its path from the level's folder, and `.` is a
+cell with nothing in it. `ground` is drawn first, then
 `on top`, then the things from the top row down, and the hero. `hero` is the cell the
 hero is put in when they enter the level. A level can have from 1 to 200 cells across
 and down. One that is bigger than the window shows its top left part, as nothing moves
 the view yet.
 
-A picture is made to fit the cells: an addon says how many of its dots are one cell. A
-picture that is taller than a cell, like a tree, stands on the bottom edge of its cell.
+A picture is made to fit the cells. One of your own is one cell wide, and its height
+follows its shape. An addon says how many of its dots are one cell. A picture that is
+taller than a cell, like a tree, stands on the bottom edge of its cell.
 
-A level can also show pictures of the game's own, which are no addon: the files in the
-game's `images` folder. `level.json` lists the ones it shows, after `hero`:
+A level can also show a picture of your own anywhere, of any size. `level.json` lists
+those after `hero`:
 
 <!-- prettier-ignore -->
 ```json
   "images": [
-    { "file": "tree.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
+    { "file": "../../images/cloud.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
   ]
 ```
 
-`file` is the picture's name in `images`. `column` and `row` say where its middle is:
+`file` is the picture's path from the level's folder, and can't be an addon. `column` and `row` say where its middle is:
 `3` is the middle of column 3, and `3.5` is the edge between columns 3 and 4. `width`
 is how many cells wide it is, from 0.1 to 200, and its height follows the picture's own
 shape. `turn` is how far it is turned, in degrees clockwise, and can be left out. The
@@ -468,7 +489,7 @@ order they are listed: the last one is on top. A level can have 200 of them.
 A picture that is drawn is a PNG, a JPEG or a WebP file, of 4 MB at most, and a game
 can show 16 MB of them.
 
-`splat check` says when a script or a `level.json` names an addon or an image the game
+`splat check` says when a script or a `level.json` names a picture or an addon the game
 doesn't have, when a `level.json` is written wrong, and when a thing or an image is
 placed outside its level. Nothing is downloaded: an addon that only says where it is kept can't be drawn.
 It also checks every addon in the game. What is wrong with one is a warning, unless
@@ -1010,8 +1031,9 @@ splat import hero.addon --replace   Puts it in the place of the one that is ther
 ```
 
 Splat Labs can export an addon, like a hero you drew, as a file that ends with
-`.addon`. `import` puts it in the game of the folder you are in, or of the nearest
-folder above that has one. The addon stays one file, like `addons/hero.addon`: a zip,
+`.addon`. `import` puts it in `addons`, in the game of the folder you are in, or of the
+nearest folder above that has one. You can move it to another folder of the game, or copy
+it there yourself. The addon stays one file, like `addons/hero.addon`: a zip,
 with its `addon.json` and its pictures, sounds and scripts in it.
 
 The addon is checked first. When something is wrong with it, `import` says what, ends

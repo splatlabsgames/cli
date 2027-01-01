@@ -3,6 +3,7 @@
  * from the same code that reads a game's folder to play it.
  */
 import { planFolder, type Plan } from "../../host/src/folder";
+import { isPlainPicture, nameOf } from "../../host/src/picture-path";
 import type { Entry, Kind } from "./backend";
 
 export const ENDING = ".splatscript";
@@ -116,16 +117,8 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
       "Helpers",
       [...libraries.keys()].map((name) => script(name, name)),
     ),
-    ...group(ADDONS, "Addons", addonRows(entries)),
-    ...group(
-      IMAGES,
-      "Images",
-      imagesIn(entries).map((id): Row => ({
-        id,
-        name: id.slice(id.indexOf("/") + 1),
-        kind: "picture",
-      })),
-    ),
+    ...group(ADDONS, "Addons", rowsOf(addonsIn(entries), "addon")),
+    ...group(IMAGES, "Images", rowsOf(imagesIn(entries), "picture")),
   ];
   // Without this, a script in a wrong place would only be gone.
   const lost = entries.filter(
@@ -141,37 +134,46 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
   ];
 }
 
-/**
- * The addons of the game, wherever they are. Two of the same name have their
- * folder in front.
- */
-function addonRows(entries: readonly Entry[]): Row[] {
-  const addons = entries
-    .filter(({ kind }) => kind === "addon")
-    .map(({ path }) => {
-      const parts = path.replace(/\.addon$/i, "").split("/");
-      return { path, name: parts.at(-1)!, folder: parts.at(-2) };
-    });
-  return addons.map(({ path, name, folder }): Row => {
-    const isTwice =
-      addons.filter((each) => each.name.toLowerCase() === name.toLowerCase())
-        .length > 1;
-    return {
-      id: path,
-      name: isTwice && folder ? `${folder}/${name}` : name,
-      kind: "addon",
-    };
-  });
-}
+const rowsOf = (paths: readonly string[], kind: Kind): Row[] =>
+  [...shortNames(paths)].map(([id, name]) => ({ id, name, kind }));
 
-/** The folder of a game that its own pictures are in. */
-export const IMAGES_FOLDER = "images";
+/** The addons of the game, wherever they are, by their paths. */
+export const addonsIn = (entries: readonly Entry[]) =>
+  entries.flatMap(({ path, kind }) => (kind === "addon" ? [path] : []));
 
-/** The game's own pictures: the files in its images, by their paths. */
+/** The game's own pictures, wherever they are, by their paths. */
 export const imagesIn = (entries: readonly Entry[]) =>
   entries.flatMap(({ path, kind }) =>
-    kind === "picture" && /^images\/[^/]+$/.test(path) ? [path] : [],
+    kind === "picture" && isPlainPicture(path) ? [path] : [],
   );
+
+/**
+ * What addons and pictures are called where a kid sees them, by their paths:
+ * "grass" for addons/grass.addon, and "tree.png" for images/tree.png. Two of
+ * the same name have their folder in front, or their whole path when that is
+ * the same too.
+ */
+export function shortNames(paths: readonly string[]): Map<string, string> {
+  const ways = [
+    nameOf,
+    (path: string) => path.split("/").slice(-2).join("/"),
+    (path: string) => path,
+  ].map((way) => (path: string) => way(path).replace(/\.addon$/i, ""));
+  const names = new Map<string, string>();
+  let left = paths;
+  for (const [at, way] of ways.entries()) {
+    const counts = new Map<string, number>();
+    for (const path of left) {
+      const name = way(path).toLowerCase();
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const isTaken = (path: string) =>
+      at < ways.length - 1 && counts.get(way(path).toLowerCase())! > 1;
+    for (const path of left) names.set(path, way(path));
+    left = left.filter(isTaken);
+  }
+  return names;
+}
 
 /** A level's folder. Its name isn't its ID: that has no "-" in it. */
 function levelFolder(level: Plan["levels"][number], entries: readonly Entry[]) {

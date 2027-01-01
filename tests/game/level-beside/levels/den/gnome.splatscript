@@ -1,0 +1,7 @@
+my column = 1
+my row = 1
+
+when the {Hero} talks to me
+  my picture = "happy"
+  say "Hee."
+end

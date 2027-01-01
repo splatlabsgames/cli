@@ -58,7 +58,7 @@ export type Plan = {
   addons: ReadonlyMap<string, string>;
   /** Why each addon that can't be read can't be, by its file. */
   broken: ReadonlyMap<string, string>;
-  /** The names of the pictures in the game's `images` folder. */
+  /** The game's own pictures, by their files. */
   images: ReadonlySet<string>;
   /** What is wrong with the folder itself. */
   problems: Problem[];

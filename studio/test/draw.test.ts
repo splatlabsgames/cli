@@ -49,11 +49,11 @@ function pen() {
 }
 
 /**
- * Every picture is there to draw, but the ones called "late". One of the
+ * Every picture is there to draw, but "late" and "none". One of the
  * game's own is 64 dots by 32.
  */
 const pictures = (file: string) =>
-  file.includes("late")
+  /late|none/.test(file)
     ? undefined
     : ({
         file,
@@ -104,6 +104,41 @@ test("a level is drawn from the ground up, and only in the window's cells", () =
     { file: "tree.png", at: [0, 0, 32, 48, 36, -32, 64, 96], smooth: true },
     // Then the things.
     { file: "grass.png", at: [0, 0, 16, 16, 52, 64, 32, 32], smooth: false },
+  ]);
+});
+
+test("a plain picture in a cell or on a thing is a cell wide", () => {
+  const { pen: made, drawn } = pen();
+  drawWindow(
+    made,
+    128,
+    96,
+    mode,
+    {
+      background: "",
+      level: {
+        key: { c: "images/cat.png" },
+        ground: [".c..", "....", "...."],
+        top: ["....", "....", "...."],
+      },
+      things: [{ picture: "images/cat.png", column: 3, row: 2 }],
+    },
+    false,
+    pictures,
+  );
+  // Twice as wide as high, it stands on the bottom edge of its cell. It is
+  // made smaller, so its edges are soft.
+  assert.deepEqual(drawn, [
+    {
+      file: "images/cat.png",
+      at: [0, 0, 64, 32, 32, 16, 32, 16],
+      smooth: true,
+    },
+    {
+      file: "images/cat.png",
+      at: [0, 0, 64, 32, 64, 48, 32, 16],
+      smooth: true,
+    },
   ]);
 });
 

@@ -1,4 +1,4 @@
-my picture = "Hammer"
+my picture = "../../addons/hammer.addon"
 my column = 4
 my row = 1
 my direction = "down"

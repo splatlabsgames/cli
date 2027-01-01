@@ -29,8 +29,8 @@ export type Folder = {
    */
   broken?: Readonly<Record<string, string>>;
   /**
-   * The names of the pictures in the game's `images` folder ("tree.png").
-   * Absent: the game has none.
+   * The game's own pictures, by their files, wherever those are in the game
+   * ("images/tree.png"). Absent: the game has none.
    */
   images?: readonly string[];
 };
@@ -213,13 +213,14 @@ export type Mode = {
   width: number;
   height: number;
   /**
-   * Every picture the game can show, by its file in the game's folder
-   * ("addons/hammer.addon/walk-down.png"). Absent: it shows none.
+   * Every picture of an addon that the game can show, by its file in the
+   * game's folder ("addons/hammer.addon/walk-down.png"). Absent: it shows none.
    */
   pictures?: Readonly<Record<string, Picture>>;
   /**
-   * The game's own pictures that its levels show, by their files
-   * ("images/tree.png"). A window loads them too. Absent: there are none.
+   * The game's own pictures that it can show, by their files
+   * ("images/tree.png"). A window loads them too, and sees how big each is. In
+   * a cell, one is a cell wide. Absent: there are none.
    */
   images?: readonly string[];
 };
@@ -240,7 +241,7 @@ export type Picture = {
 
 /** One thing to draw, in a cell. Column 1 and row 1 are the top left cell. */
 export type Shown = {
-  /** Its picture's file, one of Mode.pictures. */
+  /** Its picture's file, one of Mode.pictures or Mode.images. */
   picture: string;
   column: number;
   row: number;

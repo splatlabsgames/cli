@@ -22,16 +22,20 @@ func TestLooks(t *testing.T) {
 		"addons/.importing-1.addon":     named("hidden"),
 		".save/old.addon":               named("hidden"),
 		// An addon is a file, and never a folder.
-		"addons/old/addon.json":    "a folder",
-		"addons/old.addon/a.addon": named("in a folder"),
-		"images/tree.png":          "",
-		"images/Photo.JPG":         "",
-		"images/far.webp":          "",
-		"images/notes.txt":         "",
-		"images/moving.gif":        "",
-		"images/.importing-1":      "",
-		"images/in/deep.png":       "",
-		"tree.png":                 "not in images",
+		"addons/old/addon.json":     "a folder",
+		"addons/old.addon/a.addon":  named("in a folder"),
+		"images/tree.png":           "",
+		"images/Photo.JPG":          "",
+		"images/far.webp":           "",
+		"images/notes.txt":          "",
+		"images/moving.gif":         "",
+		"images/.importing-1":       "",
+		"images/in/deep.png":        "",
+		"tree.png":                  "",
+		"levels/yard/gnome.png":     "",
+		"levels/yard/gnome.png.txt": "",
+		".save/old.png":             "",
+		"images/CON.png":            "not a name for every system",
 	})
 	looks, err := game.Looks()
 	if err != nil {
@@ -44,7 +48,7 @@ func TestLooks(t *testing.T) {
 			"addons/old.addon/a.addon": "in a folder",
 		},
 		Broken: map[string]string{},
-		Images: []string{"Photo.JPG", "far.webp", "tree.png"},
+		Images: []string{"images/Photo.JPG", "images/far.webp", "images/in/deep.png", "images/tree.png", "levels/yard/gnome.png", "tree.png"},
 	}); !reflect.DeepEqual(looks, want) {
 		t.Errorf("got %q, not %q", looks, want)
 	}
@@ -122,7 +126,7 @@ func TestLooksThatCantBe(t *testing.T) {
 	// Neither is a picture that is a link, or any in an images that is one.
 	game = opened(t, map[string]string{"../elsewhere/tree.png": "", "images/own.png": ""})
 	link(t, game, "../../elsewhere/tree.png", "images/tree.png")
-	if looks, err := game.Looks(); !reflect.DeepEqual(looks.Images, []string{"own.png"}) || err != nil {
+	if looks, err := game.Looks(); !reflect.DeepEqual(looks.Images, []string{"images/own.png"}) || err != nil {
 		t.Errorf("got the images %q, %v", looks.Images, err)
 	}
 	game = opened(t, map[string]string{"../elsewhere/tree.png": "", "levels/first/a.txt": ""})
@@ -160,41 +164,43 @@ func TestDrawn(t *testing.T) {
 		"images/words.png":   "not a picture",
 		"images/in/deep.png": file,
 		"images/.hidden.png": file,
+		"levels/den/a.webp":  webp,
+		"levels/den/a.txt":   file,
 	})
 	wanted := map[string]string{
 		"addons/hammer.addon/none.png":         "no such file",
 		"addons/hammer.addon/words.png":        "isn't a PNG, a JPEG or a WebP",
 		"addons/hammer.addon/addon.json":       "isn't a PNG, a JPEG or a WebP",
 		"addons/hammer.addon/big.png":          "too big",
-		"addons/hammer.addon/Swing.png":        "isn't in an addon",
-		"addons/hammer.addon/deep/swing.png":   "isn't in an addon",
-		"addons/hammer.addon/../swing.png":     "isn't in an addon",
-		"den/gnome.addon/../x":                 "isn't in an addon",
-		"den/../den/gnome.addon/a.png":         "isn't in an addon",
-		"den/gnome.addon/../../outside.png":    "isn't in an addon",
-		"addons/hammer.addon":                  "isn't in an addon",
+		"addons/hammer.addon/Swing.png":        "isn't a folder",
+		"addons/hammer.addon/deep/swing.png":   "isn't a folder",
+		"addons/hammer.addon/../swing.png":     "isn't a picture of the game's",
+		"den/gnome.addon/../x":                 "isn't a picture of the game's",
+		"den/../den/gnome.addon/a.png":         "isn't a picture of the game's",
+		"den/gnome.addon/../../outside.png":    "isn't a picture of the game's",
+		"addons/hammer.addon":                  "isn't a picture of the game's",
 		"addons/none.addon/swing.png":          "no such file",
 		"addons/broken.addon/swing.png":        "can't be opened",
 		"addons/f.addon/swing.png":             "isn't a file",
-		"addons/.hidden.addon/swing.png":       "isn't in an addon",
-		"addons/old/swing.png":                 "isn't in an addon",
-		"addons/swing.png":                     "isn't in an addon",
-		"icons/game.png":                       "isn't in an addon",
+		"addons/.hidden.addon/swing.png":       "isn't a picture of the game's",
+		"levels/den/a.txt":                     "isn't a picture of the game's",
+		"levels/den/A.webp":                    "with other capitals",
+		"Levels/den/a.webp":                    "with other capitals",
+		"levels/./den/a.webp":                  "isn't a picture of the game's",
 		"images/none.png":                      "no such file",
-		"images/Tree.png":                      "no such file",
+		"images/Tree.png":                      "with other capitals",
 		"images/words.png":                     "isn't a PNG, a JPEG or a WebP",
-		"images/in/deep.png":                   "isn't in an addon",
-		"images/.hidden.png":                   "isn't in an addon",
-		"images":                               "isn't in an addon",
-		"images/../hero.splatscript":           "isn't in an addon",
-		"../outside.png":                       "isn't in an addon",
-		"../outside.addon/swing.png":           "isn't in an addon",
-		"addons/../../outside.addon/swing.png": "isn't in an addon",
-		"/etc/hammer.addon/swing.png":          "isn't in an addon",
-		`addons\hammer.addon\swing.png`:        "isn't in an addon",
-		"addons/hammer.addon/swing.png\x00":    "isn't in an addon",
+		"images/.hidden.png":                   "isn't a picture of the game's",
+		"images":                               "isn't a picture of the game's",
+		"images/../hero.splatscript":           "isn't a picture of the game's",
+		"../outside.png":                       "isn't a picture of the game's",
+		"../outside.addon/swing.png":           "isn't a picture of the game's",
+		"addons/../../outside.addon/swing.png": "isn't a picture of the game's",
+		"/etc/hammer.addon/swing.png":          "isn't a picture of the game's",
+		`addons\hammer.addon\swing.png`:        "isn't a picture of the game's",
+		"addons/hammer.addon/swing.png\x00":    "isn't a picture of the game's",
 	}
-	names := []string{"addons/hammer.addon/swing.png", "addons/hammer.addon/walk.webp", "addons/hammer.addon/named.gif", "den/gnome.addon/a.png", "images/tree.png", "images/photo.jpg"}
+	names := []string{"addons/hammer.addon/swing.png", "addons/hammer.addon/walk.webp", "addons/hammer.addon/named.gif", "den/gnome.addon/a.png", "images/tree.png", "images/photo.jpg", "images/in/deep.png", "addons/swing.png", "levels/den/a.webp"}
 	for name := range wanted {
 		names = append(names, name)
 	}
@@ -206,6 +212,9 @@ func TestDrawn(t *testing.T) {
 		"den/gnome.addon/a.png":         {Data: []byte(file), Kind: "image/png"},
 		"images/tree.png":               {Data: []byte(file), Kind: "image/png"},
 		"images/photo.jpg":              {Data: []byte("\xff\xd8\xff\xe0 and the rest"), Kind: "image/jpeg"},
+		"images/in/deep.png":            {Data: []byte(file), Kind: "image/png"},
+		"addons/swing.png":              {Data: []byte(file), Kind: "image/png"},
+		"levels/den/a.webp":             {Data: []byte(webp), Kind: "image/webp"},
 	}; !reflect.DeepEqual(pictures, want) {
 		t.Errorf("got %d pictures: %v", len(pictures), wrong)
 	}

@@ -20,6 +20,7 @@ import type {
   StartRequest,
   Tested,
 } from "../../src/messages";
+import { isPlainPicture } from "../../src/picture-path";
 
 export const SHARED = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -162,7 +163,7 @@ export function filesIn(folder: string): { scripts: Scripts; files: Scripts } {
   // A picture is only named: what is in it is the window's to read.
   const pictures = (fs.readdirSync(folder, { recursive: true }) as string[])
     .map((file) => file.replaceAll("\\", "/"))
-    .filter((file) => /^images\/[^/.][^/]*\.(png|jpe?g|webp)$/i.test(file));
+    .filter((file) => isPlainPicture(file) && !/(^|\/)\./.test(file));
   const addons = (fs.readdirSync(folder, { recursive: true }) as string[])
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /\.addon$/i.test(file));
@@ -204,8 +205,8 @@ const foldersOf = (scripts: Scripts) => [
 
 /**
  * Each level's level.json by its folder, each addon's addon.json by the
- * addon's path, and the names of the pictures in `images`, as the command
- * gives them with a game's scripts.
+ * addon's path, and the paths of its own pictures, as the command gives
+ * them with a game's scripts.
  */
 function looksIn(files: Scripts): Pick<Folder, "maps" | "addons" | "images"> {
   const maps: Record<string, string> = {};
@@ -213,7 +214,7 @@ function looksIn(files: Scripts): Pick<Folder, "maps" | "addons" | "images"> {
   const images: string[] = [];
   for (const [name, text] of files) {
     const parts = name.split("/");
-    if (parts.length === 2 && parts[0] === "images") images.push(parts[1]!);
+    if (isPlainPicture(name)) images.push(name);
     if (/\.addon$/i.test(name)) addons[name] = text;
     if (
       parts.length === 3 &&

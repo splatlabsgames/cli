@@ -1,5 +1,5 @@
 my name = "a ghost"
-my picture = "hammer"
+my picture = "../../addons/hammer.addon"
 my column = 1
 my row = 1
 

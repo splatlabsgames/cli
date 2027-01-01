@@ -29,6 +29,8 @@ export type Settings = {
   filesShut: boolean;
   /** The Terminal's part of the room, of 1. */
   terminalShare: number;
+  /** How wide the boxes beside a map or a window's picture are, in dots. */
+  sideWidth: number;
 };
 
 /** What was open in a game, and what was typed and not saved. */

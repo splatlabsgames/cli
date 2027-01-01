@@ -1,6 +1,6 @@
 {
   "level": 1,
-  "key": { "g": "grass" },
+  "key": { "g": "../../addons/grass.addon" },
   "ground": [
     "gg",
     "gg"
@@ -10,7 +10,7 @@
     ".."
   ],
   "images": [
-    { "file": "tree.png", "column": 9, "row": 1, "width": 1 },
-    { "file": "boat.png", "column": 1, "row": 1, "width": 1 }
+    { "file": "../../images/tree.png", "column": 9, "row": 1, "width": 1 },
+    { "file": "../../../boat.png", "column": 1, "row": 1, "width": 1 }
   ]
 }

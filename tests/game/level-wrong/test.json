@@ -1,14 +1,14 @@
 {
-  "about": "A level.json that is wrong, an addon or an image that is missing, and a place outside the level",
+  "about": "A level.json that is wrong, a picture that is missing or outside the game, and a place outside the level",
   "seconds": 1,
   "problems": [
     "levels/pond/level.json:0 warning level/image-outside",
-    "levels/pond/level.json:0 error level/no-image",
-    "levels/shed/level.json:0 error level/no-addon",
+    "levels/pond/level.json:0 error picture/outside-game",
+    "levels/shed/level.json:0 error picture/not-found",
     "levels/yard/level.json:0 error level/uneven",
     "levels/yard/level.json:0 error level/no-key",
     "levels/yard/level.json:0 error level/hero-outside",
-    "hero:1 error picture/no-addon",
+    "hero:1 error picture/not-found",
     "levels/den/rock:0 warning picture/outside"
   ]
 }

@@ -75,8 +75,8 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   every path that the page sends. An addon stays one file, a zip, which only
   `internal/files/addon.go` opens: it puts one in a game, and reads a file in one. Everywhere
   else such a file has a path, as if the addon were a folder:
-  `addons/hammer.addon/swing.png`. A picture of the game's own is put in its `images`
-  folder by `internal/files/image.go`. What a file is, is told by how its bytes begin,
+  `addons/hammer.addon/swing.png`. Addons and pictures can be in any folder of a game. An
+  imported picture is put in its `images` folder by `internal/files/image.go`. What a file is, is told by how its bytes begin,
   and never by its name.
 - **What an addon is isn't here either.** `host/src/addon.ts` asks
   [`addon-format`](https://github.com/splatlabsgames/addon-format), which Splat Labs
@@ -97,8 +97,9 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
   `pnpm build:window`: `window/src/draw.ts` has the drawing, which Splat Studio's
   window form uses too. `screen.md` has the plan for the rest.
 - **What a window draws is worked out in the host,** before the game starts:
-  `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the addon
-  of every picture that a script or a level names. Go only reads the files
+  `host/src/level.ts` reads a `level.json`, and `host/src/drawn.ts` finds the
+  addon or the picture that each script and level names. `host/src/picture-path.ts` says
+  which file some words are, and Studio's map asks it too. Go only reads the files
   (`internal/files/looks.go`), and gives the page each picture whole, as an address
   that begins `data:`. The page never gets a file's place on the disk.
 - **There are two kinds of window.** `window.go` has a game's, and `app.go` a program's

@@ -244,7 +244,10 @@ export function readFolder({ folder, disable }: StartRequest): Read {
 }
 
 /** The family a script's "my family = {goblins}" names, at its top. */
-function familyNamed(splat: SplatScript, source: string): string | undefined {
+export function familyNamed(
+  splat: SplatScript,
+  source: string,
+): string | undefined {
   if (!MY_FAMILY.test(source)) return undefined;
   const { setup } = splat.parse(source, { owner: ownerOf("thing") });
   return setup.find(({ word }) => word === "my_family")?.args.id;

@@ -1,0 +1,113 @@
+{
+  "about": "A script with no picture has the one beside it with its name, and a path starts from the folder of what it is in",
+  "seconds": 60,
+  "answers": ["go to the den", "talk to the gnome", "talk to the nibbles"],
+  "window": {
+    "columns": 4,
+    "rows": 3,
+    "tile": 16,
+    "perspective": "top-down",
+    "width": 160,
+    "height": 120,
+    "images": [
+      "families/mad.png",
+      "families/rat.png",
+      "hero.png",
+      "images/chest.png",
+      "levels/cave/gnome.png",
+      "levels/cave/tree.png",
+      "levels/den/gnome.png",
+      "levels/den/happy.png"
+    ]
+  },
+  "frames": [
+    { "background": "black", "title": "", "icon": "" },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": { "t": "levels/cave/tree.png" },
+        "ground": ["....", "...."],
+        "top": ["...t", "t..."]
+      },
+      "things": [{ "picture": "hero.png", "column": 2, "row": 2 }]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": { "t": "levels/cave/tree.png" },
+        "ground": ["....", "...."],
+        "top": ["...t", "t..."]
+      },
+      "things": [
+        { "picture": "images/chest.png", "column": 3, "row": 1 },
+        { "picture": "levels/cave/gnome.png", "column": 1, "row": 1 },
+        { "picture": "hero.png", "column": 2, "row": 2 }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [{ "picture": "hero.png", "column": 2, "row": 2 }]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        { "picture": "levels/den/gnome.png", "column": 1, "row": 1 },
+        { "picture": "families/rat.png", "column": 3, "row": 1 },
+        { "picture": "hero.png", "column": 2, "row": 2 }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        { "picture": "levels/den/happy.png", "column": 1, "row": 1 },
+        { "picture": "families/rat.png", "column": 3, "row": 1 },
+        { "picture": "hero.png", "column": 2, "row": 2 }
+      ]
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "things": [
+        { "picture": "levels/den/happy.png", "column": 1, "row": 1 },
+        { "picture": "families/mad.png", "column": 3, "row": 1 },
+        { "picture": "hero.png", "column": 2, "row": 2 }
+      ]
+    }
+  ],
+  "prints": [
+    { "text": "" },
+    { "text": "1. Go to the den" },
+    { "text": "q. Stop playing" },
+    { "text": "" },
+    { "text": "" },
+    { "text": "1. Talk to the gnome" },
+    { "text": "2. Talk to the nibbles" },
+    { "text": "3. Go to the cave" },
+    { "text": "q. Stop playing" },
+    { "text": "" },
+    { "text": "Hee." },
+    { "text": "" },
+    { "text": "1. Talk to the gnome" },
+    { "text": "2. Talk to the nibbles" },
+    { "text": "3. Go to the cave" },
+    { "text": "q. Stop playing" },
+    { "text": "" },
+    { "text": "Eek." },
+    { "text": "" },
+    { "text": "1. Talk to the gnome" },
+    { "text": "2. Talk to the nibbles" },
+    { "text": "3. Go to the cave" },
+    { "text": "q. Stop playing" }
+  ]
+}
