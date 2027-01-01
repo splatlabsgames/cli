@@ -6,8 +6,15 @@ import { drawWindow } from "../../window/src/draw";
 
 /** A pen that keeps what it was asked to draw, and draws nothing. */
 function pen() {
-  const drawn: { file: string; at: number[]; smooth: boolean }[] = [];
+  const drawn: {
+    file: string;
+    at: number[];
+    smooth: boolean;
+    /** Where the pen was moved to, and how far it was turned. */
+    moved?: number[];
+  }[] = [];
   const clips: number[][] = [];
+  let moved: number[] | undefined;
   const made = {
     fillStyle: "",
     strokeStyle: "",
@@ -19,24 +26,41 @@ function pen() {
     lineTo() {},
     stroke() {},
     save() {},
-    restore() {},
+    restore() {
+      moved = undefined;
+    },
     clip() {},
+    translate(x: number, y: number) {
+      moved = [x, y];
+    },
+    rotate(turn: number) {
+      moved!.push(Math.round((turn * 180) / Math.PI));
+    },
     rect: (...at: number[]) => clips.push(at),
     drawImage: (picture: { file: string }, ...at: number[]) =>
       drawn.push({
         file: picture.file,
         at,
         smooth: made.imageSmoothingEnabled,
+        ...(moved ? { moved } : {}),
       }),
   };
   return { pen: made as unknown as CanvasRenderingContext2D, drawn, clips };
 }
 
-/** Every picture is there to draw, but the ones called "late". */
+/**
+ * Every picture is there to draw, but the ones called "late". One of the
+ * game's own is 64 dots by 32.
+ */
 const pictures = (file: string) =>
   file.includes("late")
     ? undefined
-    : ({ file } as unknown as CanvasImageSource);
+    : ({
+        file,
+        ...(file.startsWith("images/")
+          ? { naturalWidth: 64, naturalHeight: 32 }
+          : {}),
+      } as unknown as CanvasImageSource);
 
 const mode: Pick<Mode, "columns" | "rows" | "tile" | "pictures"> = {
   columns: 4,
@@ -81,6 +105,72 @@ test("a level is drawn from the ground up, and only in the window's cells", () =
     // Then the things.
     { file: "grass.png", at: [0, 0, 16, 16, 52, 64, 32, 32], smooth: false },
   ]);
+});
+
+test("the game's own pictures are over the scenery and under the things", () => {
+  const { pen: made, drawn } = pen();
+  const image = { column: 2, row: 1.5, width: 1, turn: 0 };
+  drawWindow(
+    made,
+    128,
+    96,
+    mode,
+    {
+      background: "black",
+      level: {
+        key: { g: "grass.png" },
+        ground: ["g..."],
+        top: [".g.."],
+        images: [
+          // Half as big as it is: two cells of 32 dots across are 64.
+          { ...image, file: "images/cat.png", width: 1 },
+          // Twice as big, and turned. Its middle is between two rows.
+          { file: "images/cat.png", column: 3.5, row: 2, width: 4, turn: 90 },
+          { ...image, file: "images/late.png" },
+          { ...image, file: "images/cat.png", width: 0 },
+        ],
+      },
+      things: [{ picture: "grass.png", column: 1, row: 1 }],
+    },
+    false,
+    pictures,
+  );
+  assert.deepEqual(
+    drawn.map(({ file, moved, at, smooth }) => ({ file, moved, at, smooth })),
+    [
+      {
+        file: "grass.png",
+        moved: undefined,
+        at: [0, 0, 16, 16, 0, 0, 32, 32],
+        smooth: false,
+      },
+      {
+        file: "grass.png",
+        moved: undefined,
+        at: [0, 0, 16, 16, 32, 0, 32, 32],
+        smooth: false,
+      },
+      // The middle of column 2 and the edge under row 1.
+      {
+        file: "images/cat.png",
+        moved: [48, 32, 0],
+        at: [-16, -8, 32, 16],
+        smooth: true,
+      },
+      {
+        file: "images/cat.png",
+        moved: [96, 48, 90],
+        at: [-64, -32, 128, 64],
+        smooth: false,
+      },
+      {
+        file: "grass.png",
+        moved: undefined,
+        at: [0, 0, 16, 16, 0, 0, 32, 32],
+        smooth: false,
+      },
+    ],
+  );
 });
 
 test("without its pictures a window is drawn as before", () => {

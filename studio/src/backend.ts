@@ -49,22 +49,30 @@ export type Game = {
 
 export type Listed = { name: string; hasWindow: boolean; changed: string };
 
-/** An addon whose name the game has already. Go keeps it until it is settled. */
+/**
+ * An addon or a picture whose name the game has already. Go keeps it until it
+ * is settled.
+ */
 export type Taken = {
-  /** What the addon is called, for people. */
+  kind: "addon" | "picture";
+  /** What it is called, for people. */
   name: string;
-  /** The name of the folder of the one that is there. */
+  /** The name of the one that is there: an addon's folder, a picture's file. */
   taken: string;
   /** The name that the new one could have beside it. */
   free: string;
 };
 export type Settle = "replace" | "both" | "cancel";
 
-/** What became of an addon. With `cancelled`, nothing. */
+/**
+ * What became of a file that was imported. With `cancelled`, nothing. An
+ * addon is in a folder of its own, and a picture is a file in `images`.
+ */
 export type Imported =
   | { cancelled: true }
   | Taken
-  | { name: string; folder: string; warnings?: string[] };
+  | { kind: "addon"; name: string; folder: string; warnings?: string[] }
+  | { kind: "picture"; name: string; file: string };
 
 export type Boot = {
   name: string;
@@ -233,12 +241,8 @@ function inTurn<T>(does: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** What the name of an exported addon's file ends with. */
-const ADDON = ".addon";
-const isAddon = (name: string) => name.toLowerCase().endsWith(ADDON);
-const NOT_ADDON = `Pick an addon file. Its name ends in ${ADDON}.`;
 /** The most that Go takes (internal/files/addon.go). */
-const MOST_ADDON = 33_500_000;
+const MOST_IMPORT = 33_500_000;
 
 /** A file's bytes, as base64. */
 const bytesOf = (file: File) =>
@@ -267,31 +271,29 @@ export const backend = {
       return "cancelled" in got ? null : got;
     }),
   /**
-   * Asks for an addon's file, and imports it. (Not in turn: what is typed is
-   * still kept while the person looks for it.)
+   * Asks for the file of an addon or a picture, and imports it. Go finds out
+   * which it is. (Not in turn: what is typed is still kept while the person
+   * looks for it.)
    */
-  chooseAddon: () => call<Imported>("addons.choose"),
-  /** Imports an addon's file that was dropped on the page. */
-  dropAddon: async (game: string, file: File) => {
+  chooseImport: () => call<Imported>("import.choose"),
+  /** Imports a file that was dropped on the page. */
+  dropImport: async (game: string, file: File) => {
     const { name, size } = file;
     // Before it is read: it may be anything, and of any size.
-    if (!isAddon(name)) throw new Error(NOT_ADDON);
-    if (size > MOST_ADDON) throw new Error("That addon is too big.");
+    if (size > MOST_IMPORT) throw new Error("That file is too big.");
     const data = await bytesOf(file);
-    return inTurn(() => call<Imported>("addons.drop", { game, name, data }));
+    return inTurn(() => call<Imported>("import.drop", { game, name, data }));
   },
   /**
    * The names of the files that were just dropped. On Linux the web view keeps
    * the files from the page, but Go knows them.
    */
-  dropped: () => inTurn(() => call<string[]>("addons.dropped")),
+  dropped: () => inTurn(() => call<string[]>("import.dropped")),
   /** Imports one of those, by its place in the list. */
-  takeAddon: async (game: string, name: string, at: number) => {
-    if (!isAddon(name)) throw new Error(NOT_ADDON);
-    return inTurn(() => call<Imported>("addons.take", { game, at }));
-  },
-  settleAddon: (how: Settle) =>
-    inTurn(() => call<Imported>("addons.settle", { how })),
+  takeImport: (game: string, at: number) =>
+    inTurn(() => call<Imported>("import.take", { game, at })),
+  settleImport: (how: Settle) =>
+    inTurn(() => call<Imported>("import.settle", { how })),
   list: () => call<{ entries: Entry[]; more: boolean }>("files.list"),
   read: (path: string) =>
     call<{ text: string; version: string }>("files.read", { path }),

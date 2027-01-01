@@ -17,7 +17,7 @@ import {
 } from "@splatlabsgames/splat-script/player";
 
 import { type Color, inColor, lineOf } from "./colors";
-import { type Drawn, nameKey } from "./drawn";
+import { type Drawn, IMAGES, nameKey } from "./drawn";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
   Ask,
@@ -599,7 +599,19 @@ function play(
       const file = pictureOf(name);
       if (file !== undefined) key[cell] = file;
     }
-    return { key, ground: map.ground, top: map.top };
+    return {
+      key,
+      ground: map.ground,
+      top: map.top,
+      ...(map.images?.length
+        ? {
+            images: map.images.map((image) => ({
+              ...image,
+              file: `${IMAGES}/${image.file}`,
+            })),
+          }
+        : {}),
+    };
   }
 
   /**

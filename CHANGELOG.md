@@ -15,6 +15,12 @@ with `0.`, any release may change how it works.
   enter. The README has what it looks like.
 - `splat check` says when a script or a `level.json` names an addon the game doesn't
   have, when a `level.json` is written wrong, and when a thing is outside its level.
+- A `level.json` can also list `images`: pictures of the game's own, which are the
+  files in its `images` folder. Each says where its middle is, how many cells wide it
+  is, and how far it is turned. They are drawn over the scenery and under the things.
+  `splat check` says when one names a picture the game doesn't have, or is outside its
+  level.
+- A picture that is drawn can be a JPEG file, as well as a PNG or a WebP.
 - The game is still played with the menu. Nothing walks yet, a picture stands still,
   and a level that is bigger than the window shows its top left part.
 - It runs Splat Script 0.16.1, which has the four settings.

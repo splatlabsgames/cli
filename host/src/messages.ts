@@ -23,6 +23,11 @@ export type Folder = {
    * ("hammer"). Absent: the game has none.
    */
   addons?: Readonly<Record<string, string>>;
+  /**
+   * The names of the pictures in the game's `images` folder ("tree.png").
+   * Absent: the game has none.
+   */
+  images?: readonly string[];
 };
 
 export type StartRequest = {
@@ -207,6 +212,11 @@ export type Mode = {
    * ("addons/hammer/walk-down.png"). Absent: it shows none.
    */
   pictures?: Readonly<Record<string, Picture>>;
+  /**
+   * The game's own pictures that its levels show, by their files
+   * ("images/tree.png"). A window loads them too. Absent: there are none.
+   */
+  images?: readonly string[];
 };
 
 /**
@@ -231,6 +241,19 @@ export type Shown = {
   row: number;
 };
 
+/** A picture of the game's own on a level, anywhere and of any size. */
+export type SceneImage = {
+  /** Its file, one of Mode.images. */
+  file: string;
+  /** Where its middle is: 3 is the middle of column 3. */
+  column: number;
+  row: number;
+  /** How many cells wide it is. Its height follows the picture's shape. */
+  width: number;
+  /** Degrees clockwise. */
+  turn: number;
+};
+
 /** The level a window shows: what is in each cell, under the things. */
 export type Scene = {
   /** The picture's file each character is. */
@@ -241,6 +264,11 @@ export type Scene = {
    */
   ground: readonly string[];
   top: readonly string[];
+  /**
+   * The game's own pictures on it, in the order they are drawn: over `top`,
+   * and under the things. Absent: there are none.
+   */
+  images?: readonly SceneImage[];
 };
 
 /**

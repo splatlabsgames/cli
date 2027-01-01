@@ -21,6 +21,7 @@ const LEVELS = "?levels";
 const FAMILIES = "?families";
 const HELPERS = "?helpers";
 const ADDONS = "?addons";
+const IMAGES = "?images";
 const LOST = "?lost";
 
 /** Whether a row is a file or a folder that is there, and not a group. */
@@ -131,6 +132,15 @@ export function gameRows(plan: Plan, entries: readonly Entry[]): Row[] {
         kind: "addon",
       })),
     ),
+    ...group(
+      IMAGES,
+      "Images",
+      imagesIn(entries).map((id): Row => ({
+        id,
+        name: id.slice(id.indexOf("/") + 1),
+        kind: "picture",
+      })),
+    ),
   ];
   // Without this, a script in a wrong place would only be gone.
   const lost = entries.filter(
@@ -153,6 +163,15 @@ const addonsIn = (entries: readonly Entry[]) =>
     const folder = addonOf(path);
     return folder ? [folder] : [];
   });
+
+/** The folder of a game that its own pictures are in. */
+export const IMAGES_FOLDER = "images";
+
+/** The game's own pictures: the files in its images, by their paths. */
+export const imagesIn = (entries: readonly Entry[]) =>
+  entries.flatMap(({ path, kind }) =>
+    kind === "picture" && /^images\/[^/]+$/.test(path) ? [path] : [],
+  );
 
 /** A level's folder. Its name isn't its ID: that has no "-" in it. */
 function levelFolder(level: Plan["levels"][number], entries: readonly Entry[]) {
@@ -234,6 +253,7 @@ export function openAtFirst(plan: Plan, entries: readonly Entry[]) {
     FAMILIES,
     HELPERS,
     ADDONS,
+    IMAGES,
     LOST,
     "levels",
     "families",

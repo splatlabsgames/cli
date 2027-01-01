@@ -131,9 +131,16 @@ export function filesIn(folder: string): { scripts: Scripts; files: Scripts } {
           fs.readFileSync(path.join(folder, file), "utf8"),
         ]),
     );
+  // A picture is only named: what is in it is the window's to read.
+  const pictures = (fs.readdirSync(folder, { recursive: true }) as string[])
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /^images\/[^/.][^/]*\.(png|jpe?g|webp)$/i.test(file));
   return {
     scripts: those(/\.splatscript$/, ".splatscript"),
-    files: those(/\.(json|txt)$/),
+    files: new Map([
+      ...those(/\.(json|txt)$/),
+      ...pictures.map((file) => [file, ""] as const),
+    ]),
   };
 }
 
@@ -162,14 +169,17 @@ const foldersOf = (scripts: Scripts) => [
 ];
 
 /**
- * Each level's level.json by its folder, and each addon's addon.json by its
- * folder in `addons`, as the command gives them with a game's scripts.
+ * Each level's level.json by its folder, each addon's addon.json by its
+ * folder in `addons`, and the names of the pictures in `images`, as the
+ * command gives them with a game's scripts.
  */
-function looksIn(files: Scripts): Pick<Folder, "maps" | "addons"> {
+function looksIn(files: Scripts): Pick<Folder, "maps" | "addons" | "images"> {
   const maps: Record<string, string> = {};
   const addons: Record<string, string> = {};
+  const images: string[] = [];
   for (const [name, text] of files) {
     const parts = name.split("/");
+    if (parts.length === 2 && parts[0] === "images") images.push(parts[1]!);
     if (parts.length !== 3) continue;
     if (parts[0] === "levels" && parts[2] === "level.json")
       maps[`levels/${parts[1]}`] = text;
@@ -179,6 +189,7 @@ function looksIn(files: Scripts): Pick<Folder, "maps" | "addons"> {
   return {
     ...(Object.keys(maps).length ? { maps } : {}),
     ...(Object.keys(addons).length ? { addons } : {}),
+    ...(images.length ? { images: images.sort() } : {}),
   };
 }
 

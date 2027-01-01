@@ -1,0 +1,71 @@
+{
+  "about": "A level's images are the game's own pictures, drawn where level.json puts them",
+  "seconds": 1,
+  "window": {
+    "columns": 4,
+    "rows": 3,
+    "tile": 16,
+    "perspective": "top-down",
+    "width": 160,
+    "height": 120,
+    "pictures": {
+      "addons/grass/grass.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      },
+      "addons/hammer/walk-down.png": {
+        "width": 16,
+        "height": 16,
+        "cell": 16
+      }
+    },
+    "images": ["images/cloud.jpg", "images/tree.png"]
+  },
+  "frames": [
+    {
+      "background": "black",
+      "title": "",
+      "icon": ""
+    },
+    {
+      "background": "black",
+      "title": "",
+      "icon": "",
+      "level": {
+        "key": {
+          "g": "addons/grass/grass.png"
+        },
+        "ground": ["gggg", "gggg", "gggg"],
+        "top": ["....", "....", "...."],
+        "images": [
+          {
+            "file": "images/cloud.jpg",
+            "column": 1.5,
+            "row": 1,
+            "width": 1.5,
+            "turn": 0
+          },
+          {
+            "file": "images/tree.png",
+            "column": 3,
+            "row": 2.25,
+            "width": 2,
+            "turn": 30
+          }
+        ]
+      },
+      "things": [
+        {
+          "picture": "addons/hammer/walk-down.png",
+          "column": 2,
+          "row": 3
+        }
+      ]
+    }
+  ],
+  "over": {
+    "code": 0,
+    "ended": true
+  }
+}

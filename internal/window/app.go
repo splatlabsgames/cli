@@ -147,12 +147,16 @@ func (a *App) ChooseFolder(title string) (path string, ok bool) {
 	return path, err == nil && path != ""
 }
 
-// ChooseFile is ChooseFolder, for a file whose name has this ending. kind says
-// what such a file is. The person may still pick another one.
-func (a *App) ChooseFile(title, kind, ending string) (path string, ok bool) {
+// ChooseFile is ChooseFolder, for a file whose name has one of these endings.
+// kind says what such files are. The person may still pick another one.
+func (a *App) ChooseFile(title, kind string, endings ...string) (path string, ok bool) {
+	extensions := []string{}
+	for _, ending := range endings {
+		extensions = append(extensions, strings.TrimPrefix(ending, "."))
+	}
 	path, err := a.main.view.OpenFile(glaze.FileDialogOptions{
 		Title:   title,
-		Filters: []glaze.FileFilter{{Name: kind, Extensions: []string{strings.TrimPrefix(ending, ".")}}},
+		Filters: []glaze.FileFilter{{Name: kind, Extensions: extensions}},
 	})
 	return path, err == nil && path != ""
 }

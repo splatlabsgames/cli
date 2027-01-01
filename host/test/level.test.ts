@@ -97,10 +97,165 @@ test("a word that means nothing in a level is only a warning", () => {
       severity: "warning",
       code: "level/unknown",
       message:
-        '"music" means nothing in a level. It has "level", "key", "ground", "on top", "hero".',
+        '"music" means nothing in a level. It has "level", "key", "ground", "on top", "hero", "images".',
     },
   ]);
   assert.ok(read.level);
+});
+
+const pictured = `{
+  "level": 1,
+  "key": {},
+  "ground": [
+    "...",
+    "..."
+  ],
+  "on top": [
+    "...",
+    "..."
+  ],
+  "hero": { "column": 1, "row": 1 },
+  "images": [
+    { "file": "tree.png", "column": 2.5, "row": 1, "width": 2, "turn": 30 },
+    { "file": "My Cat.JPG", "column": 1, "row": 2.25, "width": 0.5 }
+  ]
+}
+`;
+
+test("a level's images are read, and written as they were", () => {
+  const { level, problems } = readLevel(pictured);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(level!.images, [
+    { file: "tree.png", column: 2.5, row: 1, width: 2, turn: 30 },
+    { file: "My Cat.JPG", column: 1, row: 2.25, width: 0.5, turn: 0 },
+  ]);
+  assert.equal(levelText(level!), pictured);
+  // Without a hero the comma is still where it belongs.
+  const rest = { ...level! };
+  delete rest.hero;
+  assert.deepEqual(readLevel(levelText(rest)).level, rest);
+  // A level with no image says nothing of them.
+  assert.equal(readLevel(yard).level!.images, undefined);
+  assert.doesNotMatch(levelText({ ...level!, images: [] }), /images/);
+});
+
+test("an image's numbers are kept to two places, and its turn under 360", () => {
+  const image = { file: "a.png", column: 1.23456, row: 1, width: 1.005 };
+  const read = (turn: number) =>
+    readLevel(
+      JSON.stringify({
+        level: 1,
+        ground: ["..", ".."],
+        images: [{ ...image, turn }],
+      }),
+    ).level!.images![0]!;
+  assert.deepEqual(read(-90), {
+    file: "a.png",
+    column: 1.23,
+    row: 1,
+    width: 1,
+    turn: 270,
+  });
+  assert.equal(read(720).turn, 0);
+  assert.equal(read(359.999).turn, 0);
+});
+
+test("what is wrong with an image is told", () => {
+  const good = { level: 1, ground: ["..", ".."] };
+  const image = { file: "tree.png", column: 1, row: 1, width: 1 };
+  for (const [images, code] of [
+    ["tree.png", "level/images"],
+    [{ 0: image }, "level/images"],
+    [Array.from({ length: 201 }, () => image), "level/images"],
+    [["tree.png"], "level/image"],
+    [[{ ...image, file: "images/tree.png" }], "level/image"],
+    [[{ ...image, file: "../tree.png" }], "level/image"],
+    [[{ ...image, file: ".tree.png" }], "level/image"],
+    [[{ ...image, file: "tree.gif" }], "level/image"],
+    [[{ ...image, file: "tree" }], "level/image"],
+    [[{ ...image, file: 7 }], "level/image"],
+    [[{ ...image, column: "1" }], "level/image"],
+    [[{ file: "tree.png", column: 1, width: 1 }], "level/image"],
+    [[{ ...image, width: 0 }], "level/image"],
+    [[{ ...image, width: -2 }], "level/image"],
+    [[{ ...image, width: 201 }], "level/image"],
+    [[{ ...image, turn: "left" }], "level/image"],
+  ] as const) {
+    assert.deepEqual(
+      codes({ ...good, images }),
+      [code],
+      JSON.stringify(images),
+    );
+    assert.equal(
+      readLevel(JSON.stringify({ ...good, images })).level,
+      undefined,
+    );
+  }
+  // One that is outside the level is only told of.
+  for (const place of [
+    { column: 0.4, row: 1 },
+    { column: 2.6, row: 1 },
+    { column: 1, row: 2.51 },
+  ]) {
+    const read = readLevel(
+      JSON.stringify({ ...good, images: [{ ...image, ...place }] }),
+    );
+    assert.deepEqual(
+      read.problems.map(({ severity, code }) => [severity, code]),
+      [["warning", "level/image-outside"]],
+    );
+    assert.equal(read.level!.images!.length, 1);
+  }
+  assert.deepEqual(
+    codes({ ...good, images: [{ ...image, column: 0.5, row: 2.5 }] }),
+    [],
+  );
+});
+
+test("a level's image has to be one of the game's own pictures", () => {
+  const splat = languageFor([], true);
+  const drawnOf = (images: string[]) =>
+    readDrawn(
+      planFolder({
+        scripts: [
+          { name: "window", source: "" },
+          { name: "levels/yard/level", source: "" },
+        ],
+        folders: ["levels", "levels/yard"],
+        maps: { "levels/yard": pictured },
+        images,
+      }),
+      ({ source, kind }) => splat.parse(source, { owner: ownerOf(kind) }),
+    );
+  const good = drawnOf(["tree.png", "My Cat.JPG", "other.png"]);
+  assert.deepEqual(good.problems, []);
+  assert.deepEqual(good.images, ["images/My Cat.JPG", "images/tree.png"]);
+  assert.equal(good.maps.size, 1);
+
+  const one = drawnOf(["tree.png", "my cat.jpg"]);
+  assert.deepEqual(
+    one.problems.map(({ path, severity, code, message }) => ({
+      path,
+      severity,
+      code,
+      message,
+    })),
+    [
+      {
+        path: "levels/yard/level.json",
+        severity: "error",
+        code: "level/no-image",
+        message:
+          'The game has no image called "My Cat.JPG". Its images folder has my cat.jpg and tree.png.',
+      },
+    ],
+  );
+  assert.equal(one.maps.size, 0);
+  assert.deepEqual(one.images, []);
+  assert.match(
+    drawnOf([]).problems[0]!.message,
+    /A picture goes in the game's images folder\./,
+  );
 });
 
 /** A game with a window and a hero that is each of the format's examples. */

@@ -56,6 +56,8 @@ export type Plan = {
   libraries: ReadonlyMap<string, string>;
   /** What is in each addon's addon.json, by its folder in `addons`. */
   addons: ReadonlyMap<string, string>;
+  /** The names of the pictures in the game's `images` folder. */
+  images: ReadonlySet<string>;
   /** What is wrong with the folder itself. */
   problems: Problem[];
 };
@@ -102,6 +104,7 @@ export function planFolder({
   folders,
   maps = {},
   addons = {},
+  images = [],
 }: Folder): Plan {
   // Whoever lists the folder may do it in any order.
   const scripts = found
@@ -306,6 +309,7 @@ export function planFolder({
     families,
     libraries,
     addons: new Map(Object.entries(addons)),
+    images: new Set(images),
     problems,
   };
 }

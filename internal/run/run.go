@@ -390,11 +390,13 @@ func quoted(path string) string {
 // pictures gives the window the pictures the game shows. One that can't be
 // read is told of, and then what it is of isn't seen.
 func (p *player) pictures() {
-	names := make([]string, 0, len(p.mode.Pictures))
+	names := make([]string, 0, len(p.mode.Pictures)+len(p.mode.Images))
 	for name := range p.mode.Pictures {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	// The game's own pictures come after the addons', in the host's order.
+	names = append(names, p.mode.Images...)
 	pictures, wrong := p.script.Drawn(names)
 	for _, why := range wrong {
 		p.note(why)

@@ -102,6 +102,24 @@ test("game view has the addons, and none of their scripts", () => {
   assert.ok(openAtFirst(planOf(some), some).has("?addons"));
 });
 
+test("game view has the game's own pictures", () => {
+  const some = entries(
+    "game.splatscript",
+    "icon.png",
+    "images",
+    "images/cat.png",
+    "images/in",
+    "images/in/deep.png",
+    "images/notes.txt",
+    "images/tree.png",
+  );
+  const rows = gameRows(planOf(some), some);
+  assert.deepEqual(words(rows), ["Game", "Images", " cat.png", " tree.png"]);
+  assert.deepEqual(around(rows, "images/tree.png"), ["?images"]);
+  assert.equal(rows[1]!.items![0]!.kind, "picture");
+  assert.ok(openAtFirst(planOf(some), some).has("?images"));
+});
+
 test("an addon is shown from the file that says what it is", () => {
   assert.equal(addonOf("addons/baker/addon.json"), "addons/baker");
   for (const path of [

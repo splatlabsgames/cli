@@ -1,8 +1,10 @@
 /**
  * A level as a map: what the game's window draws of it, beside a drawer of
- * the game's addons. Scenery is painted into the level's level.json. A thing
- * is put in a cell, and its own script says where it is (placed.ts). The
- * files stay what is true: every change here is a change to their words.
+ * the game's addons. Scenery is painted into the level's level.json, and so
+ * are the game's own pictures, which are put anywhere, of any size, and
+ * turned. A thing is put in a cell, and its own script says where it is
+ * (placed.ts). The files stay what is true: every change here is a change to
+ * their words.
  */
 import {
   useEffect,
@@ -19,27 +21,48 @@ import {
 } from "@splatlabsgames/splat-script";
 import { Button, PickList, Says, TextBox } from "@splatlabsgames/ui";
 
-import { nameKey, type Look } from "../../host/src/drawn";
+import { IMAGES, nameKey, type Look } from "../../host/src/drawn";
 import {
+  IMAGE_WIDTH,
   LEVEL_CELLS,
+  LEVEL_IMAGES,
   levelText,
   readLevel,
+  turnOf,
   type Cell,
+  type LevelImage,
   type LevelMap,
 } from "../../host/src/level";
 import type { Picture, Shown } from "../../host/src/messages";
-import { drawWindow, type Grid } from "../../window/src/draw";
+import { drawWindow, ownSize, type Grid } from "../../window/src/draw";
 import { pictureAt } from "./backend";
 import { Dialog } from "./dialog";
 import {
   cellAt,
+  cornerOf,
+  CORNERS,
+  gripAt,
+  imageAt,
+  imageChanged,
+  imageOrdered,
   inCell,
+  isOver,
   kindsIn,
   MOST_KINDS,
+  newImage,
+  nextWidth,
   painted,
   resized,
+  sizedFrom,
+  spotAt,
+  spunTo,
   withHero,
+  withImage,
+  withoutImage,
+  type Corner,
+  type Grip,
   type Layer,
+  type Spot,
 } from "./level-edit";
 import { movedTo, placeOf, THING_PLACED, type Place } from "./placed";
 
@@ -50,9 +73,11 @@ export type MapThing = { path: string; name: string; text: string };
 /** A file's words after a change. */
 export type Change = { path: string; text: string };
 
-type Tool = "scenery" | "things" | "level";
+type Tool = "scenery" | "images" | "things" | "level";
+// In the order they are drawn, from the ground up.
 const TOOLS: { tool: Tool; name: string }[] = [
   { tool: "scenery", name: "Scenery" },
+  { tool: "images", name: "Images" },
   { tool: "things", name: "Things" },
   { tool: "level", name: "Level" },
 ];
@@ -68,28 +93,64 @@ const AROUND = 16;
 /** How big a picture is in the drawer. */
 const SMALL = 40;
 const NO_WAY = "none";
+/** A picked image's corners, in dots of the page. */
+const HANDLE = {
+  /** How big the square on a corner is. */
+  size: 10,
+  /** How far past a corner the round mark is, which spins. */
+  out: 18,
+  /** How big that mark is. */
+  mark: 10,
+  /** How near a press has to be to either. */
+  reach: 9,
+  /** How far a press has to go before it moves an image. */
+  slack: 3,
+};
+/** How far one press of [ or ] turns an image, in degrees. */
+const TURN_STEP = 15;
+/** How far an arrow key moves an image, in cells: and with Shift. */
+const MOVE_STEP = { near: 0.25, far: 1 };
+/** An image's turn after a press for more or less: a whole step. */
+const nextTurn = (turn: number, way: 1 | -1) =>
+  turnOf((Math.round(turn / TURN_STEP) + way) * TURN_STEP);
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 
 const same = (one: Cell, other: Cell) =>
   one.column === other.column && one.row === other.row;
 
-/** The game's pictures that are there to draw, by their file. */
-function usePictures(files: readonly string[]) {
-  const loaded = useRef(new Map<string, HTMLImageElement | null>());
+/**
+ * The game's pictures that are there to draw, by their file. `mark` is
+ * another number when a file may be another picture: all are asked for again,
+ * and each shows as it was until it is there.
+ */
+function usePictures(files: readonly string[], mark: number) {
+  // False: it can't be shown.
+  const loaded = useRef(new Map<string, HTMLImageElement | false>());
+  const asked = useRef(new Map<string, number>());
   const [count, setCount] = useState(0);
   useEffect(() => {
     for (const file of files) {
-      if (loaded.current.has(file)) continue;
-      loaded.current.set(file, null);
+      if (asked.current.get(file) === mark) continue;
+      asked.current.set(file, mark);
       const picture = new Image();
-      picture.onload = () => {
-        loaded.current.set(file, picture);
+      const arrive = (got: HTMLImageElement | false) => () => {
+        if (asked.current.get(file) !== mark) return;
+        loaded.current.set(file, got);
         setCount((now) => now + 1);
       };
-      picture.src = pictureAt(file);
+      picture.onload = arrive(picture);
+      picture.onerror = arrive(false);
+      picture.src = `${pictureAt(file)}?${mark}`;
     }
-  }, [files]);
+  }, [files, mark]);
   return [
-    (file: string) => loaded.current.get(file) ?? undefined,
+    (file: string) => loaded.current.get(file) || undefined,
+    (file: string) => loaded.current.get(file) === false,
     count,
   ] as const;
 }
@@ -164,51 +225,69 @@ function NameDialog({
   );
 }
 
-/** How many cells a level has one way: a number, with one more and one less. */
-function SizeBox({
+/** A number that is typed, with a button for more and one for less. */
+function NumberBox({
   name,
   value,
+  least,
+  most,
+  isWhole = false,
+  loops = false,
+  less,
+  more,
+  next,
   onSet,
 }: {
   name: string;
   value: number;
+  least: number;
+  most: number;
+  /** Only whole numbers are taken. */
+  isWhole?: boolean;
+  /** Past the most comes the least again, as a turn does. */
+  loops?: boolean;
+  /** What the two buttons are called. */
+  less: string;
+  more: string;
+  /** The number one press of a button gives: 1 is more, and -1 less. */
+  next: (way: 1 | -1) => number;
   onSet: (value: number) => void;
 }) {
-  // What is typed shows until the level has another size than it had then.
+  // What is typed shows until the number is another than it was then.
   const [typed, setTyped] = useState({ text: String(value), over: value });
   const text = typed.over === value ? typed.text : String(value);
   const asked = Number(text.trim());
   const isGood =
-    /^\d+$/.test(text.trim()) &&
-    asked >= LEVEL_CELLS.min &&
-    asked <= LEVEL_CELLS.max;
+    (isWhole ? /^\d+$/ : /^\d+(\.\d+)?$/).test(text.trim()) &&
+    asked >= least &&
+    asked <= most;
   return (
     <div className="splat-studio-field">
       <label>
         {name}
         <span className="splat-studio-size">
           <Button
-            aria-label={`One ${name.toLowerCase().slice(0, -1)} less`}
-            disabled={value <= LEVEL_CELLS.min}
-            onClick={() => onSet(value - 1)}
+            aria-label={less}
+            disabled={!loops && value <= least}
+            onClick={() => onSet(next(-1))}
           >
             −
           </Button>
           <TextBox
             label={name}
             value={text}
-            letters={4}
-            most={3}
-            onType={(next) => setTyped({ text: next, over: value })}
+            letters={isWhole ? 4 : 6}
+            most={isWhole ? 3 : 6}
+            onType={(now) => setTyped({ text: now, over: value })}
             // Only then: a level of 1 on the way to 12 would lose its cells.
             onEnter={() => {
               if (isGood && asked !== value) onSet(asked);
             }}
           />
           <Button
-            aria-label={`One ${name.toLowerCase().slice(0, -1)} more`}
-            disabled={value >= LEVEL_CELLS.max}
-            onClick={() => onSet(value + 1)}
+            aria-label={more}
+            disabled={!loops && value >= most}
+            onClick={() => onSet(next(1))}
           >
             +
           </Button>
@@ -220,10 +299,56 @@ function SizeBox({
         )
       ) : (
         <small>
-          From {LEVEL_CELLS.min} to {LEVEL_CELLS.max}.
+          From {least} to {most}.
         </small>
       )}
     </div>
+  );
+}
+
+/** Shows the game's own pictures, and gives the one that is picked. */
+function ImageDialog({
+  images,
+  mark,
+  onPick,
+  onClose,
+}: {
+  /** The files in the game's images folder. */
+  images: readonly string[];
+  mark: number;
+  onPick: (file: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog title="Pick an image" onClose={onClose}>
+      {images.length ? (
+        <>
+          <p className="splat-studio-map-hint">
+            Pick one, then press the map to put it there.
+          </p>
+          <div
+            className="splat-studio-images"
+            role="group"
+            aria-label="The game's images"
+          >
+            {images.map((file) => (
+              <button key={file} type="button" onClick={() => onPick(file)}>
+                <img src={`${pictureAt(`${IMAGES}/${file}`)}?${mark}`} alt="" />
+                {file}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="splat-studio-map-hint">
+          This game has no images yet. Press Import, and pick a PNG, a JPEG or a
+          WebP picture.
+        </p>
+      )}
+      <div className="splat-studio-dialog-buttons">
+        <Button onClick={onClose}>Cancel</Button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -238,6 +363,10 @@ type Props = {
   addons: readonly MapAddon[];
   /** How big each picture of the addons is, by its file. */
   sizes: Readonly<Record<string, Picture>>;
+  /** The game's own pictures: the files in its images folder. */
+  images: readonly string[];
+  /** Another number once a file of the game's may be another picture. */
+  mark: number;
   /** What the hero's script says of how the hero looks. */
   hero: Place | undefined;
   things: readonly MapThing[];
@@ -272,6 +401,8 @@ function MapEditor({
   window: shape,
   addons,
   sizes,
+  images,
+  mark,
   hero,
   things,
   onChange,
@@ -302,6 +433,15 @@ function MapEditor({
   const [asking, setAsking] = useState<{ addon: string; cell: Cell } | null>(
     null,
   );
+  /** The image that is picked, by where it is in the level's list. */
+  const [pickedImage, setPickedImage] = useState<number | null>(null);
+  /** A picture on its way to the map. Without a spot, it is at the cursor. */
+  const [placing, setPlacing] = useState<{ file: string; at?: Spot } | null>(
+    null,
+  );
+  const [isChoosing, setIsChoosing] = useState(false);
+  /** How the pointer looks over the map, with the Images drawer open. */
+  const [pointer, setPointer] = useState("default");
   const [why, setWhy] = useState("");
 
   const roomRef = useRef<HTMLDivElement>(null);
@@ -312,6 +452,15 @@ function MapEditor({
   const carriedRef = useRef<{ path: string; at: Cell } | null>(null);
   const dragged = useRef<{ addon: string } | null>(null);
   const skipClick = useRef(false);
+  /** The image that the pointer has hold of, as it was, and what by. */
+  const grip = useRef<{
+    does: "move" | Grip["does"];
+    corner?: Corner;
+    at: number;
+    from: Spot;
+    image: LevelImage;
+    isGoing: boolean;
+  } | null>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const at = roomRef.current!;
@@ -345,10 +494,49 @@ function MapEditor({
     if (wasAsking.current && !asking) canvasRef.current?.focus();
     wasAsking.current = asking !== null;
   }, [asking]);
+  // And so it has once a picture is picked, to be put down with Enter.
+  const wasChoosing = useRef(false);
+  useEffect(() => {
+    if (wasChoosing.current && !isChoosing && placing)
+      canvasRef.current?.focus();
+    wasChoosing.current = isChoosing;
+  }, [isChoosing, placing]);
 
   const map = stroke ?? saved;
-  const files = useMemo(() => Object.keys(sizes).sort(), [sizes]);
-  const [pictureOf, arrived] = usePictures(files);
+  const onLevel: readonly LevelImage[] = map.images ?? [];
+  const own = useMemo(() => new Set(images), [images]);
+  // The game's pictures that this level shows. (No name has a "/" in it.)
+  const wanted = [
+    ...new Set([
+      ...onLevel.map(({ file }) => file),
+      ...(placing ? [placing.file] : []),
+    ]),
+  ]
+    .filter((file) => own.has(file))
+    .sort()
+    .join("/");
+  const files = useMemo(
+    () => [
+      ...Object.keys(sizes).sort(),
+      ...(wanted ? wanted.split("/").map((file) => `${IMAGES}/${file}`) : []),
+    ],
+    [sizes, wanted],
+  );
+  const [pictureOf, isBroken, arrived] = usePictures(files, mark);
+  /** How big an image's picture is in its own dots, once it is there. */
+  const sizeOf = (file: string) => {
+    const picture = pictureOf(`${IMAGES}/${file}`);
+    return picture && ownSize(picture);
+  };
+  /** How high an image is for its width. One with no picture is square. */
+  const shapeOf = (file: string) => {
+    const size = sizeOf(file);
+    return size ? size.height / size.width : 1;
+  };
+  /** Whether the game has no picture for an image. */
+  const isGone = (file: string) =>
+    !own.has(file) || isBroken(`${IMAGES}/${file}`);
+  const image = pickedImage === null ? undefined : onLevel[pickedImage];
   const looks = useMemo(
     () => new Map(addons.map(({ folder, look }) => [nameKey(folder), look])),
     [addons],
@@ -398,6 +586,21 @@ function MapEditor({
   );
   const wide = cell * map.columns;
   const high = cell * map.rows;
+  /** The picture that is on its way to the map, as it would be put down. */
+  const carriedImage = placing
+    ? newImage(
+        map,
+        placing.file,
+        placing.at ?? cursor,
+        sizeOf(placing.file),
+        shape.tile,
+      )
+    : undefined;
+  /** The cell that a spot is in, or the nearest one of the level. */
+  const cellNear = ({ column, row }: Spot): Cell => ({
+    column: Math.min(map.columns, Math.max(1, Math.round(column))),
+    row: Math.min(map.rows, Math.max(1, Math.round(row))),
+  });
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current!;
@@ -440,7 +643,14 @@ function MapEditor({
       },
       {
         background: shape.background,
-        level: { key, ground: map.ground, top: map.top },
+        level: {
+          key,
+          ground: map.ground,
+          top: map.top,
+          images: [...onLevel, ...(carriedImage ? [carriedImage] : [])].map(
+            (each) => ({ ...each, file: `${IMAGES}/${each.file}` }),
+          ),
+        },
         things: shown,
       },
       true,
@@ -482,6 +692,35 @@ function MapEditor({
             !Object.hasOwn(key, character)
           )
             unknown({ column: column + 1, row: row + 1 });
+    /** Where a spot of the level is in the drawing. */
+    const dot = ({ column, row }: Spot) =>
+      [
+        at.left + (column - 0.5) * at.cell,
+        at.top + (row - 0.5) * at.cell,
+      ] as const;
+    /** The edges of an image, for the pen to fill or to draw. */
+    const edges = (each: LevelImage, shapeIs: number) => {
+      pen.beginPath();
+      for (const [index, corner] of CORNERS.entries()) {
+        const [x, y] = dot(cornerOf(each, shapeIs, corner));
+        if (index) pen.lineTo(x, y);
+        else pen.moveTo(x, y);
+      }
+      pen.closePath();
+    };
+    // An image whose picture the game doesn't have.
+    for (const each of onLevel) {
+      if (!isGone(each.file)) continue;
+      edges(each, 1);
+      pen.fillStyle = "rgba(255, 255, 255, 0.2)";
+      pen.fill();
+      const [x, y] = dot(each);
+      pen.fillStyle = "#fff";
+      pen.font = `bold ${Math.round(each.width * at.cell * 0.6)}px sans-serif`;
+      pen.textAlign = "center";
+      pen.textBaseline = "middle";
+      pen.fillText("?", x, y);
+    }
     for (const { at: where, file } of onMap)
       if (file === undefined) unknown(where);
     if (map.hero && heroFile === undefined) unknown(map.hero);
@@ -513,7 +752,48 @@ function MapEditor({
     if (map.hero && tool === "level") ring(map.hero, "#ffd84a");
     const shownPicked = onMap.find(({ thing }) => thing.path === picked);
     if (shownPicked && tool === "things") ring(shownPicked.at, "#ffd84a");
-    if (isFocused) {
+    if (carriedImage) {
+      edges(carriedImage, shapeOf(carriedImage.file));
+      pen.lineWidth = Math.max(1, Math.round(dots));
+      pen.strokeStyle = "#fff";
+      pen.setLineDash([4 * dots, 4 * dots]);
+      pen.stroke();
+      pen.setLineDash([]);
+    }
+    if (image && tool === "images") {
+      const shapeIs = shapeOf(image.file);
+      pen.setLineDash([]);
+      edges(image, shapeIs);
+      pen.lineWidth = 4 * dots;
+      pen.strokeStyle = "#000";
+      pen.stroke();
+      pen.lineWidth = 2 * dots;
+      pen.strokeStyle = "#ffd84a";
+      pen.stroke();
+      for (const corner of CORNERS) {
+        const [x, y] = dot(cornerOf(image, shapeIs, corner));
+        const [markX, markY] = dot(
+          cornerOf(image, shapeIs, corner, HANDLE.out / cell),
+        );
+        pen.lineWidth = Math.max(1, dots);
+        pen.strokeStyle = "#000";
+        pen.beginPath();
+        pen.moveTo(x, y);
+        pen.lineTo(markX, markY);
+        pen.stroke();
+        // The round mark spins, and the square one resizes.
+        pen.lineWidth = 1.5 * dots;
+        pen.fillStyle = "#ffd84a";
+        pen.beginPath();
+        pen.arc(markX, markY, (HANDLE.mark / 2) * dots, 0, 2 * Math.PI);
+        pen.fill();
+        pen.stroke();
+        const half = (HANDLE.size / 2) * dots;
+        pen.fillStyle = "#fff";
+        pen.fillRect(x - half, y - half, 2 * half, 2 * half);
+        pen.strokeRect(x - half, y - half, 2 * half, 2 * half);
+      }
+    } else if (isFocused) {
       ring(cursor, "#000");
       ring(cursor, "#fff", 2);
     }
@@ -531,6 +811,19 @@ function MapEditor({
     return cellAt(
       grid.current,
       map,
+      (event.clientX - edges.left) * dots,
+      (event.clientY - edges.top) * dots,
+    );
+  };
+
+  /** The spot that a pointer is over. It may be past the level's edges. */
+  const spotOf = (event: { clientX: number; clientY: number }) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !grid.current) return undefined;
+    const edges = canvas.getBoundingClientRect();
+    const dots = canvas.width / edges.width;
+    return spotAt(
+      grid.current,
       (event.clientX - edges.left) * dots,
       (event.clientY - edges.top) * dots,
     );
@@ -587,8 +880,173 @@ function MapEditor({
     else setPicked(null);
   };
 
+  /* ---- The game's own pictures ---- */
+
+  /** What a press near a spot takes hold of, of the picked image. */
+  const gripOf = (now: LevelImage, spot: Spot) =>
+    gripAt(
+      now,
+      shapeOf(now.file),
+      spot,
+      HANDLE.reach / cell,
+      HANDLE.out / cell,
+    );
+  /** Puts the picture that is carried on the level, at a spot. */
+  const drop = (file: string, spot: Spot) => {
+    const next = withImage(
+      saved,
+      newImage(saved, file, spot, sizeOf(file), shape.tile),
+    );
+    if (next === null)
+      return setWhy(`A level can have ${LEVEL_IMAGES} images.`);
+    setWhy("");
+    setPlacing(null);
+    setPickedImage(next.images!.length - 1);
+    setCursor(cellNear(next.images!.at(-1)!));
+    onChange([{ path, text: levelText(next) }]);
+  };
+  /** Changes the picked image, and the file. */
+  const changeImage = (next: LevelImage) => {
+    if (pickedImage === null) return;
+    const changed = imageChanged(saved, pickedImage, next);
+    setWhy("");
+    if (changed === saved) return;
+    setCursor(cellNear(changed.images![pickedImage]!));
+    onChange([{ path, text: levelText(changed) }]);
+  };
+  const orderImage = (to: "front" | "back") => {
+    if (pickedImage === null) return;
+    const next = imageOrdered(saved, pickedImage, to);
+    if (next === saved) return;
+    setPickedImage(to === "front" ? next.images!.length - 1 : 0);
+    onChange([{ path, text: levelText(next) }]);
+  };
+  const takeOff = () => {
+    if (pickedImage === null) return;
+    const next = withoutImage(saved, pickedImage);
+    setPickedImage(null);
+    if (next !== saved) onChange([{ path, text: levelText(next) }]);
+  };
+  const pressImages = (event: PointerEvent<HTMLCanvasElement>) => {
+    const spot = spotOf(event);
+    if (!spot) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (placing) return drop(placing.file, spot);
+    setWhy("");
+    const all = saved.images ?? [];
+    const now = pickedImage === null ? undefined : all[pickedImage];
+    // The picked one first: it may be under another.
+    const held = now && gripOf(now, spot);
+    const at =
+      now && (held || isOver(now, shapeOf(now.file), spot))
+        ? pickedImage!
+        : imageAt(all, shapeOf, spot);
+    if (at === undefined) return setPickedImage(null);
+    setPickedImage(at);
+    setCursor(cellNear(all[at]!));
+    grip.current = {
+      does: held?.does ?? "move",
+      ...(held ? { corner: held.corner } : {}),
+      at,
+      from: spot,
+      image: all[at]!,
+      isGoing: false,
+    };
+  };
+  /** How the pointer looks over a spot: what a press there would do. */
+  const pointerAt = (spot: Spot) => {
+    const all = saved.images ?? [];
+    const now = pickedImage === null ? undefined : all[pickedImage];
+    const held = now && gripOf(now, spot);
+    if (now && held?.does === "size") {
+      // The arrow lies along the line from the middle to the corner.
+      const corner = cornerOf(now, shapeOf(now.file), held.corner);
+      const slant =
+        (Math.atan2(corner.row - now.row, corner.column - now.column) * 180) /
+        Math.PI;
+      const lies = ["ew", "nwse", "ns", "nesw"] as const;
+      return `${lies[((Math.round(slant / 45) % 4) + 4) % 4]}-resize`;
+    }
+    if (held) return "grab";
+    return imageAt(all, shapeOf, spot) === undefined ? "default" : "move";
+  };
+  const moveImages = (event: PointerEvent<HTMLCanvasElement>) => {
+    const spot = spotOf(event);
+    if (!spot) return;
+    if (placing) return setPlacing({ file: placing.file, at: spot });
+    const held = grip.current;
+    if (!held) return setPointer(pointerAt(spot));
+    const { image: was, from } = held;
+    // A press that only picks doesn't move it by a hair.
+    held.isGoing ||=
+      held.does !== "move" ||
+      Math.hypot(spot.column - from.column, spot.row - from.row) * cell >
+        HANDLE.slack;
+    if (!held.isGoing) return;
+    const shapeIs = shapeOf(was.file);
+    const next =
+      held.does === "move"
+        ? {
+            ...was,
+            column: was.column + spot.column - from.column,
+            row: was.row + spot.row - from.row,
+          }
+        : held.does === "size"
+          ? sizedFrom(was, shapeIs, held.corner!, spot)
+          : spunTo(was, shapeIs, held.corner!, spot);
+    strokeRef.current = imageChanged(saved, held.at, next);
+    setStroke(strokeRef.current);
+  };
+  /** A key with the Images drawer open. False: it isn't one for an image. */
+  const keyImages = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    const step = ARROWS[event.key];
+    const isPress = event.key === "Enter" || event.key === " ";
+    const all = saved.images ?? [];
+    const now = pickedImage === null ? undefined : all[pickedImage];
+    if (placing) {
+      // The arrows move the cursor, and the picture goes with it.
+      if (step) {
+        setPlacing({ file: placing.file });
+        return false;
+      }
+      if (event.key === "Escape") setPlacing(null);
+      else if (isPress) drop(placing.file, placing.at ?? cursor);
+      else return false;
+    } else if (!now) {
+      if (!isPress) return false;
+      const at = imageAt(all, shapeOf, cursor);
+      setPickedImage(at ?? null);
+      setWhy(
+        at === undefined
+          ? "There is no image here. Press Image to put one on the map."
+          : "",
+      );
+    } else if (step) {
+      const far = event.shiftKey ? MOVE_STEP.far : MOVE_STEP.near;
+      changeImage({
+        ...now,
+        column: now.column + step[0] * far,
+        row: now.row + step[1] * far,
+      });
+    } else if (event.key === "+" || event.key === "=")
+      changeImage({ ...now, width: nextWidth(now.width, 1) });
+    else if (event.key === "-" || event.key === "_")
+      changeImage({ ...now, width: nextWidth(now.width, -1) });
+    else if (event.key === "]")
+      changeImage({ ...now, turn: nextTurn(now.turn, 1) });
+    else if (event.key === "[")
+      changeImage({ ...now, turn: nextTurn(now.turn, -1) });
+    else if (event.key === "Delete" || event.key === "Backspace") takeOff();
+    else if (event.key === "Escape" || isPress) setPickedImage(null);
+    else return false;
+    event.preventDefault();
+    return true;
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) return;
+    if (tool === "images") return pressImages(event);
     const cell = cellOf(event);
     if (!cell) return;
     setCursor(cell);
@@ -600,6 +1058,7 @@ function MapEditor({
     else commit(withHero(saved, cell));
   };
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (tool === "images") return moveImages(event);
     const cell = cellOf(event);
     if (!cell) return;
     if (strokeRef.current || carriedRef.current) setCursor(cell);
@@ -616,22 +1075,18 @@ function MapEditor({
     const { path: moved, at } = carriedRef.current ?? {};
     const thing = places.find((each) => each.path === moved);
     if (thing && at) move(thing, at);
-    strokeRef.current = carriedRef.current = null;
+    strokeRef.current = carriedRef.current = grip.current = null;
     setStroke(null);
     setCarried(null);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    }[event.key];
+    if (tool === "images" && keyImages(event)) return;
+    const step = ARROWS[event.key];
     if (step) {
       event.preventDefault();
       setCursor(({ column, row }) => ({
-        column: Math.min(map.columns, Math.max(1, column + step[0]!)),
-        row: Math.min(map.rows, Math.max(1, row + step[1]!)),
+        column: Math.min(map.columns, Math.max(1, column + step[0])),
+        row: Math.min(map.rows, Math.max(1, row + step[1])),
       }));
       return;
     }
@@ -650,7 +1105,7 @@ function MapEditor({
       );
     else if (!isPress) return;
     else if (tool === "things") pressThing(cursor, true);
-    else commit(withHero(saved, cursor));
+    else if (tool === "level") commit(withHero(saved, cursor));
   };
 
   /** Dragging an addon out of the drawer, onto a cell. */
@@ -686,17 +1141,25 @@ function MapEditor({
   const ground = inCell(map, "ground", cursor);
   const top = inCell(map, "top", cursor);
   const here = thingAt(cursor);
-  const told = [
-    `Column ${cursor.column}, row ${cursor.row}:`,
-    `${ground ?? "nothing"} on the ground${top ? `, ${top} on top` : ""}.`,
-    here ? `${here.name} is here.` : "",
-    map.hero && same(map.hero, cursor) ? "The hero starts here." : "",
-    isHeld && pickedThing
-      ? `You are carrying ${pickedThing.name}. Press Enter to put it down.`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const under =
+    tool === "images" ? onLevel[imageAt(onLevel, shapeOf, cursor) ?? -1] : null;
+  const told =
+    tool === "images" && placing
+      ? `You are carrying ${placing.file}. Press the map, or Enter, to put it down.`
+      : tool === "images" && image
+        ? `${image.file}: column ${image.column}, row ${image.row}, ${image.width} ${image.width === 1 ? "cell" : "cells"} wide, turned ${image.turn} degrees.`
+        : [
+            `Column ${cursor.column}, row ${cursor.row}:`,
+            `${ground ?? "nothing"} on the ground${top ? `, ${top} on top` : ""}.`,
+            under ? `${under.file} is here. Press Enter to pick it.` : "",
+            here ? `${here.name} is here.` : "",
+            map.hero && same(map.hero, cursor) ? "The hero starts here." : "",
+            isHeld && pickedThing
+              ? `You are carrying ${pickedThing.name}. Press Enter to put it down.`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
   const kinds = kindsIn(map);
   const way = pickedThing?.place.direction ?? NO_WAY;
   const none = (
@@ -721,6 +1184,7 @@ function MapEditor({
               onClick={() => {
                 setTool(each.tool);
                 setIsHeld(false);
+                setPlacing(null);
                 setWhy("");
               }}
             >
@@ -778,6 +1242,93 @@ function MapEditor({
             <p className="splat-studio-map-hint">
               Pick a picture, then press or drag on the map to paint with it.
             </p>
+          </>
+        ) : null}
+
+        {tool === "images" ? (
+          <>
+            <Button look="main" onClick={() => setIsChoosing(true)}>
+              Image
+            </Button>
+            <p className="splat-studio-map-hint">
+              Press Image to pick one of the game's pictures, then press the map
+              to put it there. Drag an image to move it, a corner to resize it,
+              and the round mark by a corner to spin it.
+            </p>
+            {image && pickedImage !== null ? (
+              <div className="splat-studio-picked" key={pickedImage}>
+                <strong>{image.file}</strong>
+                {isGone(image.file) ? (
+                  <small>
+                    The game has no such picture, so it won't be seen.
+                  </small>
+                ) : null}
+                <NumberBox
+                  name="How wide, in cells"
+                  value={image.width}
+                  least={IMAGE_WIDTH.min}
+                  most={IMAGE_WIDTH.max}
+                  less="Smaller"
+                  more="Bigger"
+                  next={(way) => nextWidth(image.width, way)}
+                  onSet={(width) => changeImage({ ...image, width })}
+                />
+                <NumberBox
+                  name="Turned, in degrees"
+                  value={image.turn}
+                  least={0}
+                  most={359.99}
+                  loops
+                  less="Turn it left"
+                  more="Turn it right"
+                  next={(way) => nextTurn(image.turn, way)}
+                  onSet={(turn) => changeImage({ ...image, turn })}
+                />
+                <div className="splat-studio-dialog-buttons">
+                  <Button
+                    disabled={pickedImage === onLevel.length - 1}
+                    onClick={() => orderImage("front")}
+                  >
+                    To the front
+                  </Button>
+                  <Button
+                    disabled={pickedImage === 0}
+                    onClick={() => orderImage("back")}
+                  >
+                    To the back
+                  </Button>
+                </div>
+                <Button onClick={takeOff}>Take off the map</Button>
+                <small>
+                  On the map, the arrow keys move it, + and - resize it, [ and ]
+                  turn it, and Delete takes it off.
+                </small>
+              </div>
+            ) : null}
+            {onLevel.length ? (
+              <div className="splat-studio-aside">
+                <strong>On this level</strong>
+                {onLevel
+                  .map((each, at) => ({ each, at }))
+                  .reverse()
+                  .map(({ each, at }) => (
+                    <Button
+                      key={at}
+                      pressed={pickedImage === at}
+                      onClick={() => {
+                        setPickedImage(at);
+                        setPlacing(null);
+                        setCursor(cellNear(each));
+                      }}
+                    >
+                      {each.file}
+                    </Button>
+                  ))}
+                {onLevel.length > 1 ? (
+                  <small>The first is in front of the others.</small>
+                ) : null}
+              </div>
+            ) : null}
           </>
         ) : null}
 
@@ -880,14 +1431,26 @@ function MapEditor({
         {tool === "level" ? (
           <>
             <>
-              <SizeBox
+              <NumberBox
                 name="Columns"
                 value={saved.columns}
+                least={LEVEL_CELLS.min}
+                most={LEVEL_CELLS.max}
+                isWhole
+                less="One column less"
+                more="One column more"
+                next={(way) => saved.columns + way}
                 onSet={(columns) => commit(resized(saved, columns, saved.rows))}
               />
-              <SizeBox
+              <NumberBox
                 name="Rows"
                 value={saved.rows}
+                least={LEVEL_CELLS.min}
+                most={LEVEL_CELLS.max}
+                isWhole
+                less="One row less"
+                more="One row more"
+                next={(way) => saved.rows + way}
                 onSet={(rows) => commit(resized(saved, saved.columns, rows))}
               />
             </>
@@ -937,7 +1500,13 @@ function MapEditor({
             tabIndex={0}
             role="application"
             aria-label={`The map of ${level}, ${map.columns} by ${map.rows} cells. The arrow keys move over it, and Enter presses a cell.`}
-            style={{ width: wide, height: high }}
+            style={{
+              width: wide,
+              height: high,
+              ...(tool === "images"
+                ? { cursor: placing ? "copy" : pointer }
+                : {}),
+            }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -959,6 +1528,19 @@ function MapEditor({
         <NameDialog
           onMake={(name) => onMake(name, asking.addon, asking.cell)}
           onClose={() => setAsking(null)}
+        />
+      ) : null}
+      {isChoosing ? (
+        <ImageDialog
+          images={images}
+          mark={mark}
+          onPick={(file) => {
+            setPlacing({ file });
+            setPickedImage(null);
+            setWhy("");
+            setIsChoosing(false);
+          }}
+          onClose={() => setIsChoosing(false)}
         />
       ) : null}
     </div>

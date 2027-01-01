@@ -22,6 +22,8 @@ import type { Picture, Problem } from "./messages";
 
 /** The folder of a game that its addons are in, each in one of its own. */
 export const ADDONS = "addons";
+/** The folder of a game that its own pictures are in. */
+export const IMAGES = "images";
 /** What a level's looks are in, beside its script. */
 export const LEVEL_FILE = "level.json";
 
@@ -36,6 +38,8 @@ export type Look = {
 export type Drawn = {
   /** Every picture the window needs, by its file (Mode.pictures). */
   pictures: Record<string, Picture>;
+  /** The game's own pictures that its levels show, by file (Mode.images). */
+  images: string[];
   /** By the key of a picture's name (nameKey). */
   looks: ReadonlyMap<string, Look>;
   /** The level.json of each level that has a good one, by the level's ref. */
@@ -123,6 +127,7 @@ export function readDrawn(
   const pictures: Record<string, Picture> = {};
   const looks = new Map<string, Look>();
   const maps = new Map<string, LevelMap>();
+  const images = new Set<string>();
   const folders = new Map(
     [...plan.addons.keys()].map((folder) => [nameKey(folder), folder]),
   );
@@ -210,10 +215,28 @@ export function readDrawn(
       wrong(inFile(path), "error", "level/no-addon", look);
       fits = false;
     }
-    if (fits) maps.set(level.ref, read.level);
+    const own = [...plan.images].sort();
+    for (const file of new Set(
+      (read.level.images ?? []).map(({ file }) => file),
+    )) {
+      if (plan.images.has(file)) continue;
+      wrong(
+        inFile(path),
+        "error",
+        "level/no-image",
+        own.length
+          ? `The game has no image called "${file}". Its images folder has ${list(own)}.`
+          : `The game has no image called "${file}". A picture goes in the game's images folder.`,
+      );
+      fits = false;
+    }
+    if (!fits) continue;
+    maps.set(level.ref, read.level);
+    for (const { file } of read.level.images ?? [])
+      images.add(`${IMAGES}/${file}`);
   }
   shown(plan.hero);
   for (const level of plan.levels)
     for (const thing of level.things) shown(thing, level);
-  return { pictures, looks, maps, problems };
+  return { pictures, images: [...images].sort(), looks, maps, problems };
 }

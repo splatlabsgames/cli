@@ -2,6 +2,8 @@ package studio
 
 import (
 	"errors"
+	"fmt"
+	"path"
 	"path/filepath"
 	"time"
 
@@ -9,26 +11,39 @@ import (
 	"github.com/splatlabsgames/cli/internal/files"
 )
 
-// This is how an addon from Splat Labs gets in the open game: from a file that
-// the person picks, or one that they drop on the page. When the game has one
-// of that name, the addon waits here until the person says what to do.
+// This is how an addon from Splat Labs, or a picture of the person's own, gets
+// in the open game: from a file that the person picks, or one that they drop
+// on the page. What the file is comes from what is in it. When the game has
+// one of that name, it waits here until the person says what to do.
 
-// imported is what the page gets. One of Cancelled, Taken and Folder is set.
+// imported is what the page gets. One of Cancelled, Taken, Folder and File is
+// set.
 type imported struct {
 	// Cancelled: no file was picked.
 	Cancelled bool `json:"cancelled,omitempty"`
-	// Taken is the name of the addon that the game has, and Free the name that
+	// Kind is what it is: "addon" or "picture".
+	Kind string `json:"kind,omitempty"`
+	// Taken is the name of the one that the game has, and Free the name that
 	// this one could have beside it.
 	Taken string `json:"taken,omitempty"`
 	Free  string `json:"free,omitempty"`
-	// Folder is where it is now, and Name what the addon is called.
+	// Folder is where an addon is now, and File where a picture is.
 	Folder string `json:"folder,omitempty"`
-	Name   string `json:"name,omitempty"`
+	File   string `json:"file,omitempty"`
+	// Name is what it is called, for people.
+	Name string `json:"name,omitempty"`
 	// Warnings are what is odd about it.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
-func (s *Studio) chooseAddon() (any, error) {
+// put writes what waits into the game, while the lock is held.
+type put func(game *files.Game, choice files.AddonChoice) (any, error)
+
+// imports are the endings of the files that the dialog offers. The person
+// may still pick another one.
+var imports = []string{files.AddonEnding, ".png", ".jpg", ".jpeg", ".webp"}
+
+func (s *Studio) chooseImport() (any, error) {
 	s.lock.Lock()
 	game := s.game
 	s.lock.Unlock()
@@ -36,15 +51,15 @@ func (s *Studio) chooseAddon() (any, error) {
 		return nil, errNoGame
 	}
 	// Nothing is locked while the person looks for it.
-	file, ok := s.chooser.ChooseFile("Pick an addon", "Addons", files.AddonEnding)
+	file, ok := s.chooser.ChooseFile("Pick an addon or a picture", "Addons and pictures", imports...)
 	if !ok {
 		return imported{Cancelled: true}, nil
 	}
-	given, err := files.OpenAddon(file)
-	return s.importAddon(game, given, err)
+	given, err := files.OpenImport(file)
+	return s.importIt(game, given, err)
 }
 
-func (s *Studio) dropAddon(dropped struct {
+func (s *Studio) dropImport(dropped struct {
 	// Game is the one that it was dropped on: another may be open by now.
 	Game string `json:"game"`
 	// Name is the file's own. The page doesn't know its folder.
@@ -55,8 +70,8 @@ func (s *Studio) dropAddon(dropped struct {
 	if err != nil {
 		return nil, err
 	}
-	given, err := files.ReadAddon(dropped.Name, dropped.Data)
-	return s.importAddon(game, given, err)
+	given, err := files.ReadImport(dropped.Name, dropped.Data)
+	return s.importIt(game, given, err)
 }
 
 // gameCalled is the open game, if it is this one.
@@ -69,9 +84,9 @@ func (s *Studio) gameCalled(name string) (*files.Game, error) {
 	return s.game, nil
 }
 
-// droppedAddons gives the names of the files that were just dropped, where the
+// droppedFiles gives the names of the files that were just dropped, where the
 // web view doesn't give the page the files themselves.
-func (s *Studio) droppedAddons() []string {
+func (s *Studio) droppedFiles() []string {
 	// (It may wait a little, with nothing locked.)
 	dropped := s.screens.Dropped()
 	s.lock.Lock()
@@ -84,9 +99,9 @@ func (s *Studio) droppedAddons() []string {
 	return names
 }
 
-// takeAddon imports one of those, by its place in the list. Each can be taken
-// once.
-func (s *Studio) takeAddon(taken struct {
+// takeImport imports one of those, by its place in the list. Each can be
+// taken once.
+func (s *Studio) takeImport(taken struct {
 	Game string `json:"game"`
 	At   int    `json:"at"`
 }) (any, error) {
@@ -103,29 +118,38 @@ func (s *Studio) takeAddon(taken struct {
 	if file == "" {
 		return nil, errAsked
 	}
-	given, err := files.OpenAddon(file)
-	return s.importAddon(game, given, err)
+	given, err := files.OpenImport(file)
+	return s.importIt(game, given, err)
 }
 
-// importAddon checks an addon, and puts it in the game if that is still open.
-func (s *Studio) importAddon(game *files.Game, given *files.Addon, err error) (any, error) {
+// importIt checks what was read, and puts it in the game if that is still
+// open.
+func (s *Studio) importIt(game *files.Game, given *files.Import, err error) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	checked, err := addon.Check(given)
-	if err != nil {
-		return nil, err
+	var does put
+	what := "picture"
+	if given.Image != nil {
+		does = putImage(given.Image)
+	} else {
+		what = "addon"
+		checked, err := addon.Check(given.Addon)
+		if err != nil {
+			return nil, err
+		}
+		does = putAddon(checked)
 	}
 	s.lock.Lock()
 	defer s.lock.Unlock()
 	if s.game != game {
-		return nil, files.Mistake("Another game was opened, so the addon wasn't imported.")
+		return nil, files.Mistake(fmt.Sprintf("Another game was opened, so the %s wasn't imported.", what))
 	}
 	s.held = nil
-	return s.putAddon(game, checked, files.Refuse)
+	return s.put(game, does, files.Refuse)
 }
 
-func (s *Studio) settleAddon(game *files.Game, given struct{ How string }) (any, error) {
+func (s *Studio) settleImport(game *files.Game, given struct{ How string }) (any, error) {
 	held := s.held
 	s.held = nil
 	if held == nil {
@@ -133,29 +157,52 @@ func (s *Studio) settleAddon(game *files.Game, given struct{ How string }) (any,
 	}
 	switch given.How {
 	case "replace":
-		return s.putAddon(game, held, files.Replace)
+		return s.put(game, held, files.Replace)
 	case "both":
-		return s.putAddon(game, held, files.Both)
+		return s.put(game, held, files.Both)
 	case "cancel":
 		return imported{Cancelled: true}, nil
 	}
 	return nil, errAsked
 }
 
-// putAddon is for while the lock is held.
-func (s *Studio) putAddon(game *files.Game, checked *addon.Checked, choice files.AddonChoice) (any, error) {
-	folder, err := game.PutAddon(checked.Addon, choice, time.Now())
-	var taken files.Taken
-	if errors.As(err, &taken) {
-		s.held = checked
-		return imported{Taken: taken.Name, Free: taken.Free, Name: checked.Name}, nil
+// put is for while the lock is held. What the game has one of waits.
+func (s *Studio) put(game *files.Game, does put, choice files.AddonChoice) (any, error) {
+	done, err := does(game, choice)
+	if waits, ok := done.(imported); ok && waits.Taken != "" {
+		s.held = does
 	}
-	if err != nil {
-		return nil, err
+	return done, err
+}
+
+func putAddon(checked *addon.Checked) put {
+	return func(game *files.Game, choice files.AddonChoice) (any, error) {
+		folder, err := game.PutAddon(checked.Addon, choice, time.Now())
+		var taken files.Taken
+		if errors.As(err, &taken) {
+			return imported{Kind: "addon", Taken: taken.Name, Free: taken.Free, Name: checked.Name}, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		done := imported{Kind: "addon", Folder: folder, Name: checked.Name}
+		for _, problem := range checked.Warnings {
+			done.Warnings = append(done.Warnings, problem.Message)
+		}
+		return done, nil
 	}
-	done := imported{Folder: folder, Name: checked.Name}
-	for _, problem := range checked.Warnings {
-		done.Warnings = append(done.Warnings, problem.Message)
+}
+
+func putImage(image *files.Image) put {
+	return func(game *files.Game, choice files.AddonChoice) (any, error) {
+		file, err := game.PutImage(image, choice, time.Now())
+		var taken files.Taken
+		if errors.As(err, &taken) {
+			return imported{Kind: "picture", Taken: taken.Name, Free: taken.Free, Name: image.Name()}, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return imported{Kind: "picture", File: file, Name: path.Base(file)}, nil
 	}
-	return done, nil
 }

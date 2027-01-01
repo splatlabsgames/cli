@@ -25,11 +25,16 @@ import { isScriptWindowIcon } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { addonLook } from "../../host/src/drawn";
-import { emptyLevel, levelText, type Cell } from "../../host/src/level";
+import {
+  emptyLevel,
+  isImageFile,
+  levelText,
+  type Cell,
+} from "../../host/src/level";
 import type { Picture } from "../../host/src/messages";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
-import { AddonDialog } from "./addon-dialog";
+import { ImportDialog } from "./import-dialog";
 import { AddonView } from "./addon-view";
 import {
   backend,
@@ -51,6 +56,8 @@ import {
   ENDING,
   fileRows,
   gameRows,
+  IMAGES_FOLDER,
+  imagesIn,
   levelOfMap,
   levelsOf,
   openAtFirst,
@@ -118,10 +125,12 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   /** Something went wrong. */
   const [notice, setNotice] = useState("");
-  /** What became of the addons that were imported, for the Files panel. */
+  /** What became of the files that were imported, for the Files panel. */
   const [said, setSaid] = useState("");
   const [isImporting, importingRef, changeImporting] = useLatest(false);
-  /** The game has an addon of that name, and the kid says what to do. */
+  /** The game has one of that name, and the kid says what to do. */
+  /** How many times something was imported: a picture may be another now. */
+  const [imports, setImports] = useState(0);
   const [asked, setAsked] = useState<
     (Taken & { settle: (how: Settle) => void }) | null
   >(null);
@@ -208,6 +217,10 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         const [, folder] = /^addons\/([^/]+)\/addon\.json$/.exec(path) ?? [];
         return folder === undefined ? [] : [{ folder, path }];
       }),
+      // Only those a level.json can name.
+      images: imagesIn(game.entries)
+        .map((path) => path.slice(IMAGES_FOLDER.length + 1))
+        .filter(isImageFile),
     };
   }, [mapLevel, game, plan]);
   useEffect(() => {
@@ -255,6 +268,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     return {
       addons: addons.map(({ folder, look }) => ({ folder, look })),
       sizes,
+      images: mapFiles.images,
       window: {
         columns: writtenIn(window.columns) ?? USUAL_MODE.columns,
         rows: writtenIn(window.rows) ?? USUAL_MODE.rows,
@@ -663,9 +677,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         )
       : Promise.resolve("There is no level to put it in.");
 
-  /* ---- Addons ---- */
+  /* ---- Addons and pictures ---- */
 
-  /** Imports addons, one after another. Each is how to hand one to Go. */
+  /** Imports files, one after another. Each is how to hand one to Go. */
   const importAll = async (all: ((game: string) => Promise<Imported>)[]) => {
     const game = gameRef.current?.name;
     if (game === undefined || importingRef.current) return;
@@ -679,19 +693,23 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       try {
         let got = await one(game);
         if ("taken" in got) {
-          const { taken, free, name } = got;
+          const waits = got;
           const how = await new Promise<Settle>((settle) =>
-            setAsked({ taken, free, name, settle }),
+            setAsked({ ...waits, settle }),
           );
           setAsked(null);
-          got = await backend.settleAddon(how);
+          got = await backend.settleImport(how);
         }
-        if (!("folder" in got)) continue;
-        last = got.folder;
-        done.push(
-          `Imported ${got.name} into ${got.folder}.`,
-          ...(got.warnings ?? []),
-        );
+        if ("folder" in got) {
+          last = got.folder;
+          done.push(
+            `Imported ${got.name} into ${got.folder}.`,
+            ...(got.warnings ?? []),
+          );
+        } else if ("file" in got) {
+          last = got.file;
+          done.push(`Imported ${got.name} into images.`);
+        }
       } catch (error) {
         const why = wordsOf(error);
         if (!wrong.includes(why)) wrong.push(why);
@@ -701,24 +719,25 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     if (wrong.length) setNotice(wrong.join(" "));
     if (gameRef.current?.name !== game) return;
     if (last !== undefined) {
+      setImports((now) => now + 1);
       await look();
       set({ filesShut: false });
       reveal(last);
     }
     setSaid(done.join(" "));
   };
-  const importAddon = () => void importAll([backend.chooseAddon]);
+  const importFile = () => void importAll([backend.chooseImport]);
   const importDropped = async (files: File[]) => {
     if (files.length)
       return importAll(
-        files.map((file) => (game) => backend.dropAddon(game, file)),
+        files.map((file) => (game) => backend.dropImport(game, file)),
       );
     const names = await backend.dropped().catch(() => []);
     if (names.length)
       return importAll(
-        names.map((name, at) => (game) => backend.takeAddon(game, name, at)),
+        names.map((_, at) => (game) => backend.takeImport(game, at)),
       );
-    setNotice("That can't be dropped here. Press Import, and pick the addon.");
+    setNotice("That can't be dropped here. Press Import, and pick the file.");
   };
 
   /* ---- Run, Stop, Test and Format ---- */
@@ -889,8 +908,8 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
           <FrameButton
             icon={faFileImport}
             disabled={!game || isImporting}
-            title={noGame ?? "Import an addon from Splat Labs"}
-            onClick={importAddon}
+            title={noGame ?? "Import an addon or a picture"}
+            onClick={importFile}
           >
             Import
           </FrameButton>
@@ -1056,6 +1075,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
                     text={openFile.text}
                     level={mapLevel.name}
                     {...mapShown}
+                    mark={imports}
                     onChange={changeMap}
                     onMake={makeOnMap}
                     onOpen={(path) => void open(path, {})}
@@ -1146,7 +1166,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         </main>
       )}
 
-      {asked ? <AddonDialog asked={asked} onSettle={asked.settle} /> : null}
+      {asked ? <ImportDialog asked={asked} onSettle={asked.settle} /> : null}
       {dialog === "about" ? (
         <AboutDialog
           name={boot.name}

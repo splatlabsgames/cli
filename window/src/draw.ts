@@ -32,6 +32,19 @@ export type Pictures = (file: string) => CanvasImageSource | undefined;
 /** Where the grid was drawn, in the canvas's own dots. */
 export type Grid = { left: number; top: number; cell: number };
 
+/** How big a picture is, in its own dots. Undefined: it has no size. */
+export function ownSize(picture: CanvasImageSource) {
+  const { naturalWidth, naturalHeight, width, height } = picture as {
+    naturalWidth?: unknown;
+    naturalHeight?: unknown;
+    width?: unknown;
+    height?: unknown;
+  };
+  const across = Number(naturalWidth ?? width);
+  const down = Number(naturalHeight ?? height);
+  return across > 0 && down > 0 ? { width: across, height: down } : undefined;
+}
+
 /**
  * Draws a window that is `width` by `height` dots. Without a mode it is only
  * dark. `cells`: the edges of the cells show, as with --debug. `pictures`
@@ -86,8 +99,9 @@ export function drawWindow(
 
 /**
  * Draws the level and the things in it: the ground, then what is on top of
- * it, then the things in the order the frame has them. Only the cells the
- * window has are drawn, so a bigger level shows its top left part.
+ * it, then the game's own pictures, then the things in the order the frame
+ * has them. Only the cells the window has are drawn, so a bigger level shows
+ * its top left part.
  */
 function drawLevel(
   pen: CanvasRenderingContext2D,
@@ -145,6 +159,28 @@ function drawLevel(
         .entries())
         if (character !== EMPTY && Object.hasOwn(level!.key, character))
           put(level!.key[character], column + 1, row + 1);
+  // A picture of the game's own is anywhere, of any size, and turned about
+  // its middle. Its own shape says how high it is.
+  // (Each is read by its fields: a list of them here would put the word
+  // "file" and a colon in the page, which the command's tests keep out of it.)
+  for (const image of level?.images ?? []) {
+    const picture = pictures(image.file);
+    const own = picture && ownSize(picture);
+    if (!picture || !own || !(image.width > 0)) continue;
+    const wide = image.width * grid.cell;
+    const high = (wide * own.height) / own.width;
+    pen.save();
+    pen.translate(
+      grid.left + (image.column - 0.5) * grid.cell,
+      grid.top + (image.row - 0.5) * grid.cell,
+    );
+    pen.rotate((image.turn * Math.PI) / 180);
+    // One that is made bigger keeps its sharp dots, and one that is made
+    // smaller is smoothed.
+    pen.imageSmoothingEnabled = wide < own.width;
+    pen.drawImage(picture, -wide / 2, -high / 2, wide, high);
+    pen.restore();
+  }
   for (const { picture, column, row } of things ?? [])
     put(picture, column, row);
   pen.restore();

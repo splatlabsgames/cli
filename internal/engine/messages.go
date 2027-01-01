@@ -25,6 +25,9 @@ type Folder struct {
 	// Addons are what is in each addon's addon.json, by the addon's folder
 	// in addons ("hammer").
 	Addons map[string]string `json:"addons,omitempty"`
+	// Images are the names of the pictures in the game's images
+	// ("tree.png").
+	Images []string `json:"images,omitempty"`
 }
 
 // Start is a script or a game to read, and to run if it can be.
@@ -218,6 +221,9 @@ type Mode struct {
 	// Pictures are all that the game can show, by their file in the game's
 	// folder ("addons/hammer/walk-down.png").
 	Pictures map[string]Picture `json:"pictures,omitempty"`
+	// Images are the game's own pictures that its levels show, by their
+	// file ("images/tree.png"). A window loads them too.
+	Images []string `json:"images,omitempty"`
 }
 
 // Picture is a picture of an addon's. Its file may have more than one, side
@@ -250,6 +256,24 @@ type Scene struct {
 	// Ground.
 	Ground []string `json:"ground"`
 	Top    []string `json:"top"`
+	// Images are the game's own pictures on it, in the order they are drawn:
+	// over Top, and under the things.
+	Images []SceneImage `json:"images,omitempty"`
+}
+
+// SceneImage is a picture of the game's own on a level, anywhere and of any
+// size.
+type SceneImage struct {
+	// File is one of a Mode's Images.
+	File string `json:"file"`
+	// Column and Row are where its middle is: 3 is the middle of column 3.
+	Column float64 `json:"column"`
+	Row    float64 `json:"row"`
+	// Width is how many cells wide it is. Its height follows the picture's
+	// shape.
+	Width float64 `json:"width"`
+	// Turn is degrees clockwise.
+	Turn float64 `json:"turn"`
 }
 
 // Frame is what the window shows now.

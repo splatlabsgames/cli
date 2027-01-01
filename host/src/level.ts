@@ -8,12 +8,19 @@
  *       "key": { "g": "grass", "t": "tree" },
  *       "ground": ["gggg", "gggg", "gggg"],
  *       "on top": ["..t.", "....", "t..."],
- *       "hero": { "column": 2, "row": 3 }
+ *       "hero": { "column": 2, "row": 3 },
+ *       "images": [
+ *         { "file": "tree.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
+ *       ]
  *     }
  *
  * A row is a line of characters, one for each cell, and the top row is
  * first. "." is a cell with nothing in it. A name in the key is an addon of
  * the game's. Column 1 and row 1 are the top left cell.
+ *
+ * An image is a picture in the game's `images` folder, put anywhere on the
+ * level: over the ground and what is on top, and under the things. The list
+ * is the order they are drawn in.
  */
 import { SCRIPT_WINDOW_LIMITS } from "@splatlabsgames/splat-script";
 
@@ -26,6 +33,42 @@ export const LEVEL_CELLS = SCRIPT_WINDOW_LIMITS.cells;
 
 export type Cell = { column: number; row: number };
 
+/** How many images a level can have. */
+export const LEVEL_IMAGES = 200;
+/** How wide an image can be, in cells. */
+export const IMAGE_WIDTH = { min: 0.1, max: LEVEL_CELLS.max };
+
+/** A picture of the game's own, put on a level. */
+export type LevelImage = {
+  /** Its file in the game's `images` folder, with no folder. */
+  file: string;
+  /**
+   * Where its middle is: 3 is the middle of column 3, and 3.5 the edge
+   * between columns 3 and 4.
+   */
+  column: number;
+  row: number;
+  /** How many cells wide it is. Its height follows the picture's shape. */
+  width: number;
+  /** How far it is turned, in degrees clockwise, from 0 to under 360. */
+  turn: number;
+};
+
+/** A picture's file as an image names it: in `images`, and of a kind shown. */
+export const isImageFile = (file: unknown): file is string =>
+  typeof file === "string" &&
+  /^[^/\\.][^/\\]*\.(png|jpe?g|webp)$/i.test(file) &&
+  file.length <= 100;
+
+/** A number as a level's file has it: with two places after the point. */
+export const rounded = (value: number) => Math.round(value * 100) / 100;
+
+/** A turn from 0 to under 360, whatever it was. */
+export const turnOf = (degrees: number) => {
+  const turn = rounded(((degrees % 360) + 360) % 360);
+  return turn === 360 ? 0 : turn;
+};
+
 export type LevelMap = {
   columns: number;
   rows: number;
@@ -37,6 +80,8 @@ export type LevelMap = {
   top: string[];
   /** Where the hero is when they enter. */
   hero?: Cell;
+  /** The images on it, in the order they are drawn. Absent: none. */
+  images?: LevelImage[];
 };
 
 export type LevelProblem = {
@@ -46,7 +91,8 @@ export type LevelProblem = {
   message: string;
 };
 
-const FIELDS = ["level", "key", "ground", "on top", "hero"];
+const FIELDS = ["level", "key", "ground", "on top", "hero", "images"];
+const IMAGE_LIKE = '{ "file": "tree.png", "column": 3, "row": 2, "width": 2 }';
 const LAYERS = ["ground", "on top"] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -54,6 +100,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isWhole = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value);
+
+const isNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
 
 /** A row with nothing in it. */
 const bare = (columns: number) => EMPTY_CELL.repeat(columns);
@@ -198,6 +247,54 @@ export function readLevel(text: string): {
       );
     else hero = { column, row };
   }
+
+  const images: LevelImage[] = [];
+  if (read.images !== undefined && !Array.isArray(read.images))
+    wrong("images", `"images" is a list of pictures, like [${IMAGE_LIKE}].`);
+  else if (Array.isArray(read.images) && read.images.length > LEVEL_IMAGES)
+    wrong("images", `A level can have ${LEVEL_IMAGES} images.`);
+  else
+    for (const [at, each] of (Array.isArray(read.images)
+      ? read.images
+      : []
+    ).entries()) {
+      const { file, column, row, width, turn = 0 } = isRecord(each) ? each : {};
+      if (
+        !isImageFile(file) ||
+        !isNumber(column) ||
+        !isNumber(row) ||
+        !isNumber(width) ||
+        !isNumber(turn) ||
+        width < IMAGE_WIDTH.min ||
+        width > IMAGE_WIDTH.max
+      ) {
+        wrong(
+          "image",
+          `Image ${at + 1} in "images" isn't written right. One is like ${IMAGE_LIKE}: a PNG, JPEG or WebP picture in the game's images folder, where its middle is, and how many cells wide it is.`,
+        );
+        continue;
+      }
+      // Only told of: the level is as good without what can't be seen.
+      if (
+        columns &&
+        (column < 0.5 ||
+          row < 0.5 ||
+          column > columns + 0.5 ||
+          row > rows + 0.5)
+      )
+        problems.push({
+          severity: "warning",
+          code: "level/image-outside",
+          message: `The image "${file}" is at column ${rounded(column)}, row ${rounded(row)}, which is outside the level. So it won't be seen.`,
+        });
+      images.push({
+        file,
+        column: rounded(column),
+        row: rounded(row),
+        width: rounded(width),
+        turn: turnOf(turn),
+      });
+    }
   if (problems.some(({ severity }) => severity === "error"))
     return { problems };
   const rowsOf = (layer: (typeof LAYERS)[number]) =>
@@ -211,6 +308,7 @@ export function readLevel(text: string): {
       ground: rowsOf("ground"),
       top: rowsOf("on top"),
       ...(hero ? { hero } : {}),
+      ...(images.length ? { images } : {}),
     },
     problems,
   };
@@ -220,7 +318,13 @@ export function readLevel(text: string): {
  * A level as its file has it, written the same way each time: a row on a
  * line, so a level can be read in the file too.
  */
-export function levelText({ key, ground, top, hero }: LevelMap): string {
+export function levelText({
+  key,
+  ground,
+  top,
+  hero,
+  images = [],
+}: LevelMap): string {
   const list = (rows: readonly string[]) =>
     `[\n${rows.map((row) => `    ${JSON.stringify(row)}`).join(",\n")}\n  ]`;
   const used = Object.entries(key).sort(([one], [other]) =>
@@ -231,9 +335,21 @@ export function levelText({ key, ground, top, hero }: LevelMap): string {
     `  "level": ${LEVEL_VERSION},`,
     `  "key": {${used.length ? ` ${used.map(([cell, name]) => `${JSON.stringify(cell)}: ${JSON.stringify(name)}`).join(", ")} ` : ""}},`,
     `  "ground": ${list(ground)},`,
-    `  "on top": ${list(top)}${hero ? "," : ""}`,
+    `  "on top": ${list(top)}${hero || images.length ? "," : ""}`,
     ...(hero
-      ? [`  "hero": { "column": ${hero.column}, "row": ${hero.row} }`]
+      ? [
+          `  "hero": { "column": ${hero.column}, "row": ${hero.row} }${images.length ? "," : ""}`,
+        ]
+      : []),
+    ...(images.length
+      ? [
+          `  "images": [\n${images
+            .map(
+              ({ file, column, row, width, turn }) =>
+                `    { "file": ${JSON.stringify(file)}, "column": ${rounded(column)}, "row": ${rounded(row)}, "width": ${rounded(width)}${turnOf(turn) ? `, "turn": ${turnOf(turn)}` : ""} }`,
+            )
+            .join(",\n")}\n  ]`,
+        ]
       : []),
     "}",
     "",

@@ -150,6 +150,19 @@ What came out otherwise than planned:
   page whole, so the page's policy lets a picture come from nowhere else.
   Nothing is downloaded. The game is still played with the menu.
 
+- **A level shows the game's own pictures** (2027-01-01). They are the files in
+  the game's `images` folder: a PNG, a JPEG or a WebP, and no addon. A level's
+  `level.json` lists the ones it shows in `images`, each with its file, where
+  its middle is (a column and a row, which may be between cells), how many cells
+  wide it is, and how far it is turned. The command gives the host the names in
+  `images` (`Folder.images`), so `splat check` says when a level names one the
+  game doesn't have (`level/no-image`). The mode lists the files the levels show
+  (`Mode.images`), and a frame's level has them in the order they are drawn
+  (`Scene.images`): over the scenery and under the things. The page draws each
+  about its middle, with the height its own shape gives (`window/src/draw.ts`).
+  The files are read as an addon's pictures are: no links, 4 MB each, and 16 MB
+  for a game. No word of the language changed.
+
 Not built: the keyboard and the mouse, walking, pictures that move, sounds,
 addons by their address, the camera, and all that a perspective changes. The window has never been run on a Mac or on
 Windows, though the program builds for all six systems with cgo off.

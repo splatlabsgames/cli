@@ -165,7 +165,7 @@ type desk struct {
 // A desk is also a mock of the system's own file dialogs.
 func (d *desk) ChooseFolder(string) (string, bool) { return d.picked, d.picked != "" }
 
-func (d *desk) ChooseFile(_, _, _ string) (string, bool) { return d.picked, d.picked != "" }
+func (d *desk) ChooseFile(_, _ string, _ ...string) (string, bool) { return d.picked, d.picked != "" }
 
 // starts is a Studio with folders of its own, never the person's.
 func starts(t *testing.T) *desk {

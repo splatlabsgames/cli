@@ -29,8 +29,8 @@ func TestAddons(t *testing.T) {
 		t.Fatal(err)
 	}
 	drop := object{"game": "Hall", "name": "sword.addon", "data": data}
-	d.refuses("addons.choose", nil, "No game is open.")
-	d.refuses("addons.drop", drop, "No game is open.")
+	d.refuses("import.choose", nil, "No game is open.")
+	d.refuses("import.drop", drop, "No game is open.")
 	d.game("Hall", hall)
 
 	imports := func(name string, payload any) (got imported) {
@@ -38,23 +38,23 @@ func TestAddons(t *testing.T) {
 		d.do(name, payload, &got)
 		return got
 	}
-	if got := imports("addons.choose", nil); !got.Cancelled {
+	if got := imports("import.choose", nil); !got.Cancelled {
 		t.Errorf("with no file it gave %+v", got)
 	}
 	d.picked = file
-	if got := imports("addons.choose", nil); got.Folder != "addons/sword" || got.Name == "" {
+	if got := imports("import.choose", nil); got.Folder != "addons/sword" || got.Name == "" {
 		t.Errorf("it gave %+v", got)
 	}
-	settle := func(how string) imported { return imports("addons.settle", object{"how": how}) }
+	settle := func(how string) imported { return imports("import.settle", object{"how": how}) }
 	for _, test := range []struct{ how, folder string }{{"cancel", ""}, {"both", "addons/sword-2"}, {"replace", "addons/sword"}} {
-		got := imports("addons.drop", drop)
+		got := imports("import.drop", drop)
 		if got.Taken != "sword" || !strings.HasPrefix(got.Free, "sword-") || got.Folder != "" {
 			t.Errorf("the second one gave %+v", got)
 		}
 		if got := settle(test.how); got.Folder != test.folder || got.Cancelled != (test.folder == "") {
 			t.Errorf("%s gave %+v", test.how, got)
 		}
-		d.refuses("addons.settle", object{"how": "both"}, "isn't there")
+		d.refuses("import.settle", object{"how": "both"}, "isn't there")
 	}
 	if old, _ := filepath.Glob(filepath.Join(d.places.Games, ".trash", "*", "addons", "sword", "addon.json")); len(old) != 1 {
 		t.Errorf("the trash has %v", old)
@@ -63,33 +63,76 @@ func TestAddons(t *testing.T) {
 		t.Errorf("the game has %v", all)
 	}
 
-	d.refuses("addons.drop", object{"game": "Hall", "name": "sword.png", "data": data}, ".addon")
-	d.refuses("addons.drop", object{"game": "Hall", "name": "sword.addon", "data": data[:50]}, "can't be opened")
-	d.refuses("addons.drop", object{"game": "Hall", "name": "sword.addon", "data": "?"}, "isn't there")
-	d.refuses("addons.drop", object{"game": "Other", "name": "sword.addon", "data": data}, "No game is open.")
+	d.refuses("import.drop", object{"game": "Hall", "name": "sword.png", "data": data}, ".addon")
+	d.refuses("import.drop", object{"game": "Hall", "name": "sword.addon", "data": data[:50]}, "can't be opened")
+	d.refuses("import.drop", object{"game": "Hall", "name": "sword.addon", "data": "?"}, "isn't there")
+	d.refuses("import.drop", object{"game": "Other", "name": "sword.addon", "data": data}, "No game is open.")
 
 	// Where the page gets no files, it gets their names.
 	d.screens.dropped = []string{"/no/such/hero.addon", file}
 	var names []string
-	d.do("addons.dropped", nil, &names)
+	d.do("import.dropped", nil, &names)
 	if strings.Join(names, " ") != "hero.addon Sword.addon" {
 		t.Errorf("the names are %q", names)
 	}
 	take := func(at int) object { return object{"game": "Hall", "at": at} }
-	d.refuses("addons.take", take(0), "no file called")
-	if got := imports("addons.take", take(1)); got.Taken != "sword" {
+	d.refuses("import.take", take(0), "no file called")
+	if got := imports("import.take", take(1)); got.Taken != "sword" {
 		t.Errorf("it gave %+v", got)
 	}
 	settle("cancel")
 	for _, at := range []int{-1, 0, 1, 2} {
-		d.refuses("addons.take", take(at), "isn't there")
+		d.refuses("import.take", take(at), "isn't there")
 	}
-	d.refuses("addons.take", object{"game": "Other", "at": 1}, "No game is open.")
+	d.refuses("import.take", object{"game": "Other", "at": 1}, "No game is open.")
+
+	// A picture comes in the same ways, and is told from an addon by what is
+	// in it.
+	png := []byte("\x89PNG\r\n\x1a\n and the rest")
+	picture := filepath.Join(t.TempDir(), "My Tree.png")
+	if err := os.WriteFile(picture, png, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.picked = picture
+	if got := imports("import.choose", nil); got.Kind != "picture" || got.File != "images/my-tree.png" || got.Name != "my-tree.png" || got.Folder != "" {
+		t.Errorf("a picture gave %+v", got)
+	}
+	dropped := object{"game": "Hall", "name": "my tree.jpg", "data": png}
+	if got := imports("import.drop", dropped); got.Kind != "picture" || got.Taken != "my-tree.png" || got.Free != "my-tree-2.png" {
+		t.Errorf("the second picture gave %+v", got)
+	}
+	if got := settle("both"); got.File != "images/my-tree-2.png" {
+		t.Errorf("both gave %+v", got)
+	}
+	imports("import.drop", dropped)
+	if got := settle("replace"); got.File != "images/my-tree.png" {
+		t.Errorf("replace gave %+v", got)
+	}
+	d.screens.dropped = []string{picture}
+	d.do("import.dropped", nil, &names)
+	if got := imports("import.take", take(0)); got.Taken != "my-tree.png" {
+		t.Errorf("one that was dropped gave %+v", got)
+	}
+	settle("cancel")
+	if all, _ := filepath.Glob(filepath.Join(d.places.Games, "Hall", "images", "*")); len(all) != 2 {
+		t.Errorf("the game's images are %v", all)
+	}
+	d.refuses("import.drop", object{"game": "Hall", "name": "drawn.svg", "data": []byte("<svg/>")}, "isn't an addon or a picture")
+	d.refuses("import.drop", object{"game": "Other", "name": "tree.png", "data": png}, "No game is open.")
+	var shown struct{ Entries []struct{ Path, Kind string } }
+	d.do("files.list", nil, &shown)
+	found := false
+	for _, each := range shown.Entries {
+		found = found || (each.Path == "images/my-tree.png" && each.Kind == "picture")
+	}
+	if !found {
+		t.Errorf("the list has no picture: %+v", shown.Entries)
+	}
 
 	// One that waits isn't for another game.
-	imports("addons.drop", drop)
+	imports("import.drop", drop)
 	d.do("games.new", object{"name": "Next"}, nil)
-	d.refuses("addons.settle", object{"how": "both"}, "isn't there")
+	d.refuses("import.settle", object{"how": "both"}, "isn't there")
 	if _, err := os.Stat(filepath.Join(d.places.Games, "Next", "addons")); err == nil {
 		t.Error("the next game has it")
 	}

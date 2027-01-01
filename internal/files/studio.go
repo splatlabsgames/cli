@@ -600,7 +600,7 @@ func (g *Game) shown(name, what, done string) ([]byte, error) {
 	return data, nil
 }
 
-// Picture gives a picture of the game, for a page to show: a PNG or a WebP,
+// Picture gives a picture of the game, for a page to show: a PNG, a JPEG or a WebP,
 // by how the file begins and not only by its name. kind is what a page is
 // told it is.
 func (g *Game) Picture(name string) (data []byte, kind string, err error) {
@@ -612,7 +612,7 @@ func (g *Game) Picture(name string) (data []byte, kind string, err error) {
 		return nil, "", err
 	}
 	if kind = pictureKind(data); kind == "" {
-		return nil, "", Mistake("That picture can't be shown: it isn't a PNG or a WebP.")
+		return nil, "", Mistake("That picture can't be shown: it isn't a PNG, a JPEG or a WebP.")
 	}
 	return data, kind, nil
 }

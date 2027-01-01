@@ -51,6 +51,8 @@ my-game/
   dialog.json
   families/
     goblins.splatscript         {goblins}: what every goblin does
+  images/
+    tree.png                    a picture of the game's own, for a level
   levels/
     first/
       level.splatscript         {first}
@@ -443,12 +445,30 @@ the view yet.
 
 A picture is made to fit the cells: an addon says how many of its dots are one cell. A
 picture that is taller than a cell, like a tree, stands on the bottom edge of its cell.
-The pictures an addon can be drawn with are a PNG or a WebP file, of 4 MB at most, and
-a game can show 16 MB of them.
 
-`splat check` says when a script or a `level.json` names an addon the game doesn't
-have, when a `level.json` is written wrong, and when a thing is placed outside its
-level. Nothing is downloaded: an addon that only says where it is kept can't be drawn.
+A level can also show pictures of the game's own, which are no addon: the files in the
+game's `images` folder. `level.json` lists the ones it shows, after `hero`:
+
+<!-- prettier-ignore -->
+```json
+  "images": [
+    { "file": "tree.png", "column": 3.5, "row": 2, "width": 2, "turn": 30 }
+  ]
+```
+
+`file` is the picture's name in `images`. `column` and `row` say where its middle is:
+`3` is the middle of column 3, and `3.5` is the edge between columns 3 and 4. `width`
+is how many cells wide it is, from 0.1 to 200, and its height follows the picture's own
+shape. `turn` is how far it is turned, in degrees clockwise, and can be left out. The
+images are drawn over `ground` and `on top`, and under the things and the hero, in the
+order they are listed: the last one is on top. A level can have 200 of them.
+
+A picture that is drawn is a PNG, a JPEG or a WebP file, of 4 MB at most, and a game
+can show 16 MB of them.
+
+`splat check` says when a script or a `level.json` names an addon or an image the game
+doesn't have, when a `level.json` is written wrong, and when a thing or an image is
+placed outside its level. Nothing is downloaded: an addon that only says where it is kept can't be drawn.
 
 The game is still played with the menu in the terminal. The keyboard and the mouse
 don't do anything in the window yet.

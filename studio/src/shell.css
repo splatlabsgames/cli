@@ -637,6 +637,11 @@
   overflow: auto;
 }
 
+/* The parts of a drawer go on another line when it is narrow. */
+.splat-studio-form > .splat-studio-as {
+  flex-wrap: wrap;
+}
+
 .splat-studio-field {
   display: grid;
   min-width: 0;
@@ -649,6 +654,8 @@
   font-weight: 800;
 }
 
+.splat-studio-picked > small,
+.splat-studio-aside > small,
 .splat-studio-field > small {
   color: var(--splat-ink-quiet);
   font-size: 14px;
@@ -865,6 +872,49 @@
     );
   border: 2px dashed var(--splat-ink-quiet);
   border-radius: 6px;
+}
+
+/* The game's own pictures, in the box that one is picked from. */
+.splat-studio-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.splat-studio-images > button {
+  display: grid;
+  min-width: 0;
+  min-height: 96px;
+  place-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  overflow: hidden;
+  color: var(--splat-ink);
+  background: var(--splat-paper);
+  border: 2px solid var(--splat-edge-soft);
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.splat-studio-images > button:hover {
+  background: var(--splat-accent-soft);
+  border-color: var(--splat-accent);
+}
+
+.splat-studio-images > button:focus-visible {
+  outline: 3px solid var(--splat-focus);
+  outline-offset: 1px;
+}
+
+.splat-studio-images img {
+  display: block;
+  max-width: 100%;
+  height: 56px;
+  object-fit: contain;
 }
 
 .splat-studio-picked,

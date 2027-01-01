@@ -229,6 +229,7 @@ export function readFolder({ folder, disable }: StartRequest): Read {
               splat.parse(window.source, { owner: ownerOf("window") }),
             ),
             ...(shows ? { pictures: drawn.pictures } : {}),
+            ...(drawn?.images.length ? { images: drawn.images } : {}),
           },
         }),
     ...(drawn ? { drawn } : {}),

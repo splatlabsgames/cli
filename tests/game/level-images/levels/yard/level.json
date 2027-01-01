@@ -1,0 +1,19 @@
+{
+  "level": 1,
+  "key": { "g": "grass" },
+  "ground": [
+    "gggg",
+    "gggg",
+    "gggg"
+  ],
+  "on top": [
+    "....",
+    "....",
+    "...."
+  ],
+  "images": [
+    { "file": "cloud.jpg", "column": 1.5, "row": 1, "width": 1.5 },
+    { "file": "tree.png", "column": 3, "row": 2.25, "width": 2, "turn": 30 }
+  ],
+  "hero": { "column": 2, "row": 3 }
+}

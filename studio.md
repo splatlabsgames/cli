@@ -276,7 +276,8 @@ game view. The choice is remembered between starts, for the whole app.
 
 ### Game view
 
-Shows the parts of the game, not folders. Only scripts and addons are shown.
+Shows the parts of the game, not folders. Only scripts, addons and the game's own
+pictures are shown.
 
 ```
 Game                     game.splatscript
@@ -294,9 +295,13 @@ Window                   window.splatscript        (only if the game has one)
     maths                maths.splatscript          (any other script)
 ▾ Addons
     my-hero              addons/my-hero/            (see "Addons")
+▾ Images
+    tree.png             images/tree.png            (see "Images")
 ```
 
 - Clicking an addon shows it (see "An addon's view").
+- Clicking an image says that a picture can't be opened, as in file view. It is put on
+  a level in the level editor.
 
 - One **New** button. It asks what to make, then for a name, and puts the file in the
   right place:
@@ -391,6 +396,10 @@ tab, shows a menu with **Test**. It tests only that script.
 in two ways: the **Import** button, which opens the system's file dialog, and dropping
 the file on the Files panel. The rest of this section is how it is built.
 
+- The same button and the same drop take a picture: see "Images". The file dialog
+  offers `.addon` files and pictures. What was picked or dropped is told apart by how
+  its bytes begin, not by its name: a zip is an addon, and a PNG, a JPEG or a WebP is
+  a picture. Anything else is refused, and the bar over the editor says so.
 - It goes in `addons/<name>/`, by the same code as `splat import` (`internal/addon`).
   A bad one isn't imported, and the bar over the editor says why.
 - The whole Files panel takes a drop, and is outlined while a file is over it. Several
@@ -403,7 +412,24 @@ the file on the Files panel. The rest of this section is how it is built.
 - **On Linux the web view doesn't give a page the files that are dropped on it**, since
   the fix for CVE-2025-13947 (WebKitGTK 2.50.3). So Go reads them from GTK 4
   (`internal/window/drop_linux.go`), and the page asks for their names with
-  `addons.dropped`. With GTK 3 there is no such way, and the page says to press Import.
+  `import.dropped`. With GTK 3 there is no such way, and the page says to press Import.
+
+### Images
+
+**Built.** A picture of the kid's own gets in the open game as an addon does: the
+**Import** button, or a drop on the Files panel. It stays a picture, and is never made
+into an addon.
+
+- It goes in `images/`, which is made when it isn't there (`internal/files/image.go`).
+  A picture is a PNG, a JPEG or a WebP, of 4 MB at most. An SVG or a GIF is refused.
+- Its name is made safe: small letters, digits and `-`. Its ending is what its bytes
+  say, so a JPEG called `cat.png` is kept as `cat.jpg`.
+- When the game has a picture of that name, the same box asks: **Replace it**, **Keep
+  both** (the new one is `tree-2.png`) or **Cancel**. One that is replaced goes to the
+  trash.
+- Game view shows them in a group, **Images**. A picture can't be opened yet.
+- `splat import` takes no picture: on the command line a file is copied into `images`.
+- They are put on a level in the level editor's **Images** part.
 
 ### An addon's view
 
@@ -804,11 +830,11 @@ Calls of the main window:
 | `games.new`      | `{name}`                                  | the game, opened                                                                                          |
 | `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                      |
 | `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                      |
-| `addons.choose`  |                                           | `{folder, name, warnings?}`, `{taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.       |
-| `addons.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                            |
-| `addons.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                               |
-| `addons.take`    | `{game, at}`                              | as `addons.choose`, for one of those, by its place in the list                                            |
-| `addons.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon that waits because its name was `taken`                                           |
+| `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.           |
+| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                            |
+| `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                               |
+| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                            |
+| `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                            |
 | `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`; `more`: the list was cut |
 | `files.read`     | `{path}`                                  | `{text, version}`                                                                                         |
 | `files.sound`    | `{path}`                                  | `{kind, data}`: a sound of an addon, `audio/wav` or `audio/ogg`; `data` is base64                         |
@@ -841,8 +867,10 @@ end, and `{is:"answer", text}` for each answer. The answer window gets only the 
 
 Rules for every call in `calls.go`:
 
-- No game open → every `files.*`, `addons.*`, `session.*`, `run.*` and `test.*` call
-  fails, but `addons.dropped`.
+- No game open → every `files.*`, `import.*`, `session.*`, `run.*` and `test.*` call
+  fails, but `import.dropped`.
+- What was imported is `{kind:"addon", folder, name, warnings?}` or
+  `{kind:"picture", file, name}`.
 - A `path` is relative to the open game, with `/` between parts. It never names
   another game. Go never takes a folder path from the page: a game is named by its
   name, and the folder for "Add a game" comes from Go's own dialog. So does an addon's
@@ -936,7 +964,7 @@ draw correctly from `app://` under the policy above.
 | `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
-| `addon-dialog.tsx`       | what to do with an addon whose name the game has                        | the real app    |
+| `import-dialog.tsx`      | what to do with an addon or a picture whose name the game has           | the real app    |
 | `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
 | `play.tsx`               | the play window and the answer window                                   | the real app    |
@@ -1201,7 +1229,8 @@ Nobody has run Studio on either. Whoever does should check, and write down:
     and `%APPDATA%\splat-studio.exe`).
 11. Windows: the web view asks for WebView2. Say what a computer without it shows.
 12. Import an addon with the button, and drop one on the Files panel. The panel is
-    outlined while the file is over it. Drop one on the editor: nothing happens.
+    outlined while the file is over it. Drop one on the editor: nothing happens. Do
+    both with a picture too.
 
 ## Traps
 
@@ -1280,13 +1309,14 @@ values beside a small copy of the window, like Visual Basic's form designer.
   and `opensAt` in `host/src/reading.ts`).
 - **The icon** is picked from the game's PNG files. The page shows a picture of the
   open game from `app://studio/game/<path>`: `page.go` asks `Game.Picture` in
-  `internal/files/studio.go`, which gives only a PNG or WebP file of the game (told
+  `internal/files/studio.go`, which gives only a PNG, JPEG or WebP file of the game (told
   by its first bytes), 4 MB at most, and no link, hidden file or path outside it.
 
 ### The level editor
 
 **Built.** In game view, each level of a game with a window has a **Map** row. It
-shows the level as the game's window draws it, beside a drawer of the game's addons.
+shows the level as the game's window draws it, beside a drawer of the game's addons
+and its own pictures.
 
 - **The files stay the only source of truth.** Scenery is in
   `levels/<level>/level.json`, beside `level.splatscript`: a `key` that says which
@@ -1297,9 +1327,11 @@ shows the level as the game's window draws it, beside a drawer of the game's add
   `host/src/drawn.ts`).
 - **Design** and **Code**, as for the window: the map, or the words of `level.json`.
   File view opens the words.
-- The drawer has three parts:
+- The drawer has four parts, in the order they are drawn:
   - **Scenery**: pick an addon, or Rub out, and press or drag on the map to paint the
     ground or what is on top. One drag is one change.
+  - **Images**: the game's own pictures, from its `images` folder. See "Images on a
+    map", below.
   - **Things**: drag an addon onto the map. It asks "What is it called?", and makes
     the thing's script with `my name`, `my picture`, `my column`, `my row` and the
     usual `when the {Hero} looks at me` rule. Dragging a thing on the map rewrites
@@ -1307,6 +1339,25 @@ shows the level as the game's window draws it, beside a drawer of the game's add
     thing's way to face is a list, which writes `my direction`.
   - **Level**: its columns and rows, where the hero starts, and the kinds of scenery
     in it.
+- **Images on a map.** One **Image** button opens a box with the game's pictures.
+  Picking one closes the box, the picture follows the pointer over the map, and a
+  press puts it there. It is as big as the window draws its own dots, and no bigger
+  than the level.
+  - A press picks an image, and a drag moves it. It can be anywhere, not only on
+    whole cells.
+  - The picked image has a square on each corner and a round mark just past it.
+    Dragging a square resizes it: it keeps its shape, and the corner across from it
+    stays where it is. Dragging a round mark spins it about its middle, by whole
+    degrees, and it is straight when it is within 5 degrees of that.
+  - The drawer has the picked image's width and turn as numbers, **To the front**,
+    **To the back** and **Take off the map**, and a list of the images on the level.
+  - They are in `level.json`, as `images`: each with its `file`, the `column` and
+    `row` of its middle, its `width` in cells, and its `turn` in degrees. The list is
+    the order they are drawn, over the scenery and under the things. An image has no
+    script.
+  - One whose file the game doesn't have shows as a "?", as an addon does.
+  - After an import the map asks for its pictures again, so one that was replaced
+    shows as it is now.
 - A thing whose script works its place out (`my column = @x`), or has none, is
   listed under **Not on the map**. One with no place is put in a cell by picking it
   and pressing the cell. One that works it out can't be moved here.
@@ -1317,8 +1368,11 @@ shows the level as the game's window draws it, beside a drawer of the game's add
   dashed line, and the rest is darker.
 - **With the keyboard:** the arrow keys move a cursor over the cells, Enter or Space
   presses the cell, and Delete rubs scenery out. In Things, Enter on a thing picks
-  it up, the arrows carry it, and Enter puts it down. Under the map a line says what
-  is in the cell.
+  it up, the arrows carry it, and Enter puts it down. In Images, Enter picks the
+  image under the cursor, the arrows move it by a quarter of a cell (a whole one with
+  Shift), `+` and `-` resize it, `[` and `]` turn it by 15 degrees, Delete takes it
+  off, and Escape lets go. A picture from the box goes with the cursor, and Enter
+  puts it down. Under the map a line says what is in the cell, or what is picked.
 - **Every change goes through the open files** (`workspace.ts`): it shows a dot, is
   kept as unsaved work is, and Save and Run write it. A thing's script that the map
   changed is unsaved without a tab (`loaded`), and Save on a map saves it too.
@@ -1326,15 +1380,16 @@ shows the level as the game's window draws it, beside a drawer of the game's add
 - **Undo and Redo** on a map are its own (`changeMap` and `stepMap` in `shell.tsx`),
   as one change can be in two files. Each takes back or does one change, and both
   forget what was done when something else changed those files since.
-- **Nothing new in Go.** The page reads each `addon.json` and script as it reads any
-  file, and shows an addon's picture from `app://studio/game/<path>`.
+- **Nothing new in Go for the map.** The page reads each `addon.json` and script as it
+  reads any file, and shows a picture from `app://studio/game/<path>`.
 - `studio/src/level-edit.ts` has the changes to a map, and `studio/src/placed.ts`
   the reading and rewriting of a thing's place, both without a page and both tested.
   `studio/src/level-editor.tsx` is the map and its drawer. It draws with
   `window/src/draw.ts`, as the game's window does.
 
-**Not built:** deleting a thing from the map (the Files panel does), and zooming or
-scrolling a very big level in comfort. (An addon's own view is built: see "An addon's
+**Not built:** deleting a thing from the map (the Files panel does), zooming or
+scrolling a very big level in comfort, cropping or flipping an image, and opening a
+picture to look at it. (An addon's own view is built: see "An addon's
 view".)
 
 ## Still open

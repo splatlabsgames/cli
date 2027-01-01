@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/addon"
 	"github.com/splatlabsgames/cli/internal/cli"
 	"github.com/splatlabsgames/cli/internal/files"
 )
@@ -30,9 +29,9 @@ type Studio struct {
 	settings Settings
 	games    *files.Games
 	game     *files.Game
-	// held is an addon for the open game, which has one of that name. The
-	// person is asked what to do.
-	held *addon.Checked
+	// held puts an addon or a picture in the open game, which has one of that
+	// name. The person is asked what to do.
+	held put
 	// dropped are the files that were last dropped, where the page only gets
 	// their names.
 	dropped []string
@@ -42,7 +41,7 @@ type Studio struct {
 // as the person does. Not ok: they picked nothing.
 type Chooser interface {
 	ChooseFolder(title string) (path string, ok bool)
-	ChooseFile(title, kind, ending string) (path string, ok bool)
+	ChooseFile(title, kind string, endings ...string) (path string, ok bool)
 }
 
 // New gets it ready.
@@ -133,11 +132,11 @@ func init() {
 		"games.new":      with(func(s *Studio, given oneName) (any, error) { return s.newGame(given.Name) }),
 		"games.open":     with(func(s *Studio, given oneName) (any, error) { return s.open(given.Name) }),
 		"games.add":      with(func(s *Studio, _ nothing) (any, error) { return s.add() }),
-		"addons.choose":  with(func(s *Studio, _ nothing) (any, error) { return s.chooseAddon() }),
-		"addons.drop":    with((*Studio).dropAddon),
-		"addons.dropped": with(func(s *Studio, _ nothing) (any, error) { return s.droppedAddons(), nil }),
-		"addons.take":    with((*Studio).takeAddon),
-		"addons.settle":  inGame((*Studio).settleAddon),
+		"import.choose":  with(func(s *Studio, _ nothing) (any, error) { return s.chooseImport() }),
+		"import.drop":    with((*Studio).dropImport),
+		"import.dropped": with(func(s *Studio, _ nothing) (any, error) { return s.droppedFiles(), nil }),
+		"import.take":    with((*Studio).takeImport),
+		"import.settle":  inGame((*Studio).settleImport),
 		"settings.set":   with((*Studio).set),
 		"run.stop":       with(func(s *Studio, _ nothing) (any, error) { s.stage.stop(); return nil, nil }),
 		"run.showAnswer": with(func(s *Studio, _ nothing) (any, error) { return nil, s.stage.showAnswer() }),
