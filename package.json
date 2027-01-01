@@ -24,7 +24,7 @@
     "node": ">=22.12"
   },
   "devDependencies": {
-    "@splatlabsgames/splat-script": "0.15.0",
+    "@splatlabsgames/splat-script": "0.16.0",
     "@types/node": "^22",
     "eslint": "^9",
     "prettier": "^3.9.8",

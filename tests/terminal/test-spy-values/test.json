@@ -1,5 +1,5 @@
 {
-  "about": "A spy gives its values to a function or to a trigger's rule, and starts nothing with values that can't be given",
+  "about": "A spy gives its values to a function or to a rule, and starts nothing with values that can't be given",
   "seconds": 3,
   "test": true,
   "tested": [

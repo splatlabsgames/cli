@@ -5,7 +5,7 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
-- It runs the Splat Script that has new words about messages. `trigger "alarm"` is now
+- It runs Splat Script 0.16.0, which has new words about messages. `trigger "alarm"` is now
   `broadcast "alarm"`, `trigger @spy` is `do @spy`, `trigger my family` is `parent`, what
   a message brought is `message 1st value` and `message @count`, who sent it is
   `sender name` and `sender id`, and `stop triggering` is `stop the message`. The old
