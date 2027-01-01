@@ -54,8 +54,8 @@ export type Game = {
 export type Listed = { name: string; hasWindow: boolean; changed: string };
 
 /**
- * An addon or a picture whose name the game has already. Go keeps it until it
- * is settled.
+ * An addon or a picture whose name is taken in the folder it goes in. Go keeps
+ * it until it is settled.
  */
 export type Taken = {
   kind: "addon" | "picture";
@@ -284,13 +284,15 @@ export const backend = {
    * looks for it.)
    */
   chooseImport: () => call<Imported>("import.choose"),
-  /** Imports a file that was dropped on the page. */
-  dropImport: async (game: string, file: File) => {
+  /** Imports a file that was dropped on a folder: "" is the game's own. */
+  dropImport: async (game: string, folder: string, file: File) => {
     const { name, size } = file;
     // Before it is read: it may be anything, and of any size.
     if (size > MOST_IMPORT) throw new Error("That file is too big.");
     const data = await bytesOf(file);
-    return inTurn(() => call<Imported>("import.drop", { game, name, data }));
+    return inTurn(() =>
+      call<Imported>("import.drop", { game, folder, name, data }),
+    );
   },
   /**
    * The names of the files that were just dropped. On Linux the web view keeps
@@ -298,8 +300,8 @@ export const backend = {
    */
   dropped: () => inTurn(() => call<string[]>("import.dropped")),
   /** Imports one of those, by its place in the list. */
-  takeImport: (game: string, at: number) =>
-    inTurn(() => call<Imported>("import.take", { game, at })),
+  takeImport: (game: string, folder: string, at: number) =>
+    inTurn(() => call<Imported>("import.take", { game, folder, at })),
   settleImport: (how: Settle) =>
     inTurn(() => call<Imported>("import.settle", { how })),
   list: () => call<{ entries: Entry[]; more: boolean }>("files.list"),

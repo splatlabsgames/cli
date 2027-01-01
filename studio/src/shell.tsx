@@ -28,7 +28,7 @@ import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 import { addonLook } from "../../host/src/drawn";
 import { emptyLevel, levelText, type Cell } from "../../host/src/level";
 import type { Picture } from "../../host/src/messages";
-import { gameFiles } from "../../host/src/picture-path";
+import { folderOf, gameFiles } from "../../host/src/picture-path";
 import { USUAL_MODE } from "../../host/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { ImportDialog } from "./import-dialog";
@@ -71,6 +71,7 @@ import { Menu, type MenuAt } from "./menu";
 import { newPath, newText, placedText, type Thing } from "./names";
 import { NewDialog } from "./new-dialog";
 import { familyOf, HERO_PLACED, placeOf } from "./placed";
+import { keepLooks, namingPictures, type Kept } from "./renamed";
 import type { Setting } from "./settings";
 import { after, cleared, QUIET, type Terminal } from "./terminal";
 import { TerminalPanel } from "./terminal-panel";
@@ -130,7 +131,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
   /** How many times something was imported: a picture may be another now. */
   const [imports, setImports] = useState(0);
   const [asked, setAsked] = useState<
-    (Taken & { settle: (how: Settle) => void }) | null
+    (Taken & { folder: string; settle: (how: Settle) => void }) | null
   >(null);
   /** Run, Test or Format was pressed, and nothing is told of it yet. */
   const [isStarting, setIsStarting] = useState(false);
@@ -602,23 +603,64 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
       return why;
     },
     rename: async (from, to) => {
+      setSaid("");
+      let kept: Kept = { changes: [], wrong: [] };
+      const toSave: string[] = [];
       const why = await alter(async () => {
+        // What names a picture goes on naming the same one.
+        const { entries } = gameRef.current!;
+        const naming = namingPictures(entries, from);
+        const reads = new Map<string, desk.Read>();
+        await Promise.all(
+          naming.map(async (path) => {
+            if (workRef.current.files.has(path)) return;
+            const read = await backend.read(path).catch(() => null);
+            if (read) reads.set(path, read);
+          }),
+        );
         await backend.rename(from, to);
-        changeWork((now) => desk.moved(now, from, to));
+        const texts = new Map<string, string>();
+        for (const path of naming) {
+          const text =
+            workRef.current.files.get(path)?.text ?? reads.get(path)?.text;
+          if (text !== undefined) texts.set(path, text);
+        }
+        kept = keepLooks(entries, from, to, texts);
+        changeWork((now) => {
+          let at = desk.moved(now, from, to);
+          for (const [path, read] of reads) {
+            const its = desk.renamedPath(path, from, to);
+            if (kept.changes.some((each) => each.path === its))
+              at = desk.loaded(at, its, read);
+          }
+          for (const { path, text } of kept.changes) {
+            // One with something else that isn't saved is the kid's to save.
+            if (!desk.isUnsaved(at.files.get(path)!)) toSave.push(path);
+            at = desk.type(at, path, text);
+          }
+          return at;
+        });
         changeBeside(() => new Map());
+        // An older step would bring back a path that leads nowhere now.
+        if (naming.length)
+          mapHistory.current = { path: null, done: [], undone: [] };
         setTurned(
           (now) =>
-            new Set(
-              [...now].map((id) =>
-                id === from || id.startsWith(`${from}/`)
-                  ? to + id.slice(from.length)
-                  : id,
-              ),
-            ),
+            new Set([...now].map((id) => desk.renamedPath(id, from, to))),
         );
       });
-      if (why === null) reveal(to);
-      return why;
+      if (why !== null) return why;
+      reveal(to);
+      for (const path of toSave) await save(path);
+      const { changes, wrong } = kept;
+      if (changes.length)
+        setSaid(
+          changes.length === 1
+            ? `The path of a picture was changed in ${changes[0]!.path} too.`
+            : `The paths of pictures were changed in ${changes.length} files too.`,
+        );
+      if (wrong.length) setNotice(wrong.join(" "));
+      return null;
     },
     remove: async (path) => {
       const why = await alter(async () => {
@@ -730,8 +772,15 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
 
   /* ---- Addons and pictures ---- */
 
-  /** Imports files, one after another. Each is how to hand one to Go. */
-  const importAll = async (all: ((game: string) => Promise<Imported>)[]) => {
+  /**
+   * Imports files, one after another, into a folder: "" is the game's own.
+   * Without one, each goes in the folder for its kind. `all` is how to hand
+   * each to Go.
+   */
+  const importAll = async (
+    all: ((game: string) => Promise<Imported>)[],
+    folder?: string,
+  ) => {
     const game = gameRef.current?.name;
     if (game === undefined || importingRef.current) return;
     changeImporting(() => true);
@@ -745,8 +794,9 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         let got = await one(game);
         if ("taken" in got) {
           const waits = got;
+          const usual = waits.kind === "addon" ? "addons" : "images";
           const how = await new Promise<Settle>((settle) =>
-            setAsked({ ...waits, settle }),
+            setAsked({ ...waits, folder: folder ?? usual, settle }),
           );
           setAsked(null);
           got = await backend.settleImport(how);
@@ -756,7 +806,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
           done.push(
             got.kind === "addon"
               ? `Imported ${got.name} into ${got.file}.`
-              : `Imported ${got.name} into images.`,
+              : `Imported ${got.name} into ${folderOf(got.file) || "the game's folder"}.`,
             ...(got.warnings ?? []),
           );
         }
@@ -777,15 +827,17 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     setSaid(done.join(" "));
   };
   const importFile = () => void importAll([backend.chooseImport]);
-  const importDropped = async (files: File[]) => {
+  const importDropped = async (files: File[], folder: string) => {
     if (files.length)
       return importAll(
-        files.map((file) => (game) => backend.dropImport(game, file)),
+        files.map((file) => (game) => backend.dropImport(game, folder, file)),
+        folder,
       );
     const names = await backend.dropped().catch(() => []);
     if (names.length)
       return importAll(
-        names.map((_, at) => (game) => backend.takeImport(game, at)),
+        names.map((_, at) => (game) => backend.takeImport(game, folder, at)),
+        folder,
       );
     setNotice("That can't be dropped here. Press Import, and pick the file.");
   };
@@ -895,7 +947,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
     addEventListener("focus", focus);
     addEventListener("blur", blur);
     addEventListener("pagehide", blur);
-    // Only the Files panel takes a file that is dropped.
+    // Only the folders in the Files panel take a file that is dropped.
     addEventListener("dragover", refuseFiles);
     addEventListener("drop", keepPage);
     addEventListener("contextmenu", contextmenu, true);
@@ -1035,7 +1087,7 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
               setPicked(id);
               setSaid("");
             }}
-            onDropped={(files) => void importDropped(files)}
+            onDropped={(files, folder) => void importDropped(files, folder)}
             onOpen={(path) => void openRow(path)}
             onNew={() => setDialog("new")}
             onMenu={setMenu}
@@ -1231,7 +1283,13 @@ export function Shell({ boot, retry }: { boot: Start; retry: () => void }) {
         </main>
       )}
 
-      {asked ? <ImportDialog asked={asked} onSettle={asked.settle} /> : null}
+      {asked ? (
+        <ImportDialog
+          asked={asked}
+          folder={asked.folder}
+          onSettle={asked.settle}
+        />
+      ) : null}
       {dialog === "about" ? (
         <AboutDialog
           name={boot.name}

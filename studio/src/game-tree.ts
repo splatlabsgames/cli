@@ -225,15 +225,37 @@ export function fileRows(game: string, entries: readonly Entry[]): Row[] {
   return [top];
 }
 
+type Nested<T> = { id: string; items?: readonly T[] };
+
 /** The rows that show, from top to bottom: what is in a shut folder doesn't. */
-export const showing = (
-  rows: readonly Row[],
+export const showing = <T extends Nested<T>>(
+  rows: readonly T[],
   open: ReadonlySet<string>,
-): Row[] =>
+): T[] =>
   rows.flatMap((row) => [
     row,
     ...(row.items && open.has(row.id) ? showing(row.items, open) : []),
   ]);
+
+/**
+ * The folder that a file goes in when it is dropped on a row: the row's own,
+ * or the innermost one that the row is in. "" is the game's own. In game view
+ * only the levels are folders: a group has files from anywhere. Undefined:
+ * there is no such row.
+ */
+export function dropFolder<T extends Nested<T>>(
+  rows: readonly T[],
+  id: string | undefined,
+  around = "",
+): string | undefined {
+  for (const row of rows) {
+    const folder = row.items && isPath(row.id) ? row.id : around;
+    if (row.id === id) return folder;
+    const inside = row.items && dropFolder(row.items, id, folder);
+    if (inside !== undefined) return inside;
+  }
+  return undefined;
+}
 
 /** The folders and groups that a row is in, in either view. */
 export function around(rows: readonly Row[], id: string): string[] {

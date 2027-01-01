@@ -394,18 +394,19 @@ tab, shows a menu with **Test**. It tests only that script.
 
 **Decided:** an addon that Splat Labs exported, a `.addon` file, gets in the open game
 in two ways: the **Import** button, which opens the system's file dialog, and dropping
-the file on the Files panel. The rest of this section is how it is built. A
+the file on a folder in the Files panel. The rest of this section is how it is built. A
 game can show one from any of its folders: see "Pictures and addons anywhere in the game".
 
 - The same button and the same drop take a picture: see "Images". The file dialog
   offers `.addon` files and pictures. What was picked or dropped is told apart by how
   its bytes begin, not by its name: a zip is an addon, and a PNG, a JPEG or a WebP is
   a picture. Anything else is refused, and the bar over the editor says so.
-- It stays one file, `addons/<name>.addon`, with the same bytes, by the same code as
+- It stays one file, `<name>.addon`, with the same bytes, by the same code as
   `splat import` (`internal/addon`). The name is the file's own, made safe. A bad one isn't imported, and the bar over the editor says why.
-- The whole Files panel takes a drop, and is outlined while a file is over it. Several
-  files are imported one after another. A drop anywhere else does nothing.
-- When the game has an addon of that name, a box asks: **Replace it**, **Keep both**
+- The button puts it in `addons/`, and a drop in the folder it is dropped on: see
+  "Dropping files". Several files are imported one after another. A drop anywhere else
+  does nothing.
+- When that folder has an addon of that name, a box asks: **Replace it**, **Keep both**
   (the new one is `my-hero-2.addon`) or **Cancel**. One that is replaced goes to the trash.
 - Afterwards the Files panel opens if it was put away, the addon's row is picked, and a
   line over the panel's buttons says where it went.
@@ -418,14 +419,15 @@ game can show one from any of its folders: see "Pictures and addons anywhere in 
 ### Images
 
 **Built.** A picture of the kid's own gets in the open game as an addon does: the
-**Import** button, or a drop on the Files panel. It stays a picture, and is never made
-into an addon.
+**Import** button, or a drop on a folder in the Files panel. It stays a picture, and is
+never made into an addon.
 
-- It goes in `images/`, which is made when it isn't there (`internal/files/image.go`).
+- The button puts it in `images/`, which is made when it isn't there
+  (`internal/files/image.go`). A drop puts it in the folder it is dropped on.
   A picture is a PNG, a JPEG or a WebP, of 4 MB at most. An SVG or a GIF is refused.
 - Its name is made safe: small letters, digits and `-`. Its ending is what its bytes
   say, so a JPEG called `cat.png` is kept as `cat.jpg`.
-- When the game has a picture of that name, the same box asks: **Replace it**, **Keep
+- When that folder has a picture of that name, the same box asks: **Replace it**, **Keep
   both** (the new one is `tree-2.png`) or **Cancel**. One that is replaced goes to the
   trash.
 - Game view shows the game's pictures in a group, **Images**, whatever folder they are in.
@@ -835,9 +837,9 @@ Calls of the main window:
 | `games.open`     | `{name}`                                  | the game, opened: `{name, entries, more, recovery?}`                                                               |
 | `games.add`      |                                           | the game, opened, or `{cancelled:true}`. Go shows the folder dialog.                                               |
 | `import.choose`  |                                           | what was imported, `{kind, taken, free, name}` or `{cancelled:true}`. Go shows the file dialog.                    |
-| `import.drop`    | `{game, name, data}`                      | the same, for a dropped file; `data` is base64                                                                     |
+| `import.drop`    | `{game, folder, name, data}`              | the same, for a file dropped on `folder`, `""` for the game's own; `data` is base64                                |
 | `import.dropped` |                                           | the names of the files just dropped, when the page doesn't get them (Linux)                                        |
-| `import.take`    | `{game, at}`                              | as `import.choose`, for one of those, by its place in the list                                                     |
+| `import.take`    | `{game, folder, at}`                      | as `import.drop`, for one of those, by its place in the list                                                       |
 | `import.settle`  | `{how}`: `replace`, `both`, `cancel`      | the same, for the addon or the picture that waits because its name was `taken`                                     |
 | `files.list`     |                                           | `{entries:[{path, kind}], more}`; `kind`: `folder`, `script`, `text`, `picture`, `addon`; `more`: the list was cut |
 | `files.read`     | `{path}`                                  | `{text, version}`; for an addon, its `addon.json`                                                                  |
@@ -969,7 +971,9 @@ draw correctly from `app://` under the policy above.
 | `window-editor.tsx`      | the window's form and its small copy of the window                      | the real app    |
 | `terminal-panel.tsx`     | the Terminal                                                            | the real app    |
 | `games-dialog.tsx`       | first start, Open, New game, Add a game                                 | the real app    |
-| `import-dialog.tsx`      | what to do with an addon or a picture whose name the game has           | the real app    |
+| `import-dialog.tsx`      | what to do with an addon or a picture whose name is taken               | the real app    |
+| `map-pictures.ts`        | which picture a thing has on the map, and what is written for one       | `node --test`   |
+| `renamed.ts`             | what scripts and maps have to say once a file is renamed                | `node --test`   |
 | `addon-view.tsx`         | an addon, as `@splatlabsgames/addons-viewer` shows it                   | the real app    |
 | `dialog.tsx`, `menu.tsx` | the modal and the right-click menu                                      | the real app    |
 | `play.tsx`               | the play window and the answer window                                   | the real app    |
@@ -1233,9 +1237,11 @@ Nobody has run Studio on either. Whoever does should check, and write down:
     about the web view's folder (they use different folders: `%APPDATA%\splat-studio.exe-schemes`
     and `%APPDATA%\splat-studio.exe`).
 11. Windows: the web view asks for WebView2. Say what a computer without it shows.
-12. Import an addon with the button, and drop one on the Files panel. The panel is
-    outlined while the file is over it. Drop one on the editor: nothing happens. Do
-    both with a picture too.
+12. Import an addon with the button. Then drop one on each of these in file view: a
+    folder, a script in a folder, a shut folder, the top row, and the empty space under the
+    tree. Each time the outline and the line over the buttons show where it will go, and it
+    goes there. In game view, drop one on a level, and on a group. Drop one on the panel's
+    header, on its buttons and on the editor: nothing happens. Do it with a picture too.
 
 ## Traps
 
@@ -1474,9 +1480,8 @@ view".)
 
 ### Pictures and addons anywhere in the game
 
-**Steps 1 to 3 are built, and step 4 isn't.** Planned on 2027-01-01. It changes `splat` as much as Studio, and
-replaces parts of "Addons", "Images", "An addon's view" and "The level editor". Until a
-step below is built, those sections say how the program works.
+**Built.** Planned and built on 2027-01-01. It changed `splat` as much as Studio, and
+replaces parts of "Addons", "Images", "An addon's view" and "The level editor".
 
 **The problem.** All of a game's addons have to be in `addons/`, and all its pictures in
 `images/`. That gets hard to find your way in as a game grows. And a thing whose script
@@ -1632,9 +1637,13 @@ The details are **Proposed**:
   `import.take` get a `folder`, `""` for the root. Go checks it as any path from the page,
   and refuses one that isn't there any more. What waits for **Replace it** or **Keep
   both** remembers its folder.
-- On Linux the page hears of the drag and the drop, and only the files come from Go. So
-  the folder should be worked out the same way on every system. That the web view there
-  says which row the pointer is over is **not tried yet**: try it first.
+- On Linux the page hears of the drag and the drop, and only the files come from Go. The
+  web view there says which row the pointer is over (**Tried**), so the folder is worked
+  out the same way on every system.
+- The outline of a folder is round its row and every row in it that shows, also those of a
+  folder inside it. The root's is round the whole tree.
+- The line that names the folder is over the last rows of the tree, and not under them: the
+  rows would move under the pointer.
 - Which folder a row stands for is a function in `studio/src/game-tree.ts`, tested without
   a page.
 
@@ -1673,6 +1682,21 @@ The details are **Proposed**:
   go through the open files, as the map's do.
   - Renaming outside Studio changes nothing in the scripts. `splat check` then says what
     isn't found.
+  - **Proposed**, chosen while building (`studio/src/renamed.ts`):
+    - A file that had nothing unsaved is saved at once, as the rename is on the disk at
+      once too. One with something unsaved gets the new path in what is typed, and is the
+      kid's to save.
+    - A line over the panel's buttons says which file was changed, or how many were. The
+      bar over the editor says what couldn't be written, such as a path that is too long.
+    - The paths in rules are rewritten too, and the words that a rule compares `my picture`
+      with. So are `my icon` and the paths in each `level.json`, which is then written
+      as the level editor writes it. `{Gnome}'s picture == "hat.png"` in another's script
+      isn't.
+    - Undo on the map begins anew after such a rename: an older step would bring back a
+      path that leads nowhere.
+    - A picture that is given the name of a script with no picture becomes that thing's
+      picture. That is how a kid gives it one.
+    - The names of levels and families in scripts, like `{den}`, are the kid's to change.
 
 #### Order to build in
 
@@ -1706,14 +1730,14 @@ release has addon folders or an `images` list that only looks in `images/`.
      folder, and in the game's own.
      **By hand:** put `gnome.png` beside a script that is a "?", and it shows on the map
      and in the game.
-4. **Dropping on a folder, and renaming.** Until this step, a drop does what the Import
-   button does.
+4. **Dropping on a folder, and renaming. Built (2027-01-01).** The drop was tried by hand
+   on Linux only.
    - **Tests:** the folder of every kind of row, in both views. Rename a picture, a script
      and a folder that has both, and every thing looks the same before and after.
    - **By hand, on each system:** drop a file on a folder, on a script in a folder, on a
      shut folder, on the top row and on the empty space. Each time the outline shows where
      it will go, and it goes there. A drop on the panel's header or buttons does nothing.
-     Change the item about dropping in "The hand test on a Mac and on Windows" to this.
+     It is an item of "The hand test on a Mac and on Windows".
 
 Games that were made before this, Sean's own included, need their addons imported again.
 In them `my picture = "goblin"` and a `level.json` with `"grass"` or `"tree.png"` need

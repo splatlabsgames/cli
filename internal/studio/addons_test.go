@@ -28,7 +28,7 @@ func TestAddons(t *testing.T) {
 	if err := os.WriteFile(file, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	drop := object{"game": "Hall", "name": "sword.addon", "data": data}
+	drop := object{"game": "Hall", "folder": "addons", "name": "sword.addon", "data": data}
 	d.refuses("import.choose", nil, "No game is open.")
 	d.refuses("import.drop", drop, "No game is open.")
 	d.game("Hall", hall)
@@ -75,7 +75,7 @@ func TestAddons(t *testing.T) {
 	if strings.Join(names, " ") != "hero.addon Sword.addon" {
 		t.Errorf("the names are %q", names)
 	}
-	take := func(at int) object { return object{"game": "Hall", "at": at} }
+	take := func(at int) object { return object{"game": "Hall", "folder": "addons", "at": at} }
 	d.refuses("import.take", take(0), "no file called")
 	if got := imports("import.take", take(1)); got.Taken != "sword.addon" {
 		t.Errorf("it gave %+v", got)
@@ -97,7 +97,7 @@ func TestAddons(t *testing.T) {
 	if got := imports("import.choose", nil); got.Kind != "picture" || got.File != "images/my-tree.png" || got.Name != "my-tree.png" {
 		t.Errorf("a picture gave %+v", got)
 	}
-	dropped := object{"game": "Hall", "name": "my tree.jpg", "data": png}
+	dropped := object{"game": "Hall", "folder": "images", "name": "my tree.jpg", "data": png}
 	if got := imports("import.drop", dropped); got.Kind != "picture" || got.Taken != "my-tree.png" || got.Free != "my-tree-2.png" {
 		t.Errorf("the second picture gave %+v", got)
 	}
@@ -110,13 +110,34 @@ func TestAddons(t *testing.T) {
 	}
 	d.screens.dropped = []string{picture}
 	d.do("import.dropped", nil, &names)
-	if got := imports("import.take", take(0)); got.Taken != "my-tree.png" {
+	if got := imports("import.take", object{"game": "Hall", "folder": "images", "at": 0}); got.Taken != "my-tree.png" {
 		t.Errorf("one that was dropped gave %+v", got)
 	}
 	settle("cancel")
 	if all, _ := filepath.Glob(filepath.Join(d.places.Games, "Hall", "images", "*")); len(all) != 2 {
 		t.Errorf("the game's images are %v", all)
 	}
+	// What is dropped goes in the folder it is dropped on, whatever it is, and
+	// one that waits still does.
+	dropped["folder"] = ""
+	if got := imports("import.drop", dropped); got.File != "my-tree.png" {
+		t.Errorf("a picture on the game's own folder gave %+v", got)
+	}
+	dropped["folder"] = "addons"
+	if got := imports("import.drop", dropped); got.File != "addons/my-tree.png" {
+		t.Errorf("a picture on a folder gave %+v", got)
+	}
+	imports("import.drop", dropped)
+	if got := settle("both"); got.File != "addons/my-tree-2.png" {
+		t.Errorf("both, on a folder, gave %+v", got)
+	}
+	d.screens.dropped = []string{file}
+	d.do("import.dropped", nil, &names)
+	if got := imports("import.take", object{"game": "Hall", "folder": "images", "at": 0}); got.File != "images/sword.addon" {
+		t.Errorf("an addon on a folder gave %+v", got)
+	}
+	dropped["folder"] = "gone"
+	d.refuses("import.drop", dropped, "isn't there any more")
 	d.refuses("import.drop", object{"game": "Hall", "name": "drawn.svg", "data": []byte("<svg/>")}, "isn't an addon or a picture")
 	d.refuses("import.drop", object{"game": "Other", "name": "tree.png", "data": png}, "No game is open.")
 	var shown struct{ Entries []struct{ Path, Kind string } }

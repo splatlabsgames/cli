@@ -208,7 +208,7 @@ func TestPutAddon(t *testing.T) {
 		put  func(*Addon, AddonChoice) (string, error)
 	}{
 		"the command": {folder, plain.PutAddon},
-		"Studio":      {edited.Path(), func(a *Addon, choice AddonChoice) (string, error) { return edited.PutAddon(a, choice, now) }},
+		"Studio":      {edited.Path(), func(a *Addon, choice AddonChoice) (string, error) { return edited.PutAddon(a, nil, choice, now) }},
 	} {
 		for _, step := range []struct {
 			picture     string
@@ -286,6 +286,65 @@ func TestPutAddonFails(t *testing.T) {
 	}
 	if all, _ := os.ReadDir(filepath.Join(game.path, addons)); len(all) != 1 || exact(game, "addons/my-hero.addon/a.txt") != "1" {
 		t.Errorf("it left %v", all)
+	}
+}
+
+// A page names the folder that a file was dropped on.
+func TestPutInFolder(t *testing.T) {
+	games, game := editing(t, map[string]string{"game.splatscript": "", "levels/den/level.splatscript": "", "levels/den/Gnome.png": "old", "odd.addon/a.txt": ""})
+	image, err := ReadImport("gnome.png", []byte(somePNG))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	for _, in := range []struct{ folder, addon, image string }{
+		{"", "my-hero.addon", "gnome.png"},
+		{"levels", "levels/my-hero.addon", "levels/gnome.png"},
+		{"levels/den", "levels/den/my-hero.addon", ""},
+	} {
+		if at, err := game.PutAddon(hero(t, "1"), &in.folder, Refuse, now); err != nil || at != in.addon {
+			t.Errorf("an addon in %q is at %q: %v", in.folder, at, err)
+		}
+		if at, err := game.PutImage(image.Image, &in.folder, Refuse, now); at != in.image || (err == nil) != (in.image != "") {
+			t.Errorf("a picture in %q is at %q: %v", in.folder, at, err)
+		}
+	}
+	// Only a file in the same folder is in its way.
+	den := "levels/den"
+	var taken Taken
+	if _, err := game.PutImage(image.Image, &den, Refuse, now); !errors.As(err, &taken) || taken != (Taken{"Gnome.png", "gnome-2.png"}) {
+		t.Errorf("one that is there gave %v", err)
+	}
+	if at, err := game.PutImage(image.Image, &den, Replace, now); err != nil || at != "levels/den/Gnome.png" {
+		t.Errorf("replace gave %q: %v", at, err)
+	}
+	if old, _ := filepath.Glob(filepath.Join(games.Path(), trash, "*", "levels", "den", "Gnome.png")); len(old) != 1 {
+		t.Errorf("the trash has %v", old)
+	}
+
+	deep := "a" + strings.Repeat("/a", mostDeep-1)
+	if err := os.MkdirAll(filepath.Join(game.Path(), filepath.FromSlash(deep)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	refuse := func(folder, has string) {
+		t.Helper()
+		if at, err := game.PutImage(image.Image, &folder, Both, now); err == nil || !strings.Contains(err.Error(), has) {
+			t.Errorf("%q gave %q, %v, and not %q", folder, at, err, has)
+		}
+	}
+	refuse("gone", "isn't there any more")
+	refuse("gone/too", "isn't there any more")
+	refuse("game.splatscript", "isn't a folder")
+	refuse("odd.addon", "can't go in")
+	refuse(deep, "can't go in")
+	for _, folder := range []string{"..", "levels/../..", "/", "levels/", ".", ".trash", `levels\den`} {
+		refuse(folder, "can't be used here")
+	}
+	outside := t.TempDir()
+	linkTo(t, outside, filepath.Join(game.Path(), "linked"))
+	refuse("linked", "is a link")
+	if left, _ := os.ReadDir(outside); len(left) != 0 {
+		t.Errorf("outside the game there is %v", left)
 	}
 }
 

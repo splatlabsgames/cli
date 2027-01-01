@@ -93,8 +93,9 @@ func readImage(name string, data []byte, kind string) (*Image, error) {
 	return &Image{name: safeName(name, "picture") + endings[kind], data: data}, nil
 }
 
-// PutImage writes a picture into the game's images, and gives its path from
-// the game's own folder. One that is replaced goes in the trash.
-func (g *Game) PutImage(i *Image, choice AddonChoice, now time.Time) (string, error) {
-	return putFile(g.root, images, i.name, "picture", i.data, choice, func(old string) error { return g.Delete(old, now) })
+// PutImage writes a picture into a folder of the game, and gives its path from
+// the game's own. Without a folder it goes in the game's images. One that is
+// replaced goes in the trash.
+func (g *Game) PutImage(i *Image, folder *string, choice AddonChoice, now time.Time) (string, error) {
+	return g.put(folder, images, i.name, "picture", i.data, choice, now)
 }

@@ -183,10 +183,13 @@ export function missing(at: Workspace, path: string): Workspace {
 const isIn = (path: string, folder: string) =>
   path === folder || path.startsWith(`${folder}/`);
 
+/** A path, once a file or folder that it is or is in has another name. */
+export const renamedPath = (path: string, from: string, to: string) =>
+  isIn(path, from) ? to + path.slice(from.length) : path;
+
 /** A file or folder has another name. */
 export function moved(at: Workspace, from: string, to: string): Workspace {
-  const now = (path: string) =>
-    isIn(path, from) ? to + path.slice(from.length) : path;
+  const now = (path: string) => renamedPath(path, from, to);
   return {
     ...at,
     tabs: at.tabs.map(now),

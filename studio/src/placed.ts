@@ -3,7 +3,10 @@
  * `my picture`, `my column`, `my row` and `my direction`. They are read and
  * rewritten as the window's settings are (settings.ts).
  */
-import { scriptWindowPlaced } from "@splatlabsgames/splat-script";
+import {
+  scriptWindowPictures,
+  scriptWindowPlaced,
+} from "@splatlabsgames/splat-script";
 
 import { familyNamed, languageFor } from "../../host/src/reading";
 import { ownerOf } from "../../host/src/vocabulary";
@@ -27,6 +30,10 @@ const settingsFor = (kind: "thing" | "hero") => {
 
 export const THING_PLACED = settingsFor("thing");
 export const HERO_PLACED = settingsFor("hero");
+
+/** Every picture that a script sets, at its top and in its rules. */
+export const picturesIn = (text: string, kind: "thing" | "hero") =>
+  scriptWindowPictures(splat.parse(text, { owner: ownerOf(kind) }));
 
 /** Where a thing is, as far as its script writes it out. */
 export type Place = Partial<PlacedValues> & {

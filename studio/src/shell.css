@@ -79,12 +79,6 @@
   flex-direction: column;
 }
 
-/* A file is held over it, and can be dropped. */
-.splat-studio-files[data-over] {
-  outline: 4px dashed var(--splat-focus);
-  outline-offset: -2px;
-}
-
 /* It shuts to the left, and its arrow says so. */
 .splat-studio-files .splat-drawer-chevron svg {
   transform: none;
@@ -104,13 +98,53 @@
   flex: none;
 }
 
-.splat-studio-tree {
+.splat-studio-tree-room {
+  position: relative;
+  display: flex;
   min-height: 80px;
   flex: 1;
   /* Room for the ring round a row. */
   margin: 0 -4px;
+}
+
+.splat-studio-tree {
+  position: relative;
+  min-width: 0;
+  flex: 1;
   padding: 0 4px;
   overflow: auto;
+}
+
+/* A file is held over it, and goes in this folder when it is dropped. */
+.splat-studio-tree[data-over],
+.splat-studio-drop {
+  outline: 3px dashed var(--splat-focus);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.splat-studio-drop {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* Over the tree and not under it: the rows would move under the pointer. */
+.splat-studio-drop-name {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--splat-paper);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  background: var(--splat-ink);
+  border-radius: 10px;
 }
 
 .splat-studio-tools {
