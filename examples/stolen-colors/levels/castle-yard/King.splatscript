@@ -7,7 +7,7 @@ when the {Hero} talks to me
   @paint = the answer to "Will you paint me?" with yes, no
   if @paint == yes
     speak with "King", "yes"
-    trigger "all the colors"
+    broadcast "all the colors"
   else
     speak with "King", "no"
   end

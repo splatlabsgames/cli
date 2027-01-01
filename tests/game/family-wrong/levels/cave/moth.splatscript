@@ -1,0 +1,6 @@
+when the {Hero} looks at me
+  parent
+  if {me} is in {Family}
+    say "A moth in a family."
+  end
+end

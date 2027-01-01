@@ -3,7 +3,11 @@
  * hero's, the window's, a level's or a thing's, and what the rest are for. It goes by
  * their names alone, so anything that can list a folder can use it.
  */
-import { cleanScriptId, scriptIdKey } from "@splatlabsgames/splat-script";
+import {
+  cleanScriptId,
+  SCRIPT_TAKEN_IDS,
+  scriptIdKey,
+} from "@splatlabsgames/splat-script";
 
 import type { Folder, Problem } from "./messages";
 import type { Kind } from "./vocabulary";
@@ -55,8 +59,19 @@ const LEVELS = "levels";
 const LEVEL = "level";
 const FAMILIES = "families";
 
-/** IDs that mean something already, in every script. */
-const TAKEN = new Set(["game", "hero", "heroes", "heros", "levels", "me"]);
+/**
+ * IDs that mean something already, in every script: the terminal's own, and
+ * the language's (`{sender}`, `{Family}` and the others).
+ */
+const TAKEN = new Set([
+  "game",
+  "hero",
+  "heroes",
+  "heros",
+  "levels",
+  "me",
+  ...SCRIPT_TAKEN_IDS,
+]);
 /** And one more in a game with a window. */
 const WINDOWED = new Set([...TAKEN, WINDOW]);
 
@@ -101,7 +116,7 @@ export function planFolder({ scripts: found, folders }: Folder): Plan {
     const id = idOf(name);
     const key = scriptIdKey(id);
     const other = taken.get(key);
-    if (reserved.has(key) || key.startsWith("trigger") || !key)
+    if (reserved.has(key) || !key)
       wrong(
         path,
         "taken-name",

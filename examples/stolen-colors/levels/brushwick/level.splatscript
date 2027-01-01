@@ -9,7 +9,7 @@ end
 
 when "mix red"
   {Game} take 10 coins from the {Hero}
-  trigger "color found" with @color = "red"
+  broadcast "color found" with @color = "red"
 end
 
 when "color found"

@@ -1,4 +1,4 @@
 when the {Hero} looks at me
   say "You bend down and smell the flower."
-  trigger "visit" with @place = "flower"
+  broadcast "visit" with @place = "flower"
 end

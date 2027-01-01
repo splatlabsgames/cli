@@ -424,22 +424,33 @@ along as a sprite.
 
 **Decided:** by a name in quotes, of two kinds.
 
-- **A local name**, like `draw "hammer"`. It means the file
-  `addons/hammer.json` in the game's folder.
+- **A local name**, like `draw "hammer"`. It means the folder `addons/hammer`
+  in the game's folder: its `addon.json`, with its pictures and sounds beside
+  it.
 - **An address**, like `draw "splatlabs.games/suZZxFQL3qe"`. It starts with a
   domain, and the rest is the addon's ID. The command fetches it from there.
 
 As Go does for its packages: a name whose first part has a dot is an address,
 and any other is local.
 
-**Decided:** `addons/hammer.json` may point at an address too. Then a script
-says `draw "hammer"`, which a kid can read and type, and the long address is
-written once. So the file has one shape with two uses: it points at files beside
-it, or at an address whose JSON points at its own files.
+**Decided:** `addons/hammer/addon.json` may point at an address too:
+`{ "addon": 1, "use": "splatlabs.games/…" }`. Then a script says
+`draw "hammer"`, which a kid can read and type, and the long address is written
+once.
 
 Every addon on Splat Labs already has an ID to use: 11 letters, digits, `_` and
 `-`. It only has to be shown, with a way to copy it. A button on the addon's
 page could hand over the whole small file.
+
+### The file format
+
+**Decided (2026-12-30):** the addon specification
+(splatscript.com/spec/addons/) says what `addon.json` holds, which files an
+addon has, and what an address becomes: `splatlabs.games/<id>` is
+`https://splatlabs.games/<id>/addon.json`, with its files beside it. Its `files`
+table (each file's size and SHA-256) and its `revision` are what the manifest
+below needs. An addon says how many of its pixels are one cell (`cell`). Music
+is Ogg with Opus in version 1.
 
 ### Which domains
 
@@ -474,7 +485,8 @@ keeps a manifest of what it has, to update addons later and not do work twice.
   in quotes, and never `{value}`. Then every name is known before the game
   starts, and nothing is downloaded in the middle of it.
 - **The manifest has** each addon's address, its revision (Splat Labs numbers
-  them already), and each file's size and hash.
+  them already), and each file's size and hash. The addon file itself gives the
+  last two (`revision`, `files`).
 - **The files go in the game's folder**, in a folder of the command's own beside
   `.save`. They aren't cleared by `--new`. The game then plays with no network,
   and goes whole to a friend. The command never rewrites a file the kid wrote.
@@ -581,15 +593,19 @@ rules belong mostly in game, level and hero scripts.
 2. **An addon that is taken down.** A game that fetched it has its own copy, and
    keeps working. That is right when its maker unpublishes it, and likely wrong
    when a moderator takes it down. The look for updates may need to answer "this
-   one is gone".
+   one is gone". **Answered by the addon specification:** 404 is "no such
+   addon" and 410 is "taken down". On 410 the command should stop using its
+   copy.
 3. **Music on a Mac.** Music is Ogg with Opus. By one report that wasn't
    confirmed, a Mac's webview plays Ogg only from about macOS 15.4. The command
    can't convert sound, so Splat Labs may need to give music in a format every
    system plays.
 4. **The 60 letters of `{text}`.** An address at Splat Labs is 27 letters. A
-   long domain with a deep path could run out.
+   long domain with a deep path could run out. An address can be 200 letters. A
+   pointer file keeps a long one out of scripts.
 5. **What others have to serve.** A short written contract: which address a name
    becomes, the JSON it answers with, the kinds and sizes of file.
+   **Answered:** chapter 2 of the addon specification.
 6. **Where the answer about a domain is kept**, and whether a grown-up can set
    it.
 7. **The words.** `draw`, the window's and the camera's settings, and the rest,
@@ -605,7 +621,9 @@ rules belong mostly in game, level and hero scripts.
    terminal's package already.
 10. **Pictures that aren't one cell.** An addon has its own size, and a boss may
     want four cells. And whether a thing can be between two cells as it moves. A
-    slanted view needs pictures taller than a cell, pinned at their feet.
+    slanted view needs pictures taller than a cell, pinned at their feet. An
+    addon's `cell` says how many of its pixels are one cell. Where a bigger
+    picture sits is still open.
 11. **Which perspectives there are, and their words.** Two are proposed: from
     the side, and top-down. What each one changes is under Perspective.
 12. **Where a level says how big it is**, if there is a camera.

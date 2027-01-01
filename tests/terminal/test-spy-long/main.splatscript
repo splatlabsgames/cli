@@ -11,7 +11,7 @@ end
 
 when testing "a patrol that never ends"
   @spy = spy on when "patrol"
-  trigger @spy
+  do @spy
   test "it was stopped" if not @spy.happy
   test "after its 10 seconds" if @spy.error == "Timed out"
 end
@@ -19,14 +19,14 @@ end
 when testing "a nap longer than a test"
   @spy = spy on when "nap"
   @spy.timeout = 20
-  trigger @spy
+  do @spy
   test "it got done" if @spy.happy
 end
 
 when testing "a test that dawdles after its spy"
   @spy = spy on when "nap"
   @spy.timeout = 20
-  trigger @spy
+  do @spy
   test "the nap got done" if @spy.happy
   repeat forever
     wait 1 second

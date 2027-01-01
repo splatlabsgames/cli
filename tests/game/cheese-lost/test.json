@@ -134,13 +134,16 @@
       "text": "You hit the Rat King. Health left: 4 of 7."
     },
     {
-      "text": "He slips on the cheese."
+      "text": "The Rat King hits you. Your health: 2 of 6."
+    },
+    {
+      "text": "<red>You feel weak.</red>"
     },
     {
       "text": ""
     },
     {
-      "text": "Health: 4 of 6   Coins: 3"
+      "text": "Health: 2 of 6   Coins: 3"
     },
     {
       "text": "1. Look at the lamp"
@@ -164,10 +167,7 @@
       "text": "You hit the Rat King. Health left: 3 of 7."
     },
     {
-      "text": "The Rat King hits you. Your health: 2 of 6."
-    },
-    {
-      "text": "<red>You feel weak.</red>"
+      "text": "He slips on the cheese."
     },
     {
       "text": ""

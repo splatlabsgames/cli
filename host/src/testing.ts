@@ -54,7 +54,7 @@ export const WHY = {
   asked: "It asked a question, and nobody answers in a test.",
   long: `It was still going after ${TEST_SECONDS} seconds, so it was stopped.`,
   cut: "Another rule started before it was done, and took over from it.",
-  /** It was put by, for a rule it had started with a trigger or a spy. */
+  /** It was put by, for a rule it had started with a broadcast or a spy. */
   waiting:
     "Another rule started while it waited for a rule it had started, and took over from both.",
   over: "The game was over before it was done.",

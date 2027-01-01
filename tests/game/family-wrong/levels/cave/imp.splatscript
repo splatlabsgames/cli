@@ -1,0 +1,12 @@
+my family = {goblins}
+
+when the {Hero} looks at me
+  parent
+  parent dance
+  parent when the {Hero} talks to me
+  do when I start
+  repeat for @one in {Family}
+    say "@one"
+  end
+  @mine = {Family}
+end

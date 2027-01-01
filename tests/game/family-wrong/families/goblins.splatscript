@@ -2,5 +2,5 @@ my family = {goblins}
 my health = 2
 
 when I get hurt
-  trigger my family
+  parent
 end

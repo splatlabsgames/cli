@@ -162,6 +162,11 @@ when the {Hero} looks at me
 end
 ```
 
+Every rule has a sender. One that the game starts by itself, like `when I start` or
+`when the {Hero} talks to me`, is sent by the game: `{sender}` is the `{Game}` in it,
+and `sender name` is the game's name. In a script that is run alone, `sender name` is
+"The game", and `{sender}` points at nothing.
+
 ### Families
 
 A family is a script that many things share. It goes in the `families` folder, and its
@@ -189,7 +194,7 @@ my family = {goblins}
 The family's settings, rules, functions and `my @variables` are then the thing's own, and
 each thing in it has its own copy of the variables. What the thing's own script says
 wins: its own `my health`, a rule for the same event, a function with the same name. In
-such a rule, `trigger my family` runs the family's rule too.
+such a rule, `parent` runs the family's rule too.
 
 ```splatscript
 my family = {goblins}
@@ -197,10 +202,31 @@ my name = "the Chief"
 my health = 5
 
 when the {Hero} talks to me
-  trigger my family
+  parent
   say "I am the chief."
 end
 ```
+
+`parent` with a rule's first line runs another of the family's rules, and with a
+function's name it runs the family's own, where the thing has one with that name too:
+
+```splatscript
+when the {Hero} talks to me
+  parent when I get hurt
+  parent cheer
+end
+```
+
+A thing names its own family as `{Family}`, after `is in`, and the others in it as
+`{Siblings}`:
+
+```splatscript
+if {grunt} is in {Family}
+repeat for @other in {Siblings}
+```
+
+These are for a thing in a level. In the game's script, the hero's or a level's, and in
+a script that is run alone, they are errors.
 
 Any script can use the family's ID for all of its things in the level being played:
 
@@ -440,13 +466,13 @@ maths.splatscript
 - **A check in another rule, or in a function, counts when the test gets there.** One
   that it never got to is listed as `skipped`, and fails nothing.
 - **The script doesn't start.** `when I start` doesn't run in a test. After that the
-  script works as it always does: a test can call its functions, send a trigger, wait.
+  script works as it always does: a test can call its functions, broadcast a message, wait.
 - **No clock.** `wait 2 seconds` takes no time to watch. A test is over when nothing is
   going on any more. One still going after 10 seconds of its own time is stopped, and
   has failed.
 - **One rule at a time, as always.** A timer or a `when` rule that starts while the
   test is going takes over from it. Then the test has failed, and says so. A rule for a
-  trigger doesn't: the test goes on when it is done. One that starts while the test
+  message doesn't: the test goes on when it is done. One that starts while the test
   waits for that rule takes over from both, and the test says that too.
 - **Nobody answers.** A test that asks a question has failed. A rule or function that
   asks is tested with [a spy](#a-spy-on-a-rule), which answers for the player.
@@ -602,7 +628,7 @@ end
 ### A spy on a rule
 
 A test can start one of the script's other rules, and ask how it went. `spy on`, with
-the rule's first line after it, makes the spy. `trigger` starts the rule:
+the rule's first line after it, makes the spy. `do` starts the rule:
 
 ```splatscript
 my @coins = 0
@@ -614,7 +640,7 @@ end
 
 when testing "the start fills the purse"
   @spy = spy on when I start
-  trigger @spy
+  do @spy
   test if @spy.happy
   test if the number of @spy.tests == 1
   test if @coins == 10
@@ -641,9 +667,9 @@ purse.splatscript
   while the rule that is spied on does.
 - **Another rule can still take over.** One that starts while the test waits takes over
   from the rule that is spied on and from the test. The test has failed, and says so.
-- **`trigger @spy with 3` gives the rule values,** when it is a `when "alarm"`. It gets
-  them as what a trigger brought: `trigger 1st value`, or `trigger @count` for one
-  given by name, `trigger @spy with @count = 3`.
+- **`do @spy with 3` gives the rule values.** It gets them as what a message brought:
+  `message 1st value`, or `message @count` for one given by name,
+  `do @spy with @count = 3`.
 - **Only in the five rules for testing.** Anywhere else a spy is an error, which
   `splat check` shows.
 
@@ -662,7 +688,7 @@ end
 when testing "the start asks for a name and a drink"
   @spy = spy on when I start
   @spy.answers = ["Sean", "coffee"]
-  trigger @spy
+  do @spy
   test if @spy.happy
   test if @drink == "coffee"
   test if @spy.asked.2 == "Tea or coffee, Sean?"
@@ -686,12 +712,12 @@ drinks.splatscript
 - **With no answer left the rule is stopped,** and `@spy.error` is `"No answer"`. An
   answer that can't be taken stops it too: `"Wrong answer"`.
 - **They are also for the functions the rule uses,** and for a rule it sets off with a
-  trigger.
+  broadcast.
 - **A question the test asks itself still fails the test.** Only a spy answers.
 
 ### A spy on a function
 
-`spy on` with a function's name makes a spy on that function. `trigger` starts it with
+`spy on` with a function's name makes a spy on that function. `do` starts it with
 the values after `with`, and the spy has what it gave back in `gave`:
 
 ```splatscript
@@ -706,14 +732,14 @@ end
 
 when testing "double doubles"
   @spy = spy on double
-  trigger @spy with 4
+  do @spy with 4
   test if @spy.gave == 8
 end
 
 when testing "ask for a name gives the name back"
   @spy = spy on ask for a name
   @spy.answers = ["Sean"]
-  trigger @spy
+  do @spy
   test if @spy.gave == "Sean"
 end
 ```
@@ -726,14 +752,14 @@ functions.splatscript
 2 tests: 2 passed
 ```
 
-- **The name is the function's alone.** Its values come with `trigger`, in order or by
-  name: `trigger @spy with @count = 4`.
+- **The name is the function's alone.** Its values come with `do`, in order or by
+  name: `do @spy with @count = 4`.
 - **Such a spy has the function's name in `@spy.learned`,** where a spy on a rule has
   `@spy.rule`.
 - **It runs as a rule that is spied on does:** for real, with the same `timeout`,
   `happy`, `error`, `tests`, `answers` and `asked`.
 - **Values the function doesn't take start nothing.** Then `@spy.error` is
-  `"Wrong values"`. So it is for values given to a rule that no trigger starts.
+  `"Wrong values"`.
 
 `splat test` ends with code 1 when a test failed, or one of the rules around them, and
 0 when all passed or there are none.

@@ -10,6 +10,6 @@ end
 when testing "the alarm rings"
   @spy = spy on when "alarm"
   test "before it spies" if 1 == 1
-  trigger @spy
+  do @spy
   test "after it spies" if @spy.happy
 end

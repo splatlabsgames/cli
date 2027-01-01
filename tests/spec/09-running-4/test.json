@@ -1,0 +1,23 @@
+{
+  "about": "An example on 09-running",
+  "seconds": 2,
+  "prints": [
+    {
+      "text": "working"
+    },
+    {
+      "text": "ding"
+    },
+    {
+      "seconds": 0.3,
+      "text": "dong"
+    },
+    {
+      "seconds": 0.3,
+      "text": "back to work"
+    }
+  ],
+  "over": {
+    "code": 0
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "about": "A spy gives its values to a function or to a trigger's rule, and starts nothing with values that can't be given",
+  "about": "A spy gives its values to a function or to a rule, and starts nothing with values that can't be given",
   "seconds": 3,
   "test": true,
   "tested": [
@@ -7,28 +7,28 @@
       "tests": [
         {
           "script": "main",
-          "name": "a trigger's rule gets the spy's values as what a trigger brought",
-          "line": 14,
+          "name": "a rule gets the spy's values as what a message brought",
+          "line": 15,
           "passed": true,
           "checks": [
             {
               "text": "the first by its place",
-              "line": 17,
-              "is": "passed"
-            },
-            {
-              "text": "which has no name",
               "line": 18,
               "is": "passed"
             },
             {
+              "text": "which has no name",
+              "line": 19,
+              "is": "passed"
+            },
+            {
               "text": "by its place still",
-              "line": 20,
+              "line": 21,
               "is": "passed"
             },
             {
               "text": "and by its name",
-              "line": 21,
+              "line": 22,
               "is": "passed"
             }
           ]
@@ -36,32 +36,40 @@
         {
           "script": "main",
           "name": "values that can't be given start nothing",
-          "line": 24,
+          "line": 25,
           "passed": true,
           "checks": [
             {
               "text": "too many for double",
-              "line": 27,
+              "line": 28,
               "is": "passed"
             },
             {
               "text": "too few for double",
-              "line": 29,
+              "line": 30,
               "is": "passed"
             },
             {
               "text": "a name double doesn't have",
-              "line": 31,
+              "line": 32,
+              "is": "passed"
+            }
+          ]
+        },
+        {
+          "script": "main",
+          "name": "a rule the game starts gets them too",
+          "line": 35,
+          "passed": true,
+          "checks": [
+            {
+              "text": "it was started",
+              "line": 38,
               "is": "passed"
             },
             {
-              "text": "a rule that no trigger starts",
-              "line": 34,
-              "is": "passed"
-            },
-            {
-              "text": "which didn't start",
-              "line": 35,
+              "text": "with the value",
+              "line": 39,
               "is": "passed"
             }
           ]

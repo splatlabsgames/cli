@@ -26,6 +26,6 @@ when the game starts
 end
 
 when "color found"
-  add trigger @color to @colors
-  say "Colors found: @colors", trigger @color
+  add message @color to @colors
+  say "Colors found: @colors", message @color
 end

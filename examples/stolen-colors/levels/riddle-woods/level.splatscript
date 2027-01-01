@@ -13,7 +13,7 @@ end
 when "visit"
   if "green" is not in @colors
     @length = the number of @order
-    if trigger @place == item @next of @order
+    if message @place == item @next of @order
       @next = @next + 1
       say "A chime rings somewhere in the trees."
     else
@@ -21,7 +21,7 @@ when "visit"
       say "Wrong order. Start again!"
     end
     if @next > @length
-      trigger "color found" with @color = "green"
+      broadcast "color found" with @color = "green"
     end
   end
 end

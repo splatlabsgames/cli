@@ -3,34 +3,38 @@ learn to double with @count
 end
 
 when "order"
-  @count = trigger 1st value
-  @what = trigger @what
+  @count = message 1st value
+  @what = message @what
 end
 
 when I start
   @started = yes
+  @first = message 1st value
 end
 
-when testing "a trigger's rule gets the spy's values as what a trigger brought"
+when testing "a rule gets the spy's values as what a message brought"
   @spy = spy on when "order"
-  trigger @spy with 3, "buns"
+  do @spy with 3, "buns"
   test "the first by its place" if @count == 3
   test "which has no name" if @what == nothing
-  trigger @spy with @count = 2, @what = "pies"
+  do @spy with @count = 2, @what = "pies"
   test "by its place still" if @count == 2
   test "and by its name" if @what == "pies"
 end
 
 when testing "values that can't be given start nothing"
   @spy = spy on double
-  trigger @spy with 1, 2
+  do @spy with 1, 2
   test "too many for double" if @spy.error == "Wrong values"
-  trigger @spy
+  do @spy
   test "too few for double" if @spy.error == "Wrong values"
-  trigger @spy with @number = 3
+  do @spy with @number = 3
   test "a name double doesn't have" if @spy.error == "Wrong values"
+end
+
+when testing "a rule the game starts gets them too"
   @start = spy on when I start
-  trigger @start with 1
-  test "a rule that no trigger starts" if @start.error == "Wrong values"
-  test "which didn't start" if @started != yes
+  do @start with 1
+  test "it was started" if @started == yes
+  test "with the value" if @first == 1
 end

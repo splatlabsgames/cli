@@ -1,5 +1,5 @@
 when the {Hero} looks at me
   {Game} give 2 coins to the {Hero}
-  trigger "coins found"
+  broadcast "coins found"
   hide me
 end

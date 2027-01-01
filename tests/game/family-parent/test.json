@@ -1,0 +1,130 @@
+{
+  "about": "A thing runs its family's rules and functions with parent, names its {Family} and {Siblings}, and starts a rule of its own with do",
+  "seconds": 60,
+  "answers": ["talk to the chief", "look at the bat", "q"],
+  "prints": [
+    {
+      "text": "The bat wakes, sent by Game."
+    },
+    {
+      "text": "<green>A goblin wakes, sent by Game.</green>"
+    },
+    {
+      "text": "<green>The Chief wakes too.</green>"
+    },
+    {
+      "text": "<green>A goblin wakes, sent by Game.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "<green>Grr.</green>"
+    },
+    {
+      "text": "<green>Goblins never forget.</green>"
+    },
+    {
+      "text": "<green>Hooray for revenge!</green>"
+    },
+    {
+      "text": "<green>Hooray for goblins!</green>"
+    },
+    {
+      "text": "<green>The Chief cheers for chiefs.</green>"
+    },
+    {
+      "text": "<green>The grunt is family.</green>"
+    },
+    {
+      "text": "<green>A sibling: grunt</green>"
+    },
+    {
+      "text": "<green>A goblin wakes, sent by the Chief.</green>"
+    },
+    {
+      "text": "<green>The Chief wakes too.</green>"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "No family for a bat."
+    },
+    {
+      "text": "The bat wakes, sent by bat."
+    },
+    {
+      "text": ""
+    },
+    {
+      "text": "Health: 10 of 10"
+    },
+    {
+      "text": "1. Look at the bat"
+    },
+    {
+      "text": "2. Talk to <green>the Chief</green>"
+    },
+    {
+      "text": "3. Attack <green>the Chief</green>"
+    },
+    {
+      "text": "4. Talk to <green>the grunt</green>"
+    },
+    {
+      "text": "5. Attack <green>the grunt</green>"
+    },
+    {
+      "text": "q. Stop playing"
+    }
+  ]
+}

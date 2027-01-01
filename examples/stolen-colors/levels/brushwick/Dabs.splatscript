@@ -6,7 +6,7 @@ when the {Hero} talks to me
     speak with "Dabs", "done"
   else if the {Hero} has at least 10 coins
     speak with "Dabs", "sold"
-    trigger "mix red"
+    broadcast "mix red"
   else
     speak with "Dabs", "poor"
   end

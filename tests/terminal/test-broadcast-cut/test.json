@@ -1,5 +1,5 @@
 {
-  "about": "A rule that takes over from a rule a test triggered takes over from the test too, and the test says so",
+  "about": "A rule that takes over from a rule a test started with a broadcast takes over from the test too, and the test says so",
   "seconds": 3,
   "test": true,
   "tested": [
@@ -12,12 +12,12 @@
           "passed": false,
           "checks": [
             {
-              "text": "before the trigger",
+              "text": "before the broadcast",
               "line": 11,
               "is": "passed"
             },
             {
-              "text": "after the trigger",
+              "text": "after the broadcast",
               "line": 13,
               "is": "unchecked"
             }

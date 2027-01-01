@@ -3,9 +3,9 @@
   "seconds": 10,
   "test": true,
   "problems": [
-    "levels/den/grok:3 tip when.no-trigger",
+    "levels/den/grok:3 tip when.no-broadcast",
     "levels/den/grok:4 warning terminal/never-ends",
-    "families/goblins:3 tip when.no-trigger"
+    "families/goblins:3 tip when.no-broadcast"
   ],
   "tested": [
     {

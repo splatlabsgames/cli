@@ -13,5 +13,5 @@ learn to give a medal with @who
   write the json of @scores to "scores.json"
   @wins = @scores.@who
   say "Wins against me so far: @wins"
-  trigger "medal"
+  broadcast "medal"
 end

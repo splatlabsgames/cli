@@ -1,6 +1,6 @@
 {
   "name": "splatscript-cli",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "The splat command: runs games written in Splat Script in a terminal.",
   "license": "MIT",
@@ -37,7 +37,7 @@
     "@fortawesome/react-fontawesome": "3.5.0",
     "@lezer/highlight": "1.2.5",
     "@splatlabsgames/codemirror-lang-splat-script": "0.1.0",
-    "@splatlabsgames/splat-script": "0.15.0",
+    "@splatlabsgames/splat-script": "0.16.0",
     "@splatlabsgames/ui": "0.1.4",
     "@types/node": "^22",
     "@types/react": "19.3.4",

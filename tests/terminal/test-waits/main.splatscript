@@ -6,6 +6,6 @@ end
 when testing
   @rang = no
   wait 2 seconds
-  trigger "alarm"
-  test "goes on after a trigger" if @rang
+  broadcast "alarm"
+  test "goes on after a broadcast" if @rang
 end
