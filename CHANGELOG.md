@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.12.1 (2027-01-01)
+
 - New: `@splatscript/web-player`, an npm package that plays a game on a web page,
   a text game or one with a window. It is a React component (`GamePlayer`), and one
   file for a page with no build (`playGame`). The game runs in a worker, with
