@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.14.0 (2027-01-02)
+
 - A question whose answer is one of a list can be answered with a press. A game's menu
   and `the answer to "…" with …` now show each answer as a button, over the box for
   typing, in Splat Studio's play window and in `@splatscript/web-player`. On a phone
