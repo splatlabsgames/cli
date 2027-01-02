@@ -58,15 +58,16 @@ import "@splatscript/web-player/styles.css";
 </div>;
 ```
 
-| Property    | What it is                                                                      |
-| ----------- | ------------------------------------------------------------------------------- |
-| `src`       | The address of the game's file                                                  |
-| `file`      | Or what is in the file, as a `Uint8Array`. Keep it the same one between renders |
-| `saved`     | What the game wrote before, by name. It is read when a game starts              |
-| `onSaved`   | The game wrote something: all it has written so far. Keep it where you like     |
-| `onPlaying` | `true` when a game starts, `false` when it is over                              |
-| `onProblem` | The file isn't a game that can be read. The sentences are shown too             |
-| `workerUrl` | See "The worker"                                                                |
+| Property    | What it is                                                                       |
+| ----------- | -------------------------------------------------------------------------------- |
+| `src`       | The address of the game's file                                                   |
+| `file`      | Or what is in the file, as a `Uint8Array`. Keep it the same one between renders  |
+| `saved`     | What the game wrote before, by name. It is read when a game starts               |
+| `onSaved`   | The game wrote something: all it has written so far. Keep it where you like      |
+| `onPlaying` | `true` when a game starts, `false` when it is over                               |
+| `onEnd`     | A game came to its end, with how: `ended` (won, lost or played out) or `stopped` |
+| `onProblem` | The file isn't a game that can be read. The sentences are shown too              |
+| `workerUrl` | See "The worker"                                                                 |
 
 Another game is another player: give `GamePlayer` a `key` that changes with
 the game.

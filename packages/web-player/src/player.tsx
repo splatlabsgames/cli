@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   readGameFile,
+  type EndEvent,
   type GameEvent,
   type GameRead,
   type Mode,
@@ -29,6 +30,12 @@ export type GamePlayerProps = {
   onSaved?(saved: Saved): void;
   /** True when a game starts, and false when it is over. */
   onPlaying?(isPlaying: boolean): void;
+  /**
+   * A game came to its end, with how: `ended` when it was won, lost or played
+   * out, `stopped` when the player stopped it. A game that is taken off the
+   * page has no end.
+   */
+  onEnd?(end: EndEvent): void;
   /** The file isn't a game that can be read. The sentences are shown too. */
   onProblem?(problems: string[]): void;
   /** See `browserGame`. */
@@ -141,7 +148,10 @@ export function GamePlayer(props: GamePlayerProps) {
         for (const event of events) {
           if (event.is === "frame") frame = event.frame;
           if (event.is === "start") told(true);
-          if (event.is === "end") told(false);
+          if (event.is === "end") {
+            told(false);
+            given.current.onEnd?.(event);
+          }
         }
         playing = after(playing, events.filter(isForPlayer));
         show();

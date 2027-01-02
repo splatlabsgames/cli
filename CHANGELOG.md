@@ -12,6 +12,9 @@ with `0.`, any release may change how it works.
   `--replace` writes over one that is there without asking. The README has the rest.
 - Splat Studio has an **Export** button in its header, after Import, which does the
   same with the system's dialog for saving. A game's errors show in the Terminal.
+- `@splatscript/web-player`: `GamePlayer` takes `onEnd`, which says how a game came
+  to its end: `ended` when it was won, lost or played out, `stopped` when the player
+  stopped it.
 - `@splatscript/game-core`: `readGameFile` finds the folders around a folder with
   nothing in it, when no file is in them either.
 
