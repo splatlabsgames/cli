@@ -1,6 +1,6 @@
 {
   "name": "@splatscript/game-core",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Reads and runs a game written in Splat Script, a text game or one with a window, and says what to show. It is what the splat command plays games with.",
   "keywords": [
     "splat-script",

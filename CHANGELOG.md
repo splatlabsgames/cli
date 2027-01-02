@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.15.0 (2027-01-02)
+
 - **`@splatscript/game-core` uses the language by its new name, `@splatscript/language`.**
   It was `@splatlabsgames/splat-script`, which gets no more versions. An app that has
   the language beside the core should install `@splatscript/language` and change its

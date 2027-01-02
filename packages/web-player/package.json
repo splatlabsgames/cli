@@ -1,6 +1,6 @@
 {
   "name": "@splatscript/web-player",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Plays a game written in Splat Script on a web page: a text game, or one with a window. A React component, and one file for a page with no build.",
   "keywords": [
     "splat-script",
