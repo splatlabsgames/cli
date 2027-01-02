@@ -35,7 +35,7 @@ import {
 } from "@splatlabsgames/splat-script";
 import { Button, PickList, TextBox } from "@splatlabsgames/ui";
 
-import { pictureLook, type Look } from "../../packages/game-core/src/drawn";
+import { pictureLook, type Look } from "@splatscript/game-core/src/drawn";
 import {
   IMAGE_WIDTH,
   isImageFile,
@@ -47,21 +47,17 @@ import {
   type Cell,
   type LevelImage,
   type LevelMap,
-} from "../../packages/game-core/src/level";
-import type { Picture, Shown } from "../../packages/game-core/src/messages";
+} from "@splatscript/game-core/src/level";
+import type { Picture, Shown } from "@splatscript/game-core/src/messages";
 import {
   folderOf,
   gameFiles,
   isAddonFile,
   pathFrom,
   pictureFile,
-} from "../../packages/game-core/src/picture-path";
-import { cellsOf, saidOf } from "../../packages/game-core/src/places";
-import {
-  drawWindow,
-  ownSize,
-  type Grid,
-} from "../../packages/web-player/src/draw";
+} from "@splatscript/game-core/src/picture-path";
+import { cellsOf, saidOf } from "@splatscript/game-core/src/places";
+import { drawWindow, ownSize, type Grid } from "@splatscript/web-player/draw";
 import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";
 import { SideHandle, type Side } from "./handle";

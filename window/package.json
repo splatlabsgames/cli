@@ -1,0 +1,11 @@
+{
+  "name": "@splatscript/window-page",
+  "private": true,
+  "description": "The page of a game's window, which the splat program carries.",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@splatscript/game-core": "workspace:*",
+    "@splatscript/web-player": "workspace:*"
+  }
+}

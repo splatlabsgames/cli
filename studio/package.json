@@ -1,0 +1,27 @@
+{
+  "name": "@splatscript/studio-page",
+  "private": true,
+  "description": "Splat Studio's pages, which the splat-studio program carries.",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@fortawesome/fontawesome-svg-core": "7.3.1",
+    "@fortawesome/free-solid-svg-icons": "7.3.1",
+    "@fortawesome/react-fontawesome": "3.5.0",
+    "@lezer/highlight": "1.2.5",
+    "@splatlabsgames/addons-viewer": "0.1.1",
+    "@splatlabsgames/codemirror-lang-splat-script": "0.1.0",
+    "@splatlabsgames/splat-script": "0.16.1",
+    "@splatlabsgames/ui": "0.1.4",
+    "@splatscript/game-core": "workspace:*",
+    "@splatscript/web-player": "workspace:*",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}

@@ -5,8 +5,8 @@ import {
   type ScriptWindowSettings,
 } from "@splatlabsgames/splat-script";
 
-import { languageFor } from "../../packages/game-core/src/reading";
-import { ownerOf } from "../../packages/game-core/src/vocabulary";
+import { languageFor } from "@splatscript/game-core/src/reading";
+import { ownerOf } from "@splatscript/game-core/src/vocabulary";
 import { settingsOf } from "./settings";
 
 export type WindowValues = ScriptWindowLayout & ScriptWindowSettings;

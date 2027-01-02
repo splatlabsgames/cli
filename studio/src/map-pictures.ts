@@ -13,7 +13,7 @@ import {
   pathFrom,
   pictureFile,
   type GameFiles,
-} from "../../packages/game-core/src/picture-path";
+} from "@splatscript/game-core/src/picture-path";
 import { ENDING } from "./game-tree";
 import type { Place } from "./placed";
 

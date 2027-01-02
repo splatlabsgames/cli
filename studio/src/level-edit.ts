@@ -14,8 +14,8 @@ import {
   type Cell,
   type LevelImage,
   type LevelMap,
-} from "../../packages/game-core/src/level";
-import { nameOf } from "../../packages/game-core/src/picture-path";
+} from "@splatscript/game-core/src/level";
+import { nameOf } from "@splatscript/game-core/src/picture-path";
 
 /** What is on the ground, or what is on top of that. */
 export type Layer = "ground" | "top";

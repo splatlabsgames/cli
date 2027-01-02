@@ -10,9 +10,9 @@ import {
   after,
   NOTHING,
   type PlayEvent,
-} from "../../packages/web-player/src/playing";
-import "../../packages/web-player/src/styles.css";
-import { GameView, Question } from "../../packages/web-player/src/view";
+} from "@splatscript/web-player/src/playing";
+import "@splatscript/web-player/styles.css";
+import { GameView, Question } from "@splatscript/web-player/src/view";
 import { playBackend, type PlayBoot, type StudioEvent } from "./backend";
 import { keepPage, refuseFiles } from "./drops";
 import "./page.css";

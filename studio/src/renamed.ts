@@ -12,9 +12,9 @@ import {
   scriptWords,
 } from "@splatlabsgames/splat-script";
 
-import { addonLook } from "../../packages/game-core/src/drawn";
-import type { Plan } from "../../packages/game-core/src/folder";
-import { levelText, readLevel } from "../../packages/game-core/src/level";
+import { addonLook } from "@splatscript/game-core/src/drawn";
+import type { Plan } from "@splatscript/game-core/src/folder";
+import { levelText, readLevel } from "@splatscript/game-core/src/level";
 import {
   folderOf,
   gameFiles,
@@ -24,7 +24,7 @@ import {
   pathFrom,
   pictureFile,
   type GameFiles,
-} from "../../packages/game-core/src/picture-path";
+} from "@splatscript/game-core/src/picture-path";
 import type { Entry } from "./backend";
 import {
   addonsIn,

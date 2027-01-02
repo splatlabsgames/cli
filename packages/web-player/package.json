@@ -30,6 +30,11 @@
     "./draw": "./src/draw.ts",
     "./standalone": "./src/standalone.tsx",
     "./styles.css": "./src/styles.css",
+    "./src/long": "./src/long.ts",
+    "./src/long-list": "./src/long-list.tsx",
+    "./src/playing": "./src/playing.ts",
+    "./src/view": "./src/view.tsx",
+    "./src/words": "./src/words.tsx",
     "./package.json": "./package.json"
   },
   "files": [

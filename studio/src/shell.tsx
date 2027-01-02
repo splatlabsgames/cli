@@ -26,17 +26,17 @@ import {
 import { isScriptWindowIcon, scriptIdKey } from "@splatlabsgames/splat-script";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
-import { addonLook } from "../../packages/game-core/src/drawn";
+import { addonLook } from "@splatscript/game-core/src/drawn";
 import {
   emptyLevel,
   levelText,
   readLevel,
   type Cell,
-} from "../../packages/game-core/src/level";
-import type { Picture } from "../../packages/game-core/src/messages";
-import { folderOf } from "../../packages/game-core/src/picture-path";
-import { cellsOf, saidOf } from "../../packages/game-core/src/places";
-import { USUAL_MODE } from "../../packages/game-core/src/reading";
+} from "@splatscript/game-core/src/level";
+import type { Picture } from "@splatscript/game-core/src/messages";
+import { folderOf } from "@splatscript/game-core/src/picture-path";
+import { cellsOf, saidOf } from "@splatscript/game-core/src/places";
+import { USUAL_MODE } from "@splatscript/game-core/src/reading";
 import { AboutDialog } from "./about-dialog";
 import { ImportDialog } from "./import-dialog";
 import { AddonView } from "./addon-view";

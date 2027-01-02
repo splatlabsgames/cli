@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { Button } from "@splatlabsgames/ui";
 
-import { LongList } from "../../packages/web-player/src/long-list";
-import { Words } from "../../packages/web-player/src/words";
+import { LongList } from "@splatscript/web-player/src/long-list";
+import { Words } from "@splatscript/web-player/src/words";
 import type { Check, Tested } from "./backend";
 import { Link, ProblemRow, type LinkTo } from "./problem-row";
 import { placeOf, type Entry, type Terminal } from "./terminal";

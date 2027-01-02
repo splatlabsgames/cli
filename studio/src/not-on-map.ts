@@ -3,7 +3,7 @@
  * kid. Every other one is in a cell (packages/game-core/src/places.ts). There is nothing of
  * a page in here.
  */
-import type { Cell, LevelMap } from "../../packages/game-core/src/level";
+import type { Cell, LevelMap } from "@splatscript/game-core/src/level";
 import type { Place } from "./placed";
 
 /** "ant", "ant and bee", "ant, bee and cat". */

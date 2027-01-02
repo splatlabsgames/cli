@@ -126,6 +126,17 @@ SPLAT_STUDIO_GAMES=/tmp/games SPLAT_STUDIO_CONFIG=/tmp/config pnpm studio
 `pnpm studio:release` makes it for all six systems, in `dist/studio/`. Try a change to
 `internal/window` or `internal/studio` on each of them: the tests open no window.
 
+### The two pages
+
+[`studio`](studio) and [`window`](window) are packages of the workspace too, and are
+never published. Each names what its page is made of in its own `package.json`; the
+tools that build and check everything are in the root's.
+
+They read the core and the web player from their source, and reach the files that
+npm doesn't get as `@splatscript/game-core/src/…` and `@splatscript/web-player/src/…`.
+Those paths are in each package's `exports` and not in its `publishConfig.exports`,
+which is what is published.
+
 ## Good to know
 
 - **The language isn't here.** What a script means, and the words of its

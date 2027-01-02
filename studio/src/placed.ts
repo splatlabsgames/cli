@@ -8,8 +8,8 @@ import {
   scriptWindowPlaced,
 } from "@splatlabsgames/splat-script";
 
-import { familyNamed, languageFor } from "../../packages/game-core/src/reading";
-import { ownerOf } from "../../packages/game-core/src/vocabulary";
+import { familyNamed, languageFor } from "@splatscript/game-core/src/reading";
+import { ownerOf } from "@splatscript/game-core/src/vocabulary";
 import { settingsOf } from "./settings";
 
 export type PlacedValues = {

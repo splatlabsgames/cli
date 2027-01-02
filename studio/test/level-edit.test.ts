@@ -9,9 +9,9 @@ import {
   readLevel,
   type Cell,
   type LevelImage,
-} from "../../packages/game-core/src/level";
-import { languageFor } from "../../packages/game-core/src/reading";
-import { ownerOf } from "../../packages/game-core/src/vocabulary";
+} from "@splatscript/game-core/src/level";
+import { languageFor } from "@splatscript/game-core/src/reading";
+import { ownerOf } from "@splatscript/game-core/src/vocabulary";
 import {
   cellAt,
   cornerOf,

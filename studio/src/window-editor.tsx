@@ -19,8 +19,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { PickList, Says, TextBox } from "@splatlabsgames/ui";
 
-import { opensAt, USUAL_MODE } from "../../packages/game-core/src/reading";
-import { drawWindow } from "../../packages/web-player/src/draw";
+import { opensAt, USUAL_MODE } from "@splatscript/game-core/src/reading";
+import { drawWindow } from "@splatscript/web-player/draw";
 import { pictureAt } from "./backend";
 import { Box, useBoxes } from "./box";
 import { SideHandle, type Side } from "./handle";
