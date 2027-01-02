@@ -21,6 +21,10 @@ it: their own pictures and sounds.
 The `splat` command won't play Splat Labs games. A game made for the command is
 its own thing, so the window doesn't have to draw the way Splat Labs does.
 
+The other way round works: Splat Labs plays the command's games. `splat export`
+makes one file of a game, and a kid imports that file in their Lab on Splat Labs
+to play the game online, on a page they can share.
+
 Every script here is an example. What the words are, and what they mean, belongs
 in [splat-script](https://github.com/splatlabsgames/splat-script), as for the
 rest of the language.
