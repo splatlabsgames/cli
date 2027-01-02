@@ -32,7 +32,7 @@ import {
 import {
   SCRIPT_WINDOW_DIRECTIONS,
   type ScriptWindowDirection,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 import { Button, PickList, TextBox } from "@splatlabsgames/ui";
 
 import { pictureLook, type Look } from "@splatscript/game-core/src/drawn";

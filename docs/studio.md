@@ -1273,7 +1273,7 @@ script three folders deep shows `splat`'s own problem for it.
 ### Step 8: Colors in the editor
 
 **Built**, with a package of its own:
-[`@splatlabsgames/codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script)
+[`@splatscript/codemirror`](https://github.com/splatlabsgames/splatscript-codemirror)
 is Splat Script for CodeMirror 6, in its own repo and on npm. It asks the language's
 own `roles` what each word is, and brings the indents too.
 

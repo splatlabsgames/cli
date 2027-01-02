@@ -11,7 +11,7 @@
  * nothing in here but names: whoever lists the game's files gives them.
  */
 
-import { scriptWords } from "@splatlabsgames/splat-script";
+import { scriptWords } from "@splatscript/language";
 
 /**
  * What a picture's file ends with. A name alone can leave it out, and then

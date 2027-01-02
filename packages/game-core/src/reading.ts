@@ -28,7 +28,7 @@ import {
   scriptWindowOpening,
   variableOfScriptId,
   type SplatScript,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import {
   type Family,

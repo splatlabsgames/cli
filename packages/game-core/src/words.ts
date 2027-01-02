@@ -10,14 +10,14 @@ import {
   scriptValueText,
   type ScriptWindowSettings,
   type SplatScript,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 import {
   createScriptPlayer,
   type ScriptLastingStep,
   type ScriptPlayer,
   type ScriptPlayerOptions,
   type ScriptTurn,
-} from "@splatlabsgames/splat-script/player";
+} from "@splatscript/language/player";
 
 import { type Color, colorIn, cried, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 
-import { scriptWords } from "@splatlabsgames/splat-script";
+import { scriptWords } from "@splatscript/language";
 
 import { membersOf, planFolder } from "@splatscript/game-core/src/folder";
 import { isError, readFolder } from "@splatscript/game-core/src/reading";

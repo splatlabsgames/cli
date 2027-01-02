@@ -15,7 +15,7 @@ import {
   type BlockLine,
   type ScriptOwner,
   type SplatScript,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 /** What a script says of one setting. `line` counts from 1. */
 export type Setting<Value> = { line: number } & (

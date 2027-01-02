@@ -6,7 +6,7 @@
 import {
   scriptWindowPictures,
   scriptWindowPlaced,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import { familyNamed, languageFor } from "@splatscript/game-core/src/reading";
 import { ownerOf } from "@splatscript/game-core/src/vocabulary";

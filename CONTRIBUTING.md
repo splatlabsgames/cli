@@ -30,7 +30,7 @@ The command has two halves:
 
 - [`packages/game-core`](packages/game-core) is TypeScript: the host. It reads and
   runs a script with
-  [`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script),
+  [`@splatscript/language`](https://github.com/splatlabsgames/splatscript-language),
   and does nothing else. `pnpm build:host` builds it into one file, from
   `src/main.ts`.
 - [`apps`](apps) and [`shared`](shared) are a Go program with that file inside
@@ -108,7 +108,7 @@ what was decided and why.
 
 - [`apps/studio/page`](apps/studio/page) is its page: React, CodeMirror and `@splatlabsgames/ui`. Only
   `apps/studio/page/src/backend.ts` talks to Go. The colors and indents of scripts come from
-  [`codemirror-lang-splat-script`](https://github.com/splatlabsgames/codemirror-lang-splat-script).
+  [`splatscript-codemirror`](https://github.com/splatlabsgames/splatscript-codemirror).
 - A game's window and a level's map have a view each, beside the words of their
   files: `window-editor.tsx` and `level-editor.tsx`. Both only read and rewrite the
   files, and both draw with `packages/web-player/src/draw.ts`, as the game's own window does.
@@ -150,7 +150,7 @@ which is what is published.
 
 - **The language isn't here.** What a script means, and the words of its
   problems, belong in
-  [splat-script](https://github.com/splatlabsgames/splat-script).
+  [splatscript-language](https://github.com/splatlabsgames/splatscript-language).
 - **The engine is given nothing.** No files, no network and no Go functions.
   What a script needs from outside, the host asks for in its answer, and the Go
   program decides. `shared/engine/engine_test.go` tries to get out.
@@ -233,7 +233,7 @@ which is what is published.
 - **A test that plays a game with a window uses `--no-window`**, or it would open one
   on the computer it runs on.
 - **The words for testing are the language's.** `when testing` and the rules around
-  it are in [splat-script](https://github.com/splatlabsgames/splat-script), with their
+  it are in [splatscript-language](https://github.com/splatlabsgames/splatscript-language), with their
   part of the specification. This command has no word of its own for testing, and gets
   none: a new one goes in the language first, and comes here with its next version.
 - **`splat test` is a game that starts one rule at a time.** `shared/test` asks the
@@ -267,7 +267,7 @@ which is what is published.
 
 ## A new version of the language
 
-Raise `@splatlabsgames/splat-script` in `package.json`, which has the exact
+Raise `@splatscript/language` in `package.json`, which has the exact
 version that is built in. Then run `pnpm spec:tests`, which writes the examples
 from the specification that comes with that version, and `pnpm check`. If the language has a new part that can be
 turned off, add it to `Features` in `shared/engine/messages.go`.

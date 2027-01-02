@@ -11,7 +11,7 @@ import {
   type ScriptOwner,
   type ScriptStatement,
   type SplatScript,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import { membersOf, type Plan } from "./folder";
 import type { Check, Test, Tested } from "./messages";

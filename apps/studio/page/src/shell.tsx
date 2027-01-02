@@ -23,7 +23,7 @@ import {
   faPlay,
   faStop,
 } from "@fortawesome/free-solid-svg-icons";
-import { isScriptWindowIcon, scriptIdKey } from "@splatlabsgames/splat-script";
+import { isScriptWindowIcon, scriptIdKey } from "@splatscript/language";
 import { Button, FrameButton, Tabs } from "@splatlabsgames/ui";
 
 import { addonLook } from "@splatscript/game-core/src/drawn";

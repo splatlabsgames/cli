@@ -16,7 +16,7 @@ import {
   scriptWords,
   type ParsedScript,
   type ScriptWindowDirection,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import type { Level, Member, Plan } from "./folder";
 import { emptyLevel, readLevel, type Cell, type LevelMap } from "./level";

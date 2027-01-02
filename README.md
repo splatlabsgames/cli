@@ -1009,7 +1009,7 @@ It writes objects too, and nothing else:
   `--new` can't be used with it.
 
 `splat words --json` writes the words in "Its words" as a vocabulary for
-[`@splatlabsgames/splat-script`](https://github.com/splatlabsgames/splat-script), so an
+[`@splatscript/language`](https://github.com/splatlabsgames/splatscript-language), so an
 editor can check scripts made for this command. A few lines about the hero's coins and
 bag need code to be read, like `{Game} give 3 coins to the {Hero}`, and look wrong
 without it.

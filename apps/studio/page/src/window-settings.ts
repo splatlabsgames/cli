@@ -3,7 +3,7 @@ import {
   scriptWindowOpening,
   type ScriptWindowLayout,
   type ScriptWindowSettings,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import { languageFor } from "@splatscript/game-core/src/reading";
 import { ownerOf } from "@splatscript/game-core/src/vocabulary";

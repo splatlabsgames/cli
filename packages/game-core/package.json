@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@splatlabsgames/addon-format": "0.1.1",
-    "@splatlabsgames/splat-script": "0.16.1",
+    "@splatscript/language": "0.17.0",
     "fflate": "^0.8.2"
   },
   "devDependencies": {

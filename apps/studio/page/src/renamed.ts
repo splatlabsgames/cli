@@ -10,7 +10,7 @@ import {
   scriptIdKey,
   scriptQuotedParts,
   scriptWords,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import { addonLook } from "@splatscript/game-core/src/drawn";
 import type { Plan } from "@splatscript/game-core/src/folder";

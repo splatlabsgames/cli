@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { scriptWindowPictures } from "@splatlabsgames/splat-script";
+import { scriptWindowPictures } from "@splatscript/language";
 
 import {
   folderOf,

@@ -16,7 +16,7 @@ import {
   SPEC_FOLDER,
   specPages,
   specScripts,
-} from "@splatlabsgames/splat-script/spec";
+} from "@splatscript/language/spec";
 
 import { play, printed, SHARED, type SharedTest } from "../test/support/shared";
 

@@ -45,7 +45,7 @@ don't want this cli app inventing ANY new syntax. EVERYTHING goes in the
 language."
 
 So every new word and line in this plan is a word of Splat Script itself, in
-[splat-script](https://github.com/splatlabsgames/splat-script), with its part of
+[splatscript-language](https://github.com/splatlabsgames/splatscript-language), with its part of
 the specification:
 
 1. `when testing`, and `when testing "a name"`.
@@ -987,7 +987,7 @@ people have to be told.
 
 ### The specification
 
-In [splat-script](https://github.com/splatlabsgames/splat-script), where the
+In [splatscript-language](https://github.com/splatlabsgames/splatscript-language), where the
 language is. Each change comes with its examples, which that package's tests
 read, and with its problems and their words.
 
@@ -1062,7 +1062,7 @@ As that blog's README and its other posts have it:
 - **Its scripts** go in code blocks marked `splatscript`. The blog colors them
   with the public highlighter, so it needs the version that knows the new
   words:
-  `pnpm --filter blog update --latest @splatlabsgames/splat-script-highlight`.
+  `pnpm --filter blog update --latest @splatscript/highlight`.
 - **The picture** is made with the built-in imagegen tool through `codex exec`,
   as the other posts' pictures were. It is 16:9, saved as
   `assets/posts/sources/<slug>-art.png`, and resized to
@@ -1135,7 +1135,7 @@ hand afterwards.
 In this order, as each later one needs the one before:
 
 1. **The language.** It is changed in
-   [splat-script](https://github.com/splatlabsgames/splat-script), with the
+   [splatscript-language](https://github.com/splatlabsgames/splatscript-language), with the
    specification, and pushed, with notes under `## Unreleased`. Then its
    **Publish to npm** workflow is run for the language and for the
    highlighter, and **Publish the VS Code extension** for the extension. Its

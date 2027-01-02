@@ -11,7 +11,7 @@ import {
   SCRIPT_WINDOW_STATES,
   SCRIPT_WINDOW_TITLE_LETTERS,
   scriptWindowColor,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 import {
   faTableCells,
   faUpDownLeftRight,

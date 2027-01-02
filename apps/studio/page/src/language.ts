@@ -2,7 +2,7 @@
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
-import { splatscript } from "@splatlabsgames/codemirror-lang-splat-script";
+import { splatscript } from "@splatscript/codemirror";
 
 import { languageFor } from "@splatscript/game-core/src/reading";
 import { ENDING } from "./game-tree";

@@ -26,7 +26,7 @@ makes one file of a game, and a kid imports that file in their Lab on Splat Labs
 to play the game online, on a page they can share.
 
 Every script here is an example. What the words are, and what they mean, belongs
-in [splat-script](https://github.com/splatlabsgames/splat-script), as for the
+in [splatscript-language](https://github.com/splatlabsgames/splatscript-language), as for the
 rest of the language.
 
 ## What is built
@@ -47,7 +47,7 @@ As of 2026-12-30, on Linux only:
   a game
   that has the file, so an old game with a thing called `window` plays as ever.
 - **The window's words are the language's.** They are in
-  `@splatlabsgames/splat-script`, behind its `window` feature, and in its
+  `@splatscript/language`, behind its `window` feature, and in its
   specification. The command only says whose script the window's is, turns the
   feature on for a game with the file, and does what each setting asks.
 - **The window's script has rules for what happens to it:** `when I open`,

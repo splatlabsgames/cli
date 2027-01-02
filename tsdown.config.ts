@@ -12,7 +12,7 @@ export default defineConfig({
   format: "iife",
   platform: "neutral",
   target: "es2022",
-  deps: { alwaysBundle: [/^@splatlabsgames\//] },
+  deps: { alwaysBundle: [/^@splatlabsgames\//, /^@splatscript\//] },
   outputOptions: { entryFileNames: "host.js" },
   dts: false,
   sourcemap: false,

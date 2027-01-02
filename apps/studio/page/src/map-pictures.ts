@@ -4,7 +4,7 @@
  * file is found as `splat` finds it (packages/game-core/src/picture-path.ts). There is
  * nothing of a page in here.
  */
-import { SCRIPT_WINDOW_PICTURE_LETTERS } from "@splatlabsgames/splat-script";
+import { SCRIPT_WINDOW_PICTURE_LETTERS } from "@splatscript/language";
 
 import {
   folderOf,

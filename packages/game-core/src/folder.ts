@@ -7,7 +7,7 @@ import {
   cleanScriptId,
   SCRIPT_TAKEN_IDS,
   scriptIdKey,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import type { Folder, Problem } from "./messages";
 import type { Kind } from "./vocabulary";

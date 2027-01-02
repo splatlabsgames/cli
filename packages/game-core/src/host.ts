@@ -3,7 +3,7 @@
  * the game between calls. It opens no files and prints nothing: it asks for
  * libraries, and hands back the lines to show.
  */
-import { scriptIdKey } from "@splatlabsgames/splat-script";
+import { scriptIdKey } from "@splatscript/language";
 
 import { due, type Timing } from "./clock";
 import { shownBy } from "./events";

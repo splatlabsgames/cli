@@ -23,7 +23,7 @@
  * level: over the ground and what is on top, and under the things. The list
  * is the order they are drawn in.
  */
-import { SCRIPT_WINDOW_LIMITS } from "@splatlabsgames/splat-script";
+import { SCRIPT_WINDOW_LIMITS } from "@splatscript/language";
 
 /** The number in "level": which form of the file this is. */
 export const LEVEL_VERSION = 1;

@@ -5,6 +5,13 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- **`@splatscript/game-core` uses the language by its new name, `@splatscript/language`.**
+  It was `@splatlabsgames/splat-script`, which gets no more versions. An app that has
+  the language beside the core should install `@splatscript/language` and change its
+  imports, or it ends up with two copies of the language. The language is the same.
+- The `splat` command and Splat Studio work as before. Studio's editor uses
+  `@splatscript/codemirror`, the new name of `@splatlabsgames/codemirror-lang-splat-script`.
+
 ## 0.14.0 (2027-01-02)
 
 - A question whose answer is one of a list can be answered with a press. A game's menu

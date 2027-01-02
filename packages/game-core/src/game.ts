@@ -7,14 +7,14 @@ import {
   SCRIPT_WINDOW_EVENTS,
   scriptIdKey,
   type SplatScript,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 import {
   hashText,
   SCRIPT_COMPILER_VERSION,
   type ScriptStage,
   type ScriptStageSave,
   type ScriptState,
-} from "@splatlabsgames/splat-script/player";
+} from "@splatscript/language/player";
 
 import { type Color, inColor, lineOf } from "./colors";
 import type { Drawn } from "./drawn";

@@ -73,7 +73,7 @@ nothing that reads zips. `test.json` has:
 The ones in `spec` are the examples of the
 [specification](https://splatscript.com/spec/) that make sense in a terminal.
 Don't change them here: `pnpm spec:tests` writes them, from the pages that come
-with the [language](https://github.com/splatlabsgames/splat-script) in
+with the [language](https://github.com/splatlabsgames/splatscript-language) in
 `package.json`.
 
 The ones in `rules` are not scripts. They are lists that the Go program and

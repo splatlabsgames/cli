@@ -3,7 +3,7 @@
  * formatter is Splat Script's own, the one Splat Labs has too. This only
  * makes a file of what it gives.
  */
-import type { SplatScript } from "@splatlabsgames/splat-script";
+import type { SplatScript } from "@splatscript/language";
 
 import { languageFor } from "./reading";
 import { ANYONE } from "./vocabulary";

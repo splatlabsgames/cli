@@ -6,7 +6,7 @@ import {
   createSplatScript,
   SCRIPT_FEATURES,
   type Vocabulary,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import { createHost } from "../src";
 import { ANYONE, WINDOWED } from "../src/vocabulary";

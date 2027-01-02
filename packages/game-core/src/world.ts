@@ -7,7 +7,7 @@ import {
   SCRIPT_TEST_RULES,
   SCRIPT_WINDOW_EVENTS,
   scriptIdKey,
-} from "@splatlabsgames/splat-script";
+} from "@splatscript/language";
 
 import type { Color } from "./colors";
 import type { Place } from "./messages";
