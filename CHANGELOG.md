@@ -5,6 +5,8 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+## 0.13.0 (2027-01-02)
+
 - New: `splat export my-game` makes one file of a game, `my-game.game`, to play it
   online with `@splatscript/web-player`. The game is checked first, and a game with an
   error gives no file. What a game can't use stays behind and is named, and so does
