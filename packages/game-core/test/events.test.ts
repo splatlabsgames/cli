@@ -90,7 +90,7 @@ test("with events, what is shown comes as events, cleaned, and once", () => {
   // The question's lines were written, and the question has them too.
   assert.equal(
     JSON.stringify(shown.at(-1)),
-    '{"is":"ask","prompt":"> ","lines":[{"text":"Who is there?"},{"text":"1. Ann"},{"text":"2. Bob"}]}',
+    '{"is":"ask","prompt":"> ","lines":[{"text":"Who is there?"},{"text":"1. Ann"},{"text":"2. Bob"}],"choices":[{"text":"Ann","answer":"1"},{"text":"Bob","answer":"2"}]}',
   );
   // It is still asked, and not said again.
   assert.deepEqual(goOn({ clock: clock + 500 }).events, []);

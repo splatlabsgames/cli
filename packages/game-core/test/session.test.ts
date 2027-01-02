@@ -193,6 +193,14 @@ test("a game starts, asks, is answered and is stopped, all as events", () => {
       },
       { text: "q. Stop playing" },
     ],
+    choices: [
+      {
+        text: "Talk to the cat",
+        parts: [{ text: "Talk to " }, { text: "the cat", color: "red" }],
+        answer: "1",
+      },
+      { text: "Stop playing", answer: "q" },
+    ],
   });
   assert.deepEqual(
     first.filter((event) => event.is === "line").map((event) => event.text),

@@ -6,10 +6,11 @@
  */
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@splatlabsgames/ui";
+import type { AskChoice } from "@splatscript/game-core";
 
 import { drawWindow, type Laid, type Pictures, type Seen } from "./draw";
 import { LongList } from "./long-list";
-import type { Line, Playing } from "./playing";
+import type { Ask, Line, Playing } from "./playing";
 import { Words } from "./words";
 
 /** Takes what the player typed. */
@@ -20,20 +21,61 @@ type OnAnswer = (text: string) => void;
  */
 type OnAgain = () => void | Promise<unknown>;
 
-/** The box for an answer. It is off while nothing is asked. */
-function Answer({
+/** Whether answers are pressed with a finger here, so a keyboard is in the way. */
+const isTouched = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
+/**
+ * The answers there are to pick from, each a button. A press is the answer,
+ * as if it was typed.
+ */
+function Choices({
+  choices,
   isAsked,
   onAnswer,
 }: {
+  choices: readonly AskChoice[];
   isAsked: boolean;
   onAnswer: OnAnswer;
 }) {
+  return (
+    <div className="splat-play-choices" role="group" aria-label="Answers">
+      {choices.map((choice) => (
+        <Button
+          key={choice.answer}
+          disabled={!isAsked}
+          onClick={() => onAnswer(choice.answer)}
+        >
+          {/* One piece, so the button puts no gap between its colors. */}
+          <span>
+            <Words {...choice} />
+          </span>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The box for an answer, and over it the answers to pick from, when there
+ * are some. It is off while nothing is asked.
+ */
+function Answer({ ask, onAnswer }: { ask: Ask | null; onAnswer: OnAnswer }) {
   const [text, setText] = useState("");
   const boxRef = useRef<HTMLInputElement>(null);
   const id = useId();
+  const isAsked = ask !== null;
+  // While the game thinks about an answer, what there was to pick stays.
+  const [last, setLast] = useState(ask);
+  if (ask && ask !== last) setLast(ask);
+  const choices = (ask ?? last)?.choices;
+  const isPicked = isAsked && Boolean(choices?.length);
   useLayoutEffect(() => {
-    if (isAsked) boxRef.current!.focus();
-  }, [isAsked]);
+    if (!isAsked) return;
+    // The keyboard of a phone would come up over the answers to press.
+    if (isPicked && isTouched()) boxRef.current!.blur();
+    else boxRef.current!.focus();
+  }, [isAsked, isPicked]);
   return (
     <form
       className="splat-play-answer"
@@ -44,6 +86,9 @@ function Answer({
         setText("");
       }}
     >
+      {choices?.length ? (
+        <Choices choices={choices} isAsked={isAsked} onAnswer={onAnswer} />
+      ) : null}
       <label htmlFor={id}>Type your answer</label>
       <input
         id={id}
@@ -110,6 +155,15 @@ export function TextGame({
     const log = logRef.current!;
     log.scrollTop = log.scrollHeight;
   }, [lines]);
+  // Made smaller, as by a phone's keyboard, it keeps its last lines in sight.
+  useLayoutEffect(() => {
+    const log = logRef.current!;
+    const watcher = new ResizeObserver(() => {
+      log.scrollTop = log.scrollHeight;
+    });
+    watcher.observe(log);
+    return () => watcher.disconnect();
+  }, []);
   return (
     <div className="splat-play">
       <div
@@ -124,7 +178,7 @@ export function TextGame({
       {isOver ? (
         <Again onAgain={onAgain} />
       ) : (
-        <Answer isAsked={ask !== null} onAnswer={onAnswer} />
+        <Answer ask={ask} onAnswer={onAnswer} />
       )}
     </div>
   );
@@ -153,7 +207,7 @@ export function Question({
           </div>
         ) : null}
       </div>
-      <Answer isAsked={ask !== null} onAnswer={onAnswer} />
+      <Answer ask={ask} onAnswer={onAnswer} />
     </div>
   );
 }

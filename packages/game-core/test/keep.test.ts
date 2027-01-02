@@ -107,8 +107,12 @@ for (const name of ["fight", "order", "questions", "resting", "two-ask"].concat(
       table = next.table;
       // What it asked is asked again.
       // (But not why an answer before it wouldn't do: that isn't kept.)
-      const { prompt, lines } = going.ask!;
-      assert.deepEqual(goOn(table, 60 * SECONDS).ask, { prompt, lines });
+      const { prompt, lines, choices } = going.ask!;
+      assert.deepEqual(goOn(table, 60 * SECONDS).ask, {
+        prompt,
+        lines,
+        ...(choices ? { choices } : {}),
+      });
       assert.ok(table.written.length > 0);
       table.written = written;
       going = goOn(table, 60 * SECONDS, answer);

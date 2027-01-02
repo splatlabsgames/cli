@@ -679,6 +679,9 @@ as soon as it is known, and nothing else on stdout or stderr.
   asked: a question's own lines, or a menu's (its stats line if any, its choices,
   and "q. Stop playing"). They were also written as `line` objects before it, as a
   terminal shows them. `wrong` is there when the answer before was refused, with why.
+  `choices` is there when the answer is one of a list (a menu, or a question with
+  answers): each choice's `text` and `parts`, and the `answer` to send for it, like
+  `{"text":"Talk to the cook","answer":"1"}`. The play window shows each as a button.
 - `problem`: something wrong in a script or the folder. The same fields as
   `jsonProblem` in `internal/test/report.go`: reuse that code, don't copy it.
 - `error`: why the command can't go on (what `screen.Error` writes without `--json`).

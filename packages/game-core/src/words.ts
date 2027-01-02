@@ -21,8 +21,8 @@ import {
 
 import { type Color, colorIn, cried, inColor, lineOf } from "./colors";
 import type { Member } from "./folder";
-import type { Cursor, Line, Mode, Place } from "./messages";
-import { listed, notListed, pickedFrom, tidied } from "./questions";
+import type { AskChoice, Cursor, Line, Mode, Place } from "./messages";
+import { listed, notListed, pickedFrom, tidied, typedFor } from "./questions";
 import { TESTING } from "./testing";
 import { ANSWER_LETTERS, type HasCheck } from "./vocabulary";
 import {
@@ -56,6 +56,8 @@ export type Question = {
   lines: Line[];
   /** Why an answer won't do, if it won't. */
   wrong(typed: string): string | undefined;
+  /** The answers to pick from, when it is one of a list. */
+  choices?: AskChoice[];
 };
 
 export type Stagehand = {
@@ -214,8 +216,8 @@ export function createWords(
         hand.answer = undefined;
         return false;
       }
-      const { lines, wrong } = question;
-      hand.question ??= { key, lines, wrong };
+      const { lines, wrong, choices } = question;
+      hand.question ??= { key, lines, wrong, ...(choices ? { choices } : {}) };
       return true;
     },
   });
@@ -502,12 +504,21 @@ export function createWords(
             );
             turn.setVariable(variable, NOTHING);
           };
+        const toType = typedFor(shown);
         return {
           words: turn.filledIn(text),
           lines: [
             said(turn, text),
             ...listed(shown).map((line) => lineOf({ text: line })),
           ],
+          ...(toType
+            ? {
+                choices: shown.map((text, at) => ({
+                  text,
+                  answer: toType[at]!,
+                })),
+              }
+            : {}),
           wrong: (typed) =>
             pickedFrom(shown, typed) === undefined
               ? notListed(shown.length)

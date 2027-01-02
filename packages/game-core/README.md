@@ -111,7 +111,7 @@ The events:
 | `start`   | The game can be played. `window` says whether it has one                     |
 | `line`    | A line to show. `kind` is `out`, `note` or `cry`, and `parts` has its colors |
 | `clear`   | All that was shown is taken away                                             |
-| `ask`     | The player is asked for a line. Its `lines` were shown already               |
+| `ask`     | The player is asked for a line. `lines` were shown, `choices` can be pressed |
 | `frame`   | What the window shows from now on                                            |
 | `problem` | Something wrong in a script or a file, with its line and columns             |
 | `error`   | Why it can't go on                                                           |

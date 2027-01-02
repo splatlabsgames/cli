@@ -40,11 +40,19 @@ export const linesShown = (lines: readonly Line[]): ShownEvent[] =>
         : [{ is: "line", kind: line.kind, ...textOf(line) }],
   );
 
-export const askShown = ({ prompt, lines, wrong }: Ask): AskEvent => ({
+export const askShown = ({ prompt, lines, wrong, choices }: Ask): AskEvent => ({
   is: "ask",
   prompt: clean(prompt),
   lines: lines.map(textOf),
   ...(wrong ? { wrong: clean(wrong) } : {}),
+  ...(choices?.length
+    ? {
+        choices: choices.map(({ answer, ...words }) => ({
+          ...textOf(words),
+          answer: clean(answer),
+        })),
+      }
+    : {}),
 });
 
 /**

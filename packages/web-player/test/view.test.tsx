@@ -45,6 +45,51 @@ test("a text game is its lines and the box for an answer", () => {
   assert.match(waiting, /aria-disabled="true"/);
 });
 
+test("the answers of a list are buttons, and a press is the answer", () => {
+  const picked: PlayEvent = {
+    ...ask,
+    choices: [
+      {
+        text: "Go <b>north</b>",
+        parts: [{ text: "Go " }, { text: "<b>north</b>", color: "red" }],
+        answer: "1",
+      },
+      { text: "Stop playing", answer: "q" },
+    ],
+  };
+  const page = shown(
+    <GameView
+      playing={after(NOTHING, [picked])}
+      onAnswer={nothing}
+      onAgain={nothing}
+    />,
+  );
+  assert.match(page, /role="group" aria-label="Answers"/);
+  assert.match(
+    page,
+    /<button type="button" class="splat-push"><span>Go <span class="splat-play-red">&lt;b&gt;north&lt;\/b&gt;<\/span><\/span><\/button>/,
+  );
+  assert.match(page, /<span>Stop playing<\/span><\/button>/);
+  // The box is still there, for whoever would sooner type.
+  assert.match(page, /Type your answer/);
+
+  // A question that any words answer has none.
+  const typed = shown(
+    <GameView
+      playing={after(NOTHING, [ask])}
+      onAnswer={nothing}
+      onAgain={nothing}
+    />,
+  );
+  assert.doesNotMatch(typed, /splat-play-choices/);
+
+  // Under a window they are there too.
+  const under = shown(
+    <Question playing={after(NOTHING, [picked])} onAnswer={nothing} />,
+  );
+  assert.match(under, /<span>Stop playing<\/span><\/button>/);
+});
+
 test("what a game says is text, whatever is in it", () => {
   const playing = after(NOTHING, [line('<img src=x onerror="alert(1)">'), ask]);
   const page = shown(

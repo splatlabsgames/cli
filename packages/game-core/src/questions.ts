@@ -42,6 +42,23 @@ export function pickedFrom(
   return undefined;
 }
 
+/**
+ * What to type for each of a list, so that it is the one picked: its number,
+ * or its own words where that number is another one's words. Undefined when
+ * one of them can't be picked by either, and then none is given.
+ */
+export function typedFor(
+  answers: readonly string[],
+  anywhere = false,
+): string[] | undefined {
+  const typed = answers.map((answer, at) =>
+    [String(at + 1), answer].find(
+      (tried) => pickedFrom(answers, tried, anywhere) === at,
+    ),
+  );
+  return typed.every((each) => each !== undefined) ? typed : undefined;
+}
+
 /** What was typed, made tidy: no spaces at the ends or doubled. */
 export const tidied = (typed: string, letters: number) =>
   Array.from(

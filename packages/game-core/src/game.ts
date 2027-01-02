@@ -21,6 +21,7 @@ import type { Drawn } from "./drawn";
 import { type Level, type Member, membersOf, type Plan } from "./folder";
 import type {
   Ask,
+  AskChoice,
   Cursor,
   FileAnswer,
   FileAsk,
@@ -34,7 +35,7 @@ import type {
   Shown,
   Tested,
 } from "./messages";
-import { isStop, notListed, pickedFrom, PROMPT } from "./questions";
+import { isStop, notListed, pickedFrom, PROMPT, typedFor } from "./questions";
 import {
   AFTER_TEST,
   AFTER_TESTING,
@@ -364,6 +365,8 @@ function play(
   let menu: Choice[] | undefined;
   /** The menu as it is shown. */
   let menuLines: Line[] = [];
+  /** The same menu as answers to pick, each with what to type for it. */
+  let menuChoices: AskChoice[] | undefined;
   /** Why the player's last answer to what they are asked wouldn't do. */
   let refused: string | undefined;
   let over: Over | undefined;
@@ -814,6 +817,22 @@ function play(
       out("q. Stop playing"),
     ];
     lines.push(out(""), ...menuLines);
+    const labels = choices.map(labelOf);
+    const toType = typedFor(labels, true);
+    // "q" stops the game, unless it is enough of a choice to mean that one.
+    const toStop = ["q", "quit"].find(
+      (word) => pickedFrom(labels, word, true) === undefined,
+    );
+    menuChoices = toType && [
+      ...choices.map(({ does, who, color }, at) => {
+        const { text, parts } = lineOf(
+          { text: `${does} ` },
+          inColor(who, color),
+        );
+        return { text, ...(parts ? { parts } : {}), answer: toType[at]! };
+      }),
+      ...(toStop ? [{ text: "Stop playing", answer: toStop }] : []),
+    ];
   }
 
   /** Uses what the player typed. True when they want to stop. */
@@ -846,11 +865,15 @@ function play(
   const waiting = () => menu !== undefined || hand.question !== undefined;
 
   /** What the player is asked now, whole. */
-  const asking = (): Ask => ({
-    prompt: PROMPT,
-    lines: menu ? menuLines : (hand.question?.lines ?? []),
-    ...(refused === undefined ? {} : { wrong: refused }),
-  });
+  const asking = (): Ask => {
+    const choices = menu ? menuChoices : hand.question?.choices;
+    return {
+      prompt: PROMPT,
+      lines: menu ? menuLines : (hand.question?.lines ?? []),
+      ...(refused === undefined ? {} : { wrong: refused }),
+      ...(choices ? { choices } : {}),
+    };
+  };
 
   /**
    * Some ticks for the window's script alone, while the player is asked

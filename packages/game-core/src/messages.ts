@@ -335,7 +335,15 @@ export type Ask = {
   lines: Line[];
   /** Why the last answer to it wouldn't do. */
   wrong?: string;
+  /**
+   * The answers there are to pick from, when it is one of a list: the last
+   * of `lines`, each with what to type for it. Absent: any words will do.
+   */
+  choices?: AskChoice[];
 };
+
+/** One answer to pick: its words, and what to type to pick it. */
+export type AskChoice = Text & { answer: string };
 
 /**
  * What `splat run --json` writes, one on a line, and what a page that plays a
@@ -359,12 +367,15 @@ export type ClearEvent = { is: "clear" };
 /**
  * The player is asked for a line. `lines` are what is asked, which was
  * written before it too, and `wrong` is why the last answer wouldn't do.
+ * `choices` are there when the answer is one of a list: a page can show each
+ * as a button, whose press sends its `answer`.
  */
 export type AskEvent = {
   is: "ask";
   prompt: string;
   lines: Text[];
   wrong?: string;
+  choices?: AskChoice[];
 };
 /**
  * Something wrong in a script, or in a game's folder. Lines and columns

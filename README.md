@@ -1001,6 +1001,8 @@ It writes objects too, and nothing else:
 - A line's `kind` is "out" for what a script says, "cry" for what it wants on stderr,
   and "note" for what it logs and what is remarked about it. The `lines` of an `ask`
   came before it as `line` objects too.
+- An `ask` whose answer is one of a list has `choices` too: each one's `text`, and the
+  `answer` to write on stdin for it. A window can show them as buttons.
 - `ended` is a game that was won, lost or played out, and `stopped` one that was still
   going: the player typed `q` or closed its window, or it was stopped.
 - Such a game is never kept, and one that you stopped before is left as it is. So

@@ -58,6 +58,37 @@
   grid-column: 1 / -1;
 }
 
+/*
+ * The answers to pick from. On a phone each has a row of its own, big enough
+ * for a finger, and with room they stand side by side.
+ */
+.splat-play-choices {
+  display: flex;
+  max-height: 38vh;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin-bottom: 6px;
+  overflow: auto;
+  /* Room for the ring around the one that has the focus. */
+  padding: 5px;
+  margin-inline: -5px;
+}
+
+.splat-play-choices > .splat-push {
+  min-height: 44px;
+  flex: 1 1 220px;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+/* Under a window there is less room, and the window keeps most of it. */
+.splat-play-window .splat-play-choices {
+  max-height: 18vh;
+}
+
 .splat-play-answer > input[aria-disabled="true"] {
   background: var(--splat-tint);
   border-color: var(--splat-edge);

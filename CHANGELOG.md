@@ -5,6 +5,15 @@ with `0.`, any release may change how it works.
 
 ## Unreleased
 
+- A question whose answer is one of a list can be answered with a press. A game's menu
+  and `the answer to "…" with …` now show each answer as a button, over the box for
+  typing, in Splat Studio's play window and in `@splatscript/web-player`. On a phone
+  the keyboard stays away while there are buttons to press.
+- `@splatscript/web-player`: a text game keeps its newest lines in sight when the
+  player is made smaller, as by a phone's keyboard.
+- `splat run --json` and `@splatscript/game-core`: an `ask` has `choices` when its
+  answer is one of a list. Each has its `text` and the `answer` to send for it.
+
 ## 0.13.0 (2027-01-02)
 
 - New: `splat export my-game` makes one file of a game, `my-game.game`, to play it
