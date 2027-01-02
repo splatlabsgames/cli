@@ -10,13 +10,13 @@
     "interpreter"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/splatlabsgames/cli",
+  "homepage": "https://github.com/splatlabsgames/splatscript",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/splatlabsgames/cli.git",
+    "url": "git+https://github.com/splatlabsgames/splatscript.git",
     "directory": "packages/game-core"
   },
-  "bugs": "https://github.com/splatlabsgames/cli/issues",
+  "bugs": "https://github.com/splatlabsgames/splatscript/issues",
   "type": "module",
   "sideEffects": false,
   "engines": {

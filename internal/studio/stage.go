@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 // How the small window beside the editor is used.

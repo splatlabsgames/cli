@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/screen"
 )
 
 // What --json of run and test have in common: one object to a line, for

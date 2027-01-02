@@ -5,7 +5,7 @@ package screen
 import (
 	"os"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 // whereCursor can't tell here.

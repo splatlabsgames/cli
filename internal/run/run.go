@@ -15,11 +15,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/screen"
-	"github.com/splatlabsgames/cli/internal/scripts"
-	"github.com/splatlabsgames/cli/internal/window"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/window"
 )
 
 const (

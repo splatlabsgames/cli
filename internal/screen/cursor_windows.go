@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 // whereCursor asks Windows where the cursor is in the part of the console

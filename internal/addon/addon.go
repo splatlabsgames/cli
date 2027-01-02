@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/screen"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // Checked is an addon that can be put in a game.

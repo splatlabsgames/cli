@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/cli"
+	"github.com/splatlabsgames/splatscript/internal/cli"
 )
 
 // The tests start this program again as the splat command, as the real one

@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 // What is kept between two starts: the settings, and for each game the work

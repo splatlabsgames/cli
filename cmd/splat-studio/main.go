@@ -5,7 +5,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/splatlabsgames/cli/internal/studio"
+	"github.com/splatlabsgames/splatscript/internal/studio"
 )
 
 // A window belongs to the thread the program started on, so main stays on it.

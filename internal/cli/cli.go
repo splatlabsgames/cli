@@ -9,16 +9,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/splatlabsgames/cli/internal/addon"
-	"github.com/splatlabsgames/cli/internal/check"
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/export"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/format"
-	"github.com/splatlabsgames/cli/internal/run"
-	"github.com/splatlabsgames/cli/internal/screen"
-	"github.com/splatlabsgames/cli/internal/test"
-	"github.com/splatlabsgames/cli/internal/words"
+	"github.com/splatlabsgames/splatscript/internal/addon"
+	"github.com/splatlabsgames/splatscript/internal/check"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/export"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/format"
+	"github.com/splatlabsgames/splatscript/internal/run"
+	"github.com/splatlabsgames/splatscript/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/test"
+	"github.com/splatlabsgames/splatscript/internal/words"
 )
 
 // Version is set when a release is built.

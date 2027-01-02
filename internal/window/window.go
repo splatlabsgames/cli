@@ -26,7 +26,7 @@ import (
 
 	"github.com/crgimenes/glaze"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 //go:embed page.html

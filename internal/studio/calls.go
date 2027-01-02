@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/cli"
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/cli"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 // Studio is all of it but the windows. Its pages reach it through Call and

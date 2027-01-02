@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 // howLong is the most a terminal gets to say where its cursor is. One on

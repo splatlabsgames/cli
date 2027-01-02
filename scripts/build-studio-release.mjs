@@ -42,7 +42,7 @@ for (const {
       "build",
       "-trimpath",
       // Without the last, Windows opens a console beside the window.
-      `-ldflags=-s -w -X github.com/splatlabsgames/cli/internal/cli.Version=${version}${isWindows ? " -H windowsgui" : ""}`,
+      `-ldflags=-s -w -X github.com/splatlabsgames/splatscript/internal/cli.Version=${version}${isWindows ? " -H windowsgui" : ""}`,
       "-o",
       file,
       "./cmd/splat-studio",

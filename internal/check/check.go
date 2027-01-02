@@ -3,10 +3,10 @@
 package check
 
 import (
-	"github.com/splatlabsgames/cli/internal/addon"
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/screen"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/addon"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // Path lists the problems of the script at a path, or of the game in the

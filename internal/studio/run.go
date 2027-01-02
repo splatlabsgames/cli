@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/splatlabsgames/cli/internal/window"
+	"github.com/splatlabsgames/splatscript/internal/window"
 )
 
 // debugEnv turns the web view's inspector on.

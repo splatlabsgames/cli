@@ -255,7 +255,7 @@ turned off, add it to `Features` in `internal/engine/messages.go`.
 ## Releasing
 
 Write what changed under `## Unreleased` in `CHANGELOG.md`. Then run the
-[Release](https://github.com/splatlabsgames/cli/actions/workflows/release.yml) workflow
+[Release](https://github.com/splatlabsgames/splatscript/actions/workflows/release.yml) workflow
 on `main`, and pick how much to raise the version. It builds the program for six
 systems, installs and plays with each one on its own system, and only then:
 

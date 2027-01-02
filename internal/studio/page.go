@@ -10,7 +10,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/splatlabsgames/cli/internal/window"
+	"github.com/splatlabsgames/splatscript/internal/window"
 )
 
 // web is what "pnpm build:studio" makes from this repo's studio folder.

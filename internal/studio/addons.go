@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/addon"
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/addon"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 // This is how an addon from Splat Labs, or a picture of the person's own, gets

@@ -29,7 +29,7 @@ const write = (file, text) => {
 };
 
 const { version } = JSON.parse(fs.readFileSync(at("package.json"), "utf8"));
-const REPO = "https://github.com/splatlabsgames/cli";
+const REPO = "https://github.com/splatlabsgames/splatscript";
 
 /** What every package's package.json has. */
 const COMMON = {
@@ -66,7 +66,7 @@ for (const system of SYSTEMS) {
       "build",
       "-trimpath",
       "-ldflags",
-      `-s -w -X github.com/splatlabsgames/cli/internal/cli.Version=${version}`,
+      `-s -w -X github.com/splatlabsgames/splatscript/internal/cli.Version=${version}`,
       "-o",
       path.join(folder, "bin", program),
       "./cmd/splat",

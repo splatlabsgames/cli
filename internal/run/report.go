@@ -3,9 +3,9 @@ package run
 import (
 	"encoding/json"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/screen"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // What --json writes, for another program to read, like an editor that shows

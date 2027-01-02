@@ -1,4 +1,4 @@
-module github.com/splatlabsgames/cli
+module github.com/splatlabsgames/splatscript
 
 go 1.27.5
 

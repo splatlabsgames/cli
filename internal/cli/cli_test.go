@@ -161,7 +161,7 @@ func TestRealTime(t *testing.T) {
 // When a command that needs a network comes, look at "../run" here and not
 // at the whole program.
 func TestNoNetwork(t *testing.T) {
-	const window = "github.com/splatlabsgames/cli/internal/window"
+	const window = "github.com/splatlabsgames/splatscript/internal/window"
 	risky := map[string]bool{"net/http": true, "crypto/tls": true, "os/exec": true}
 	list, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}{{range .Imports}} {{.}}{{end}}", "../../cmd/splat").Output()
 	if err != nil {
@@ -198,5 +198,5 @@ func TestNoNetwork(t *testing.T) {
 			look(next, name)
 		}
 	}
-	look("github.com/splatlabsgames/cli/cmd/splat", "")
+	look("github.com/splatlabsgames/splatscript/cmd/splat", "")
 }

@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/splatlabsgames/cli/internal/addon"
-	"github.com/splatlabsgames/cli/internal/cli"
-	"github.com/splatlabsgames/cli/internal/export"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/addon"
+	"github.com/splatlabsgames/splatscript/internal/cli"
+	"github.com/splatlabsgames/splatscript/internal/export"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // This is how an addon or a picture gets out of the open game, and the game

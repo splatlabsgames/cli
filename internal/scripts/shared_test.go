@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 // The tests in tests/, which host runs too. tests/README.md

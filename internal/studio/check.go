@@ -3,10 +3,10 @@ package studio
 import (
 	"fmt"
 
-	"github.com/splatlabsgames/cli/internal/check"
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/check"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // checkedGame is what the page gets of a check.

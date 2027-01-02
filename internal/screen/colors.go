@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 // colors are a terminal's own, by the names scripts have for them. The

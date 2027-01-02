@@ -5,7 +5,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/splatlabsgames/cli/internal/cli"
+	"github.com/splatlabsgames/splatscript/internal/cli"
 )
 
 // A game's window belongs to the thread the program started on, so main

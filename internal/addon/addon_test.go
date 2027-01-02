@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
 )
 
 const examples = "../../node_modules/@splatlabsgames/addon-format/examples"

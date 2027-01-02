@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 // Screen writes what a script says to stdout, and what is wrong to stderr.

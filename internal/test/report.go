@@ -1,8 +1,8 @@
 package test
 
 import (
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/scripts"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/scripts"
 )
 
 // What --json writes, for another program to read: one object to a line, as

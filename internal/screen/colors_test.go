@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/splatlabsgames/cli/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/engine"
 )
 
 func TestPaint(t *testing.T) {

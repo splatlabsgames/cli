@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/splatlabsgames/cli/internal/engine"
-	"github.com/splatlabsgames/cli/internal/files"
-	"github.com/splatlabsgames/cli/internal/screen"
+	"github.com/splatlabsgames/splatscript/internal/engine"
+	"github.com/splatlabsgames/splatscript/internal/files"
+	"github.com/splatlabsgames/splatscript/internal/screen"
 )
 
 // TicksPerSecond is how fast a game goes in a terminal. It is ten times what

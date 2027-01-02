@@ -26,9 +26,9 @@ splat run my-game       # plays it
 splat check my-game     # lists the problems, and runs nothing
 ```
 
-- [How to make a game, and all of its words](https://github.com/splatlabsgames/cli#readme)
+- [How to make a game, and all of its words](https://github.com/splatlabsgames/splatscript#readme)
 - [Learn the language](https://splatscript.com)
-- [Downloads that don't need npm](https://github.com/splatlabsgames/cli/releases)
+- [Downloads that don't need npm](https://github.com/splatlabsgames/splatscript/releases)
 
 It works on Linux, Mac and Windows, on x64 and arm64.
 

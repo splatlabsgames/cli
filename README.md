@@ -12,7 +12,7 @@ npm install --global splatscript
 
 The package is called `splatscript`, and the command it gives you is `splat`.
 
-Or download it from [the releases](https://github.com/splatlabsgames/cli/releases).
+Or download it from [the releases](https://github.com/splatlabsgames/splatscript/releases).
 It is one file that needs nothing else, for Linux, Mac and Windows, on x64 and arm64.
 Unpack it and put `splat` in a folder that is in your `PATH`.
 
@@ -1164,8 +1164,8 @@ end
 ## Try it
 
 ```bash
-git clone git@github.com:splatlabsgames/cli.git
-splat run cli/examples/stolen-colors
+git clone git@github.com:splatlabsgames/splatscript.git
+splat run splatscript/examples/stolen-colors
 ```
 
 [`examples/stolen-colors`](examples/stolen-colors) is a whole game, with four levels to

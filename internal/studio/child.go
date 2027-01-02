@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/splatlabsgames/cli/internal/cli"
+	"github.com/splatlabsgames/splatscript/internal/cli"
 )
 
 // ChildArg is this program's first argument when it is to be the splat
