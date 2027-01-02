@@ -29,7 +29,8 @@
     ".": "./src/index.ts",
     "./draw": "./src/draw.ts",
     "./standalone": "./src/standalone.tsx",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
