@@ -35,6 +35,63 @@ importers:
         specifier: ^8
         version: 8.79.0(eslint@9.39.5)(typescript@5.9.3)
 
+  apps/studio/page:
+    devDependencies:
+      "@codemirror/commands":
+        specifier: 6.11.2
+        version: 6.11.2
+      "@codemirror/language":
+        specifier: 6.13.1
+        version: 6.13.1
+      "@codemirror/state":
+        specifier: 6.7.6
+        version: 6.7.6
+      "@codemirror/view":
+        specifier: 6.44.5
+        version: 6.44.5
+      "@fortawesome/fontawesome-svg-core":
+        specifier: 7.3.1
+        version: 7.3.1
+      "@fortawesome/free-solid-svg-icons":
+        specifier: 7.3.1
+        version: 7.3.1
+      "@fortawesome/react-fontawesome":
+        specifier: 3.5.0
+        version: 3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.2.8)
+      "@lezer/highlight":
+        specifier: 1.2.5
+        version: 1.2.5
+      "@splatlabsgames/addons-viewer":
+        specifier: 0.1.1
+        version: 0.1.1(@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      "@splatlabsgames/codemirror-lang-splat-script":
+        specifier: 0.1.0
+        version: 0.1.0(@splatlabsgames/splat-script@0.16.1)
+      "@splatlabsgames/splat-script":
+        specifier: 0.16.1
+        version: 0.16.1
+      "@splatlabsgames/ui":
+        specifier: 0.1.4
+        version: 0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      "@splatscript/game-core":
+        specifier: workspace:*
+        version: link:../../../packages/game-core
+      "@splatscript/web-player":
+        specifier: workspace:*
+        version: link:../../../packages/web-player
+      "@types/react":
+        specifier: 19.3.4
+        version: 19.3.4
+      "@types/react-dom":
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      react:
+        specifier: 19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
+
   packages/game-core:
     dependencies:
       "@splatlabsgames/addon-format":
@@ -88,71 +145,14 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
-  studio:
-    devDependencies:
-      "@codemirror/commands":
-        specifier: 6.11.2
-        version: 6.11.2
-      "@codemirror/language":
-        specifier: 6.13.1
-        version: 6.13.1
-      "@codemirror/state":
-        specifier: 6.7.6
-        version: 6.7.6
-      "@codemirror/view":
-        specifier: 6.44.5
-        version: 6.44.5
-      "@fortawesome/fontawesome-svg-core":
-        specifier: 7.3.1
-        version: 7.3.1
-      "@fortawesome/free-solid-svg-icons":
-        specifier: 7.3.1
-        version: 7.3.1
-      "@fortawesome/react-fontawesome":
-        specifier: 3.5.0
-        version: 3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.2.8)
-      "@lezer/highlight":
-        specifier: 1.2.5
-        version: 1.2.5
-      "@splatlabsgames/addons-viewer":
-        specifier: 0.1.1
-        version: 0.1.1(@splatlabsgames/ui@0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      "@splatlabsgames/codemirror-lang-splat-script":
-        specifier: 0.1.0
-        version: 0.1.0(@splatlabsgames/splat-script@0.16.1)
-      "@splatlabsgames/splat-script":
-        specifier: 0.16.1
-        version: 0.16.1
-      "@splatlabsgames/ui":
-        specifier: 0.1.4
-        version: 0.1.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      "@splatscript/game-core":
-        specifier: workspace:*
-        version: link:../packages/game-core
-      "@splatscript/web-player":
-        specifier: workspace:*
-        version: link:../packages/web-player
-      "@types/react":
-        specifier: 19.3.4
-        version: 19.3.4
-      "@types/react-dom":
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.4)
-      react:
-        specifier: 19.2.8
-        version: 19.2.8
-      react-dom:
-        specifier: 19.2.8
-        version: 19.2.8(react@19.2.8)
-
-  window:
+  shared/window/page:
     devDependencies:
       "@splatscript/game-core":
         specifier: workspace:*
-        version: link:../packages/game-core
+        version: link:../../../packages/game-core
       "@splatscript/web-player":
         specifier: workspace:*
-        version: link:../packages/web-player
+        version: link:../../../packages/web-player
 
 packages:
   "@babel/generator@8.0.0-rc.3":

@@ -47,7 +47,10 @@ for (const part of ["build:host", "build:window"])
     shell: process.platform === "win32",
   });
 
-const licenses = asText("The splat program", licensesOfGo("./cmd/splat"));
+const licenses = asText(
+  "The splat program",
+  licensesOfGo("./apps/cli/cmd/splat"),
+);
 const license = fs.readFileSync(at("LICENSE"), "utf8");
 const downloads = at("dist", "downloads");
 fs.mkdirSync(downloads, { recursive: true });
@@ -66,10 +69,10 @@ for (const system of SYSTEMS) {
       "build",
       "-trimpath",
       "-ldflags",
-      `-s -w -X github.com/splatlabsgames/splatscript/internal/cli.Version=${version}`,
+      `-s -w -X github.com/splatlabsgames/splatscript/shared/cli.Version=${version}`,
       "-o",
       path.join(folder, "bin", program),
-      "./cmd/splat",
+      "./apps/cli/cmd/splat",
     ],
     { env: { ...process.env, CGO_ENABLED: "0", GOOS: os, GOARCH: arch } },
   );
@@ -123,7 +126,7 @@ for (const system of SYSTEMS) {
 fs.rmSync(at("dist", "staged"), { recursive: true });
 
 const main = at("dist", "npm", "splatscript");
-fs.cpSync(at("npm", "splatscript"), main, { recursive: true });
+fs.cpSync(at("apps", "cli", "npm"), main, { recursive: true });
 fs.copyFileSync(at("CHANGELOG.md"), path.join(main, "CHANGELOG.md"));
 write(path.join(main, "LICENSE"), license);
 write(path.join(main, THIRD_PARTY), licenses);

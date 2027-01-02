@@ -1,6 +1,6 @@
 /**
  * The colors a script can write in. What each looks like is the player's
- * own terminal's: internal/screen makes them.
+ * own terminal's: shared/screen makes them.
  */
 import {
   type PhraseHookProblem,

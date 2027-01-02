@@ -2,7 +2,7 @@
  * A game as one file: a zip of its folder, whose name ends with ".game". It
  * is how a game gets from the computer it was made on to a page that plays
  * it. This reads one into memory, as the Go program reads a folder from a
- * disk (internal/files), and writes one.
+ * disk (shared/files), and writes one.
  *
  * The file may come from anyone, so nothing in it is believed: not its names,
  * and not the sizes that it lists. And it holds nothing but what a game can
@@ -149,7 +149,7 @@ function walked(one: string, other: string): number {
 type Addon = { words: string; files: Map<string, Uint8Array> };
 
 /**
- * Reads an addon that is in a game, as internal/files/addon.go does. It
+ * Reads an addon that is in a game, as shared/files/addon.go does. It
  * throws why it can't be, in a sentence.
  */
 function readAddon(zip: Uint8Array, left: { bytes: number }): Addon {

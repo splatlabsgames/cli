@@ -2,7 +2,7 @@
  * Takes out of some words what could do more than be read: a terminal's
  * commands, which could change its title or hide what it shows, and marks
  * that make words read in another order than they are. A tab becomes a
- * space. internal/screen has the same in Go, and tests/rules/clean.json holds
+ * space. shared/screen has the same in Go, and tests/rules/clean.json holds
  * the two together.
  */
 const NOT_SHOWN =

@@ -1,6 +1,6 @@
 /**
  * The tests in tests/, which the Go program runs too
- * (internal/scripts/shared_test.go). tests/README.md says what is in one.
+ * (shared/scripts/shared_test.go). tests/README.md says what is in one.
  */
 import fs from "node:fs";
 import path from "node:path";

@@ -7,15 +7,15 @@
   "type": "module",
   "packageManager": "pnpm@10.17.1",
   "scripts": {
-    "build": "pnpm build:host && pnpm build:window && pnpm build:studio && go build -trimpath -o bin/ ./cmd/splat ./cmd/splat-studio",
+    "build": "pnpm build:host && pnpm build:window && pnpm build:studio && go build -trimpath -o bin/ ./apps/cli/cmd/splat ./apps/studio/cmd/splat-studio",
     "build:host": "tsdown",
     "build:studio": "node scripts/build-studio.mjs",
     "build:window": "node scripts/build-window.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:host && pnpm test:web-player && pnpm test:studio && pnpm check:go",
     "check:go": "pnpm build:host && pnpm build:window && pnpm build:studio && go vet ./... && go test ./... && pnpm test:export",
-    "format": "prettier --write . && gofmt -w cmd internal",
+    "format": "prettier --write . && gofmt -w apps shared",
     "format:check": "prettier --check .",
-    "lint": "eslint packages studio window",
+    "lint": "eslint packages apps/studio/page shared/window/page",
     "release:build": "node scripts/build-release.mjs",
     "release:try": "node scripts/try-release.mjs",
     "spec:tests": "node --import tsx packages/game-core/scripts/write-spec-tests.ts",
@@ -23,9 +23,9 @@
     "studio:release": "pnpm build:host && pnpm build:window && pnpm build:studio && node scripts/build-studio-release.mjs",
     "test:export": "node --import tsx --test packages/game-core/test/exported/*.test.ts",
     "test:host": "node --import tsx --test packages/game-core/test/*.test.ts",
-    "test:studio": "node --import tsx --test studio/test/*.test.ts",
+    "test:studio": "node --import tsx --test apps/studio/page/test/*.test.ts",
     "test:web-player": "pnpm --filter @splatscript/web-player test",
-    "typecheck": "tsc -p packages/game-core && tsc -p packages/game-core/tsconfig.test.json && tsc -p packages/web-player && tsc -p packages/web-player/tsconfig.test.json && tsc -p window && tsc -p studio && tsc -p studio/tsconfig.test.json"
+    "typecheck": "tsc -p packages/game-core && tsc -p packages/game-core/tsconfig.test.json && tsc -p packages/web-player && tsc -p packages/web-player/tsconfig.test.json && tsc -p shared/window/page && tsc -p apps/studio/page && tsc -p apps/studio/page/tsconfig.test.json"
   },
   "engines": {
     "node": ">=22.12"

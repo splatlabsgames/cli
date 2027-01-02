@@ -22,7 +22,7 @@ const splat = path.join(
 );
 
 before(() => {
-  execFileSync("go", ["build", "-o", splat, "./cmd/splat"], {
+  execFileSync("go", ["build", "-o", splat, "./apps/cli/cmd/splat"], {
     cwd: ROOT,
     stdio: "inherit",
   });

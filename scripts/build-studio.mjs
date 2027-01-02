@@ -1,15 +1,18 @@
-// Makes the pages of Splat Studio from studio/, for the Go program to carry
-// (internal/studio/page.go).
+// Makes the pages of Splat Studio from apps/studio/page/, for the Go program to carry
+// (apps/studio/backend/page.go).
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
 import { licensesOfGo, licensesOfPage } from "./licenses.mjs";
 
-const out = "internal/studio/web";
+const out = "apps/studio/backend/web";
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 const { metafile } = await build({
-  entryPoints: ["studio/src/main.tsx", "studio/src/play.tsx"],
+  entryPoints: [
+    "apps/studio/page/src/main.tsx",
+    "apps/studio/page/src/play.tsx",
+  ],
   outdir: out,
   bundle: true,
   format: "iife",
@@ -24,17 +27,19 @@ const { metafile } = await build({
   metafile: true,
 });
 for (const page of ["index.html", "play.html"])
-  await copyFile(`studio/${page}`, `${out}/${page}`);
+  await copyFile(`apps/studio/page/${page}`, `${out}/${page}`);
 
-// What the About box lists (internal/studio/about.go).
+// What the About box lists (apps/studio/backend/about.go).
 const others = [
   ...licensesOfPage(metafile),
   {
     name: "Nunito",
-    text: (await readFile("studio/nunito-latin.license.txt", "utf8")).trim(),
+    text: (
+      await readFile("apps/studio/page/nunito-latin.license.txt", "utf8")
+    ).trim(),
   },
   // (Go wants the pages to be there.)
-  ...licensesOfGo("./cmd/splat-studio"),
+  ...licensesOfGo("./apps/studio/cmd/splat-studio"),
 ].sort((one, other) => one.name.localeCompare(other.name, "en"));
 await writeFile(
   `${out}/licenses.json`,

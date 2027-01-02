@@ -1,6 +1,6 @@
 /**
  * Which files a game's scripts may name, and how much a game can hold. The Go
- * program has the same rules (internal/files), where it is the guard at the
+ * program has the same rules (shared/files), where it is the guard at the
  * disk. tests/rules/names.json holds the two together.
  */
 import { isWhole, sizeOf, textIn } from "./utf8";

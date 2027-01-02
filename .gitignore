@@ -3,9 +3,9 @@ node_modules/
 /dist/
 packages/*/dist/
 packages/*/example/dist/
-internal/engine/js/
-internal/studio/web/
-internal/window/page.html
+shared/engine/js/
+apps/studio/backend/web/
+shared/window/page.html
 .DS_Store
 .env*
 .save/

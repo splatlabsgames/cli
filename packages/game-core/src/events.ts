@@ -1,7 +1,7 @@
 /**
  * What happens in a game as events: the ones `splat run --json` writes, which
  * a page that plays a game is told too. The keys are in the order the Go
- * program writes them in (internal/run/report.go), so a line reads the same
+ * program writes them in (shared/run/report.go), so a line reads the same
  * whoever made it.
  */
 import { clean } from "./clean";

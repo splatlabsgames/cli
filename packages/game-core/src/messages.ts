@@ -1,7 +1,7 @@
 /**
  * What the Go program and this one say to each other. Each call is one
  * message in and one out, as JSON. This side never calls the other: what it
- * needs, it asks for in its answer. internal/engine/messages.go has the
+ * needs, it asks for in its answer. shared/engine/messages.go has the
  * same types.
  */
 
@@ -206,7 +206,7 @@ export type Line = {
 };
 export type Part = {
   text: string;
-  /** "red", "rainbow": one of the names in internal/screen/colors.go. */
+  /** "red", "rainbow": one of the names in shared/screen/colors.go. */
   color?: string;
 };
 
@@ -348,7 +348,7 @@ export type AskChoice = Text & { answer: string };
 /**
  * What `splat run --json` writes, one on a line, and what a page that plays a
  * game is told. `is` says which it is. Something new may be added to these,
- * and nothing taken away. internal/run/report.go has the same types.
+ * and nothing taken away. shared/run/report.go has the same types.
  */
 
 /** A line's words, and in parts when any of it has a color. */

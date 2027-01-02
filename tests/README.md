@@ -1,6 +1,6 @@
 # Shared tests
 
-What a script does in a terminal. The Go program in [`internal`](../internal) runs these
+What a script does in a terminal. The Go program in [`shared`](../shared) runs these
 with the engine it carries, and [`packages/game-core`](../packages/game-core) runs them in Node, where the games are also played from a game's file, as a page plays them. Another way to run Splat Script can be held to them too.
 
 A folder with a `test.json` in it is a test. Its script is `main.splatscript`,

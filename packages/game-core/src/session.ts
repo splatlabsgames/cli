@@ -1,6 +1,6 @@
 /**
  * Plays a game that is in memory, for a driver that isn't the Go program: a
- * page, or a test. It is the loop of internal/run/run.go. The driver has the
+ * page, or a test. It is the loop of shared/run/run.go. The driver has the
  * clock and the player: it calls `goOn` as time passes, and `answer` with
  * what the player types, and shows the events that come back.
  */

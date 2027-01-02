@@ -2,7 +2,7 @@
  * The files a game's scripts read and write, for whoever plays a game that
  * isn't on a disk: a page, or a test. A game never changes its own files.
  * What it writes is kept apart (`Saved`), and read before its own. The Go
- * program does the same on a disk (internal/files/data.go), with the same
+ * program does the same on a disk (shared/files/data.go), with the same
  * words for what goes wrong.
  */
 import { blocks, LIMITS, readableName, wordsIn, writableName } from "./files";

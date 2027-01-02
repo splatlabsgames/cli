@@ -22,7 +22,7 @@ const { version } = JSON.parse(
 );
 const { own, others } = JSON.parse(
   fs.readFileSync(
-    path.join(ROOT, "internal", "studio", "web", "licenses.json"),
+    path.join(ROOT, "apps", "studio", "backend", "web", "licenses.json"),
     "utf8",
   ),
 );
@@ -42,10 +42,10 @@ for (const {
       "build",
       "-trimpath",
       // Without the last, Windows opens a console beside the window.
-      `-ldflags=-s -w -X github.com/splatlabsgames/splatscript/internal/cli.Version=${version}${isWindows ? " -H windowsgui" : ""}`,
+      `-ldflags=-s -w -X github.com/splatlabsgames/splatscript/shared/cli.Version=${version}${isWindows ? " -H windowsgui" : ""}`,
       "-o",
       file,
-      "./cmd/splat-studio",
+      "./apps/studio/cmd/splat-studio",
     ],
     {
       cwd: ROOT,
